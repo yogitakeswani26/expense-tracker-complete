@@ -1,0 +1,9 @@
+backend
+.git
+.gitignore
+README.md
+docs
+*.md
+.env.local
+.env.example
+node_modules
