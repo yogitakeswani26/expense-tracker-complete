@@ -1,125 +1,96 @@
-import { Expense, User, Family } from '../models'
-import { CreateExpenseInput } from '../validators/schemas'
-import logger from '../utils/logger'
+import { Expense, User } from '../models.js'
+import { CreateExpenseInput, UpdateExpenseInput, GetExpensesInput } from '../validators/schemas.js'
+import logger from '../utils/logger.js'
 import Decimal from 'decimal.js'
 
 export class ExpenseService {
   static async createExpense(userId: string, data: CreateExpenseInput) {
-    try {
-      const user = await User.findById(userId)
-      if (!user) throw new Error('User not found')
-
-      const expense = new Expense({
-        createdBy: userId,
-        amount: new Decimal(data.amount),
-        category: data.category,
-        description: data.description,
-        date: data.date || new Date(),
-      })
-
-      await expense.save()
-      logger.info(`✅ Expense created: ${expense._id}`)
-      return expense
-    } catch (error: any) {
-      logger.error('Create expense failed:', error.message)
-      throw error
-    }
+    const expense = new Expense({
+      createdBy: userId,
+      amount: new Decimal(data.amount),
+      category: data.category,
+      description: data.description,
+      date: data.date ? new Date(data.date) : new Date(),
+      tags: data.tags || [],
+      isRecurring: data.isRecurring || false,
+      recurringPattern: data.recurringPattern,
+    })
+    await expense.save()
+    logger.info(`✅ Expense created: ${expense._id}`)
+    return expense
   }
 
-  static async getExpenses(userId: string, filters?: { category?: string; month?: number }) {
-    try {
-      const query: any = { createdBy: userId }
+  static async getExpenses(userId: string, filters: GetExpensesInput) {
+    const query: any = { createdBy: userId, isDeleted: false }
 
-      if (filters?.category) {
-        query.category = filters.category
-      }
-
-      if (filters?.month) {
-        const startOfMonth = new Date(new Date().getFullYear(), filters.month - 1, 1)
-        const endOfMonth = new Date(new Date().getFullYear(), filters.month, 0)
-        query.date = { $gte: startOfMonth, $lte: endOfMonth }
-      }
-
-      const expenses = await Expense.find(query).sort({ date: -1 })
-      return expenses
-    } catch (error: any) {
-      logger.error('Get expenses failed:', error.message)
-      throw error
+    if (filters.category) query.category = filters.category
+    if (filters.startDate || filters.endDate) {
+      query.date = {}
+      if (filters.startDate) query.date.$gte = new Date(filters.startDate)
+      if (filters.endDate) query.date.$lte = new Date(filters.endDate)
     }
+
+    const expenses = await Expense.find(query)
+      .sort({ date: -1 })
+      .skip(filters.skip)
+      .limit(filters.limit)
+    return expenses
   }
 
-  static async updateExpense(userId: string, expenseId: string, data: Partial<CreateExpenseInput>) {
-    try {
-      const expense = await Expense.findById(expenseId)
-      if (!expense) throw new Error('Expense not found')
-
-      if (expense.createdBy.toString() !== userId) {
-        throw new Error('Unauthorized')
-      }
-
-      if (data.amount) expense.amount = new Decimal(data.amount)
-      if (data.category) expense.category = data.category
-      if (data.description) expense.description = data.description
-      if (data.date) expense.date = new Date(data.date)
-
-      await expense.save()
-      logger.info(`✅ Expense updated: ${expenseId}`)
-      return expense
-    } catch (error: any) {
-      logger.error('Update expense failed:', error.message)
-      throw error
+  static async updateExpense(userId: string, expenseId: string, data: UpdateExpenseInput) {
+    const expense = await Expense.findById(expenseId)
+    if (!expense || expense.createdBy.toString() !== userId) {
+      throw new Error('Not found')
     }
+
+    if (data.amount) expense.amount = new Decimal(data.amount)
+    if (data.category) expense.category = data.category
+    if (data.description) expense.description = data.description
+    if (data.date) expense.date = new Date(data.date)
+    if (data.tags) expense.tags = data.tags
+
+    await expense.save()
+    logger.info(`✅ Expense updated: ${expenseId}`)
+    return expense
   }
 
   static async deleteExpense(userId: string, expenseId: string) {
-    try {
-      const expense = await Expense.findById(expenseId)
-      if (!expense) throw new Error('Expense not found')
-
-      if (expense.createdBy.toString() !== userId) {
-        throw new Error('Unauthorized')
-      }
-
-      await Expense.deleteOne({ _id: expenseId })
-      logger.info(`✅ Expense deleted: ${expenseId}`)
-      return { success: true }
-    } catch (error: any) {
-      logger.error('Delete expense failed:', error.message)
-      throw error
+    const expense = await Expense.findById(expenseId)
+    if (!expense || expense.createdBy.toString() !== userId) {
+      throw new Error('Not found')
     }
+    await Expense.updateOne({ _id: expenseId }, { isDeleted: true, deletedAt: new Date() })
+    logger.info(`✅ Expense deleted: ${expenseId}`)
   }
 
-  static async getAnalytics(userId: string, month?: number) {
-    try {
-      const query: any = { createdBy: userId }
+  static async getExpensesByCategory(userId: string) {
+    const expenses = await Expense.find({ createdBy: userId, isDeleted: false })
+    const byCategory: Record<string, number> = {}
 
-      if (month) {
-        const startOfMonth = new Date(new Date().getFullYear(), month - 1, 1)
-        const endOfMonth = new Date(new Date().getFullYear(), month, 0)
-        query.date = { $gte: startOfMonth, $lte: endOfMonth }
-      }
-
-      const expenses = await Expense.find(query)
-
-      // Calculate totals by category
-      const byCategory: Record<string, number> = {}
-      let total = 0
-
-      expenses.forEach((exp) => {
-        const amount = Number(exp.amount)
-        byCategory[exp.category] = (byCategory[exp.category] || 0) + amount
-        total += amount
-      })
-
-      return {
-        total,
-        count: expenses.length,
-        byCategory,
-        average: expenses.length > 0 ? total / expenses.length : 0,
-      }
-    } catch (error: any) {
-      logger.error('Get analytics failed:', error.message)
-      throw error
+    for (const exp of expenses) {
+      const amount = exp.amount instanceof Decimal ? exp.amount.toNumber() : Number(exp.amount)
+      byCategory[exp.category] = (byCategory[exp.category] || 0) + amount
     }
+
+    return byCategory
+  }
+
+  static async getTotalSpent(userId: string, startDate?: Date, endDate?: Date) {
+    const query: any = { createdBy: userId, isDeleted: false }
+    if (startDate || endDate) {
+      query.date = {}
+      if (startDate) query.date.$gte = startDate
+      if (endDate) query.date.$lte = endDate
+    }
+
+    const expenses = await Expense.find(query)
+    let total = new Decimal(0)
+
+    for (const exp of expenses) {
+      const amount = exp.amount instanceof Decimal ? exp.amount : new Decimal(String(exp.amount))
+      total = total.plus(amount)
+    }
+
+    return total.toNumber()
   }
 }

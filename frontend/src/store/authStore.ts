@@ -27,3 +27,5 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ user: null, token: null, isAuthenticated: false })
   },
 }))
+
+export const getToken = () => useAuthStore.getState().token || localStorage.getItem('token')

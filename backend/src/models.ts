@@ -370,3 +370,65 @@ const splitHistorySchema = new Schema<ISplitHistory>(
 );
 
 export const SplitHistory = mongoose.model<ISplitHistory>('SplitHistory', splitHistorySchema);
+
+// 11. INCOME MODEL
+export interface IIncome extends Document {
+  userId: mongoose.Types.ObjectId;
+  amount: Decimal;
+  currency: string;
+  source: string;
+  date: Date;
+  notes?: string;
+  isRecurring: boolean;
+  recurringPattern?: 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly';
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const incomeSchema = new Schema<IIncome>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    amount: { type: Schema.Types.Decimal128, required: true },
+    currency: { type: String, default: 'INR' },
+    source: { type: String, required: true, index: true },
+    date: { type: Date, required: true, index: true },
+    notes: String,
+    isRecurring: { type: Boolean, default: false },
+    recurringPattern: {
+      type: String,
+      enum: ['weekly', 'biweekly', 'monthly', 'quarterly', 'yearly'],
+    },
+  },
+  { timestamps: true }
+);
+
+incomeSchema.index({ userId: 1, date: -1 });
+
+export const Income = mongoose.model<IIncome>('Income', incomeSchema);
+
+// 12. ANALYTICS SNAPSHOT MODEL
+export interface IAnalyticsSnapshot extends Document {
+  userId: mongoose.Types.ObjectId;
+  month: string;
+  totalIncome: number;
+  totalExpense: number;
+  byCategory: Record<string, number>;
+  savings: number;
+  createdAt: Date;
+}
+
+const analyticsSnapshotSchema = new Schema<IAnalyticsSnapshot>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    month: { type: String, required: true, index: true },
+    totalIncome: { type: Number, default: 0 },
+    totalExpense: { type: Number, default: 0 },
+    byCategory: Schema.Types.Mixed,
+    savings: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+analyticsSnapshotSchema.index({ userId: 1, month: 1 });
+
+export const AnalyticsSnapshot = mongoose.model<IAnalyticsSnapshot>('AnalyticsSnapshot', analyticsSnapshotSchema);

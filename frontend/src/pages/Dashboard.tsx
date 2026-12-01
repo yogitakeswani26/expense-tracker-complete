@@ -1,317 +1,466 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { analyticsAPI } from '../api/analytics'
 import { expensesAPI } from '../api/expenses'
-import { useExpenseStore } from '../store/expenseStore'
+import { incomeAPI } from '../api/income'
+import { budgetsAPI } from '../api/budgets'
 import { useAuthStore } from '../store/authStore'
+import type { DashboardOverview, Expense, Income, BudgetStatus, AIInsight } from '../types'
 
 export default function Dashboard() {
   const navigate = useNavigate()
   const { isAuthenticated } = useAuthStore()
-  const { expenses, setExpenses } = useExpenseStore()
-  const [showForm, setShowForm] = useState(false)
-  const [amount, setAmount] = useState('')
-  const [category, setCategory] = useState('food')
-  const [description, setDescription] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+
+  const [overview, setOverview] = useState<DashboardOverview | null>(null)
+  const [expenses, setExpenses] = useState<Expense[]>([])
+  const [incomes, setIncomes] = useState<Income[]>([])
+  const [budgets, setBudgets] = useState<BudgetStatus[]>([])
+  const [insights, setInsights] = useState<AIInsight[]>([])
+  const [categoryData, setCategoryData] = useState<any>(null)
+
+  const [showAddExpense, setShowAddExpense] = useState(false)
+  const [expenseForm, setExpenseForm] = useState({ amount: '', category: 'food', description: '' })
+
+  const [showAddIncome, setShowAddIncome] = useState(false)
+  const [incomeForm, setIncomeForm] = useState({ amount: '', source: 'salary', notes: '' })
+
+  const [activeTab, setActiveTab] = useState<'overview' | 'expenses' | 'income' | 'analytics'>('overview')
 
   useEffect(() => {
     if (!isAuthenticated) {
       navigate('/login')
       return
     }
-    loadExpenses()
+    loadDashboardData()
   }, [isAuthenticated, navigate])
 
-  const loadExpenses = async () => {
+  const loadDashboardData = async () => {
     setLoading(true)
     try {
-      const data = await expensesAPI.getAll()
-      setExpenses(Array.isArray(data) ? data : [])
+      const [overviewRes, expenseRes, incomeRes, budgetRes, insightRes, categoryRes] = await Promise.all([
+        analyticsAPI.getOverview(),
+        expensesAPI.getAll(),
+        incomeAPI.getAll(),
+        budgetsAPI.getAll(),
+        analyticsAPI.getInsights(),
+        analyticsAPI.getCategories(),
+      ])
+
+      setOverview(overviewRes.overview)
+      setExpenses(expenseRes.expenses || [])
+      setIncomes(incomeRes.incomes || [])
+      setBudgets(budgetRes.status || [])
+      setInsights(insightRes.insights || [])
+      setCategoryData(categoryRes.categories)
     } catch (err: any) {
-      setError(err.response?.data?.error || err.message)
-      setExpenses([])
+      setError(err.message || 'Failed to load dashboard')
     } finally {
       setLoading(false)
     }
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleAddExpense = async (e: React.FormEvent) => {
     e.preventDefault()
-    setLoading(true)
-
     try {
-      if (!amount || parseFloat(amount) <= 0) {
-        setError('Please enter a valid amount')
-        setLoading(false)
-        return
-      }
-
-      const newExpense = await expensesAPI.create({
-        amount: parseFloat(amount),
-        category,
-        description,
+      await expensesAPI.create({
+        amount: parseFloat(expenseForm.amount),
+        category: expenseForm.category,
+        description: expenseForm.description,
         date: new Date().toISOString(),
       })
-
-      if (newExpense.success && newExpense.expense) {
-        useExpenseStore.getState().addExpense(newExpense.expense)
-        setAmount('')
-        setDescription('')
-        setError('')
-        setShowForm(false)
-        await loadExpenses()
-      }
+      setExpenseForm({ amount: '', category: 'food', description: '' })
+      setShowAddExpense(false)
+      await loadDashboardData()
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Failed to create expense')
-    } finally {
-      setLoading(false)
+      setError(err.message)
     }
   }
 
-  const totalExpenses = expenses.reduce((sum, e) => sum + (e.amount || 0), 0)
-  const categoryBreakdown = expenses.reduce(
-    (acc, e) => {
-      acc[e.category] = (acc[e.category] || 0) + (e.amount || 0)
-      return acc
-    },
-    {} as Record<string, number>
-  )
-
-  const categoryColors = {
-    food: '#0d9488',
-    transport: '#0891b2',
-    utilities: '#7c3aed',
-    entertainment: '#db2777',
-    shopping: '#ea580c',
-    other: '#6366f1',
+  const handleAddIncome = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await incomeAPI.create({
+        amount: parseFloat(incomeForm.amount),
+        source: incomeForm.source,
+        notes: incomeForm.notes,
+        date: new Date().toISOString(),
+      })
+      setIncomeForm({ amount: '', source: 'salary', notes: '' })
+      setShowAddIncome(false)
+      await loadDashboardData()
+    } catch (err: any) {
+      setError(err.message)
+    }
   }
 
-  const categories = Object.keys(categoryBreakdown).sort(
-    (a, b) => categoryBreakdown[b] - categoryBreakdown[a]
-  )
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-teal-50 via-cyan-50 to-blue-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin text-4xl mb-4">💫</div>
+          <p className="text-gray-600">Loading your dashboard...</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-teal-50 via-cyan-50 to-blue-50">
       {/* Header */}
-      <header className="bg-white/80 backdrop-blur-sm border-b border-teal-100 sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 py-5 flex justify-between items-center">
+      <header className="bg-white/80 backdrop-blur-sm border-b border-teal-100 sticky top-0 z-20">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
           <div>
-            <h1 className="text-3xl font-bold text-gradient">💰 Expense Tracker</h1>
-            <p className="text-sm text-gray-500 mt-1">Track & optimize spending</p>
+            <h1 className="text-3xl font-bold text-gradient">💰 Expense Tracker Pro</h1>
+            <p className="text-xs text-gray-500 mt-1">{overview?.month}</p>
           </div>
-          <button
-            onClick={() => {
-              useAuthStore.getState().logout()
-              navigate('/login')
-            }}
-            className="btn btn-secondary btn-sm"
-          >
-            Logout
-          </button>
+          <div className="flex gap-2">
+            <button onClick={() => navigate('/settings')} className="btn btn-secondary btn-sm">
+              ⚙️ Settings
+            </button>
+            <button
+              onClick={() => {
+                useAuthStore.getState().logout()
+                navigate('/login')
+              }}
+              className="btn btn-secondary btn-sm"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+
+        {/* Tab Navigation */}
+        <div className="border-t border-teal-100 px-4 flex gap-4 overflow-x-auto">
+          {['overview', 'expenses', 'income', 'analytics'].map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab as any)}
+              className={`py-3 px-4 text-sm font-semibold transition ${
+                activeTab === tab
+                  ? 'text-teal-600 border-b-2 border-teal-600'
+                  : 'text-gray-600 hover:text-teal-600'
+              }`}
+            >
+              {tab === 'overview' && '📊 Overview'}
+              {tab === 'expenses' && '💸 Expenses'}
+              {tab === 'income' && '💵 Income'}
+              {tab === 'analytics' && '📈 Analytics'}
+            </button>
+          ))}
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-8 space-y-8">
-        {/* Error Banner */}
         {error && (
           <div className="animate-slideIn card bg-red-50 border-red-200 text-red-700">
             {error}
           </div>
         )}
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-fadeIn">
-          <div className="card bg-gradient-to-br from-teal-50 to-teal-100 border-teal-200">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-sm font-semibold text-teal-700 uppercase tracking-wide">
-                Total Spent
-              </span>
-              <span className="text-2xl">📊</span>
-            </div>
-            <p className="text-4xl font-bold text-teal-900">
-              ₹{totalExpenses.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-            </p>
-            <p className="text-xs text-teal-600 mt-2">{expenses.length} transactions</p>
-          </div>
-
-          <div className="card bg-gradient-to-br from-cyan-50 to-cyan-100 border-cyan-200">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-sm font-semibold text-cyan-700 uppercase tracking-wide">
-                Categories
-              </span>
-              <span className="text-2xl">📂</span>
-            </div>
-            <p className="text-4xl font-bold text-cyan-900">{categories.length}</p>
-            <p className="text-xs text-cyan-600 mt-2">Expense groups</p>
-          </div>
-
-          <div className="card bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-sm font-semibold text-blue-700 uppercase tracking-wide">
-                Average
-              </span>
-              <span className="text-2xl">📈</span>
-            </div>
-            <p className="text-4xl font-bold text-blue-900">
-              ₹{expenses.length > 0 ? (totalExpenses / expenses.length).toFixed(0) : 0}
-            </p>
-            <p className="text-xs text-blue-600 mt-2">Per transaction</p>
-          </div>
-        </div>
-
-        {/* Add Expense Button */}
-        <div className="flex gap-3 animate-slideIn">
-          <button
-            onClick={() => setShowForm(!showForm)}
-            className="btn btn-primary"
-          >
-            + Add Expense
-          </button>
-          <button className="btn btn-secondary" title="Coming soon">
-            🧮 Settlement
-          </button>
-        </div>
-
-        {/* Add Expense Form */}
-        {showForm && (
-          <div className="card animate-scaleIn">
-            <h2 className="text-xl font-bold text-teal-900 mb-6">New Expense</h2>
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Amount (₹)
-                  </label>
-                  <input
-                    type="number"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    className="input"
-                    placeholder="0.00"
-                    step="0.01"
-                    required
-                  />
+        {/* Overview Tab */}
+        {activeTab === 'overview' && overview && (
+          <div className="space-y-8 animate-fadeIn">
+            {/* Top Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="card bg-gradient-to-br from-teal-50 to-teal-100 border-teal-200">
+                <div className="text-sm font-semibold text-teal-700 uppercase">Total Spent</div>
+                <div className="text-3xl font-bold text-teal-900 mt-2">
+                  ₹{overview.totalExpense.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                 </div>
+                <div className="text-xs text-teal-600 mt-2">{expenses.length} transactions</div>
+              </div>
 
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Category
-                  </label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="input"
-                  >
-                    <option value="food">🍕 Food</option>
-                    <option value="transport">🚗 Transport</option>
-                    <option value="utilities">⚡ Utilities</option>
-                    <option value="entertainment">🎬 Entertainment</option>
-                    <option value="shopping">🛍️ Shopping</option>
-                    <option value="other">📌 Other</option>
-                  </select>
+              <div className="card bg-gradient-to-br from-green-50 to-green-100 border-green-200">
+                <div className="text-sm font-semibold text-green-700 uppercase">Income</div>
+                <div className="text-3xl font-bold text-green-900 mt-2">
+                  ₹{overview.totalIncome.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                </div>
+                <div className="text-xs text-green-600 mt-2">{incomes.length} sources</div>
+              </div>
+
+              <div className="card bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
+                <div className="text-sm font-semibold text-blue-700 uppercase">Savings</div>
+                <div className={`text-3xl font-bold mt-2 ${overview.savings >= 0 ? 'text-blue-900' : 'text-red-900'}`}>
+                  ₹{overview.savings.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                </div>
+                <div className="text-xs text-blue-600 mt-2">
+                  {overview.totalIncome > 0 ? ((overview.savings / overview.totalIncome) * 100).toFixed(0) : 0}% saved
                 </div>
               </div>
 
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Description
-                </label>
+              <div className="card bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200">
+                <div className="text-sm font-semibold text-purple-700 uppercase">Avg/Day</div>
+                <div className="text-3xl font-bold text-purple-900 mt-2">
+                  ₹{(overview.totalExpense / new Date().getDate()).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                </div>
+                <div className="text-xs text-purple-600 mt-2">Daily spending</div>
+              </div>
+            </div>
+
+            {/* AI Insights */}
+            {insights.length > 0 && (
+              <div className="animate-slideIn">
+                <h2 className="text-2xl font-bold text-teal-900 mb-4">🤖 AI Insights</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {insights.map((insight, idx) => (
+                    <div
+                      key={idx}
+                      className={`card border-l-4 ${
+                        insight.type === 'warning'
+                          ? 'border-yellow-400 bg-yellow-50'
+                          : insight.type === 'success'
+                            ? 'border-green-400 bg-green-50'
+                            : 'border-blue-400 bg-blue-50'
+                      }`}
+                    >
+                      <div className="font-semibold text-gray-800">{insight.title}</div>
+                      <p className="text-sm text-gray-600 mt-1">{insight.message}</p>
+                      <p className="text-xs text-gray-500 mt-2 italic">💡 {insight.action}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Budget Status */}
+            {budgets.length > 0 && (
+              <div className="animate-slideIn">
+                <h2 className="text-2xl font-bold text-teal-900 mb-4">📊 Budget Status</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {budgets.map((budget) => (
+                    <div key={budget.category} className="card">
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="font-semibold text-gray-800 capitalize">{budget.category}</span>
+                        <span
+                          className={`badge ${
+                            budget.isExceeded
+                              ? 'bg-red-100 text-red-700'
+                              : budget.alert
+                                ? 'bg-yellow-100 text-yellow-700'
+                                : 'bg-green-100 text-green-700'
+                          }`}
+                        >
+                          {budget.percentage.toFixed(0)}%
+                        </span>
+                      </div>
+                      <div className="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full transition-all duration-500 ${
+                            budget.isExceeded
+                              ? 'bg-red-500'
+                              : budget.alert
+                                ? 'bg-yellow-500'
+                                : 'bg-teal-500'
+                          }`}
+                          style={{ width: `${Math.min(100, budget.percentage)}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-xs text-gray-600 mt-2">
+                        <span>₹{budget.spent.toLocaleString('en-IN')}</span>
+                        <span>₹{budget.limit.toLocaleString('en-IN')}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Quick Add Buttons */}
+            <div className="flex gap-3 animate-slideIn">
+              <button onClick={() => setShowAddExpense(!showAddExpense)} className="btn btn-primary flex-1">
+                ➕ Add Expense
+              </button>
+              <button onClick={() => setShowAddIncome(!showAddIncome)} className="btn btn-primary flex-1">
+                ➕ Add Income
+              </button>
+              <button onClick={() => navigate('/budgets')} className="btn btn-secondary flex-1">
+                📋 Manage Budgets
+              </button>
+            </div>
+
+            {/* Add Expense Form */}
+            {showAddExpense && (
+              <form onSubmit={handleAddExpense} className="card animate-scaleIn space-y-4">
+                <h3 className="text-lg font-semibold text-teal-900">New Expense</h3>
+                <input
+                  type="number"
+                  placeholder="Amount"
+                  value={expenseForm.amount}
+                  onChange={(e) => setExpenseForm({ ...expenseForm, amount: e.target.value })}
+                  className="input"
+                  required
+                />
+                <select
+                  value={expenseForm.category}
+                  onChange={(e) => setExpenseForm({ ...expenseForm, category: e.target.value })}
+                  className="input"
+                >
+                  <option value="food">🍕 Food</option>
+                  <option value="transport">🚗 Transport</option>
+                  <option value="utilities">⚡ Utilities</option>
+                  <option value="entertainment">🎬 Entertainment</option>
+                  <option value="shopping">🛍️ Shopping</option>
+                  <option value="other">📌 Other</option>
+                </select>
                 <input
                   type="text"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Description"
+                  value={expenseForm.description}
+                  onChange={(e) => setExpenseForm({ ...expenseForm, description: e.target.value })}
                   className="input"
-                  placeholder="What did you spend on?"
                 />
-              </div>
+                <div className="flex gap-2">
+                  <button type="submit" className="btn btn-primary flex-1">
+                    Add
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddExpense(false)}
+                    className="btn btn-secondary flex-1"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
 
-              <div className="flex gap-3">
-                <button type="submit" disabled={loading} className="btn btn-primary">
-                  {loading ? 'Adding...' : 'Add Expense'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="btn btn-secondary"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
+            {/* Add Income Form */}
+            {showAddIncome && (
+              <form onSubmit={handleAddIncome} className="card animate-scaleIn space-y-4">
+                <h3 className="text-lg font-semibold text-teal-900">New Income</h3>
+                <input
+                  type="number"
+                  placeholder="Amount"
+                  value={incomeForm.amount}
+                  onChange={(e) => setIncomeForm({ ...incomeForm, amount: e.target.value })}
+                  className="input"
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder="Source (e.g., Salary, Freelance)"
+                  value={incomeForm.source}
+                  onChange={(e) => setIncomeForm({ ...incomeForm, source: e.target.value })}
+                  className="input"
+                />
+                <input
+                  type="text"
+                  placeholder="Notes"
+                  value={incomeForm.notes}
+                  onChange={(e) => setIncomeForm({ ...incomeForm, notes: e.target.value })}
+                  className="input"
+                />
+                <div className="flex gap-2">
+                  <button type="submit" className="btn btn-primary flex-1">
+                    Add
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddIncome(false)}
+                    className="btn btn-secondary flex-1"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         )}
 
-        {/* Category Breakdown */}
-        {categories.length > 0 && (
-          <div className="animate-slideIn">
-            <h2 className="text-2xl font-bold text-teal-900 mb-6">📊 Breakdown by Category</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {categories.map((cat) => {
-                const amount = categoryBreakdown[cat]
-                const percentage = (amount / totalExpenses) * 100
-                return (
-                  <div key={cat} className="card">
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="font-semibold text-gray-800 capitalize">{cat}</span>
-                      <span className="badge badge-teal">
-                        {percentage.toFixed(0)}%
-                      </span>
-                    </div>
-                    <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                      <div
-                        className="h-full transition-all duration-500"
-                        style={{
-                          width: `${percentage}%`,
-                          backgroundColor: categoryColors[cat as keyof typeof categoryColors],
-                        }}
-                      />
-                    </div>
-                    <p className="text-sm text-gray-600 mt-2">
-                      ₹{amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-                    </p>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Recent Expenses */}
-        <div className="animate-slideIn">
-          <h2 className="text-2xl font-bold text-teal-900 mb-6">📝 Recent Expenses</h2>
-          {loading && expenses.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-gray-500">Loading expenses...</p>
-            </div>
-          ) : expenses.length === 0 ? (
-            <div className="card text-center py-12">
-              <p className="text-gray-500 text-lg">No expenses yet</p>
-              <p className="text-sm text-gray-400 mt-2">Add your first expense to get started</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-3 max-h-96 overflow-y-auto">
-              {expenses.slice().reverse().map((expense, idx) => (
-                <div key={expense.id || idx} className="card hover:shadow-lg transition-shadow">
-                  <div className="flex items-center justify-between">
+        {/* Expenses Tab */}
+        {activeTab === 'expenses' && (
+          <div className="animate-fadeIn">
+            <h2 className="text-2xl font-bold text-teal-900 mb-6">Recent Expenses</h2>
+            {expenses.length === 0 ? (
+              <div className="card text-center py-12">
+                <p className="text-gray-500 text-lg">No expenses yet</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {expenses.slice().reverse().map((exp, idx) => (
+                  <div key={idx} className="card flex justify-between items-center hover:shadow-lg transition">
                     <div className="flex-1">
-                      <p className="font-semibold text-gray-800">{expense.description}</p>
-                      <div className="flex items-center gap-2 mt-2">
-                        <span className="badge badge-teal">{expense.category}</span>
+                      <p className="font-semibold text-gray-800">{exp.description}</p>
+                      <div className="flex gap-2 mt-1">
+                        <span className="badge badge-teal">{exp.category}</span>
                         <span className="text-xs text-gray-500">
-                          {new Date(expense.date).toLocaleDateString()}
+                          {new Date(exp.date).toLocaleDateString()}
                         </span>
                       </div>
                     </div>
-                    <p className="text-lg font-bold text-teal-600">
-                      ₹{expense.amount?.toFixed(2)}
+                    <p className="text-lg font-bold text-teal-600">₹{(exp.amount || 0).toLocaleString('en-IN')}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Income Tab */}
+        {activeTab === 'income' && (
+          <div className="animate-fadeIn">
+            <h2 className="text-2xl font-bold text-teal-900 mb-6">Income Sources</h2>
+            {incomes.length === 0 ? (
+              <div className="card text-center py-12">
+                <p className="text-gray-500 text-lg">No income recorded</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {incomes.slice().reverse().map((inc, idx) => (
+                  <div key={idx} className="card flex justify-between items-center hover:shadow-lg transition">
+                    <div className="flex-1">
+                      <p className="font-semibold text-gray-800">{inc.source}</p>
+                      <div className="flex gap-2 mt-1">
+                        <span className="badge bg-green-100 text-green-700">{inc.source}</span>
+                        <span className="text-xs text-gray-500">
+                          {new Date(inc.date).toLocaleDateString()}
+                        </span>
+                      </div>
+                      {inc.notes && <p className="text-xs text-gray-600 mt-1">{inc.notes}</p>}
+                    </div>
+                    <p className="text-lg font-bold text-green-600">+₹{inc.amount.toLocaleString('en-IN')}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Analytics Tab */}
+        {activeTab === 'analytics' && categoryData && (
+          <div className="animate-fadeIn space-y-6">
+            <h2 className="text-2xl font-bold text-teal-900">Category Breakdown</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {Object.entries(categoryData).map(([cat, data]: [string, any]) => (
+                <div key={cat} className="card">
+                  <div className="flex justify-between items-center mb-3">
+                    <span className="font-semibold text-gray-800 capitalize">{cat}</span>
+                    <span className="badge badge-teal">{data.percentage?.toFixed(0) || 0}%</span>
+                  </div>
+                  <div className="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-teal-400 to-teal-600 transition-all"
+                      style={{ width: `${Math.min(100, data.percentage || 0)}%` }}
+                    />
+                  </div>
+                  <div className="mt-3 text-sm">
+                    <p className="text-gray-700">
+                      Total: <span className="font-semibold">₹{data.total?.toLocaleString('en-IN')}</span>
+                    </p>
+                    <p className="text-gray-600">
+                      Transactions: <span className="font-semibold">{data.count}</span>
+                    </p>
+                    <p className="text-gray-600">
+                      Average: <span className="font-semibold">₹{data.average?.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
                     </p>
                   </div>
                 </div>
               ))}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </main>
     </div>
   )

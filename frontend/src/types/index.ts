@@ -6,36 +6,93 @@ export interface User {
 }
 
 export interface Expense {
-  id: string
+  id?: string
+  _id?: string
+  createdBy: string
   amount: number
+  currency: string
   category: string
   description: string
   date: string
-  userId: string
-  familyId: string
+  tags?: string[]
+  splits?: Array<{ userId: string; percentage: number }>
+  isRecurring?: boolean
+  recurringPattern?: string
+  createdAt?: string
+  updatedAt?: string
 }
 
-export interface Family {
+export interface Income {
   id: string
-  name: string
-  owner: string
-  members: string[]
-  budget?: number
+  userId: string
+  amount: number
   currency: string
+  source: string
+  date: string
+  notes?: string
+  isRecurring?: boolean
+  recurringPattern?: string
+  createdAt?: string
+  updatedAt?: string
 }
 
 export interface Budget {
   id: string
-  familyId: string
+  userId: string
   category: string
   limit: number
-  spent: number
+  period: 'weekly' | 'monthly' | 'yearly'
+  alertThreshold: number
+  isActive: boolean
+  createdAt?: string
+  updatedAt?: string
 }
 
 export interface Settlement {
   id: string
-  from: string
-  to: string
+  fromUser: { id: string; name: string; email: string }
+  toUser: { id: string; name: string; email: string }
   amount: number
-  status: 'pending' | 'settled'
+  status: 'pending' | 'settled' | 'rejected'
+  method?: string
+  note?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface DashboardOverview {
+  totalExpense: number
+  totalIncome: number
+  savings: number
+  transactionCount: number
+  categoryCount: number
+  averageTransaction: number
+  month: string
+}
+
+export interface CategoryAnalysis {
+  [category: string]: {
+    count: number
+    total: number
+    average: number
+    latest: string
+    percentage: number
+  }
+}
+
+export interface BudgetStatus {
+  category: string
+  limit: number
+  spent: number
+  remaining: number
+  percentage: number
+  isExceeded: boolean
+  alert: boolean
+}
+
+export interface AIInsight {
+  type: 'warning' | 'success' | 'info'
+  title: string
+  message: string
+  action: string
 }

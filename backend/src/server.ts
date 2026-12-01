@@ -4,32 +4,45 @@ import cors from 'cors'
 import helmet from 'helmet'
 import { createServer } from 'http'
 import { Server as SocketIOServer } from 'socket.io'
-import { connectDB } from './config/database'
-import { errorHandler, asyncHandler } from './middleware/errorHandler'
-import { authenticateToken, AuthRequest } from './middleware/auth'
-import authRoutes from './routes/auth'
-import expenseRoutes from './routes/expenses'
-import logger from './utils/logger'
+import { connectDB } from './config/database.js'
+import { errorHandler, asyncHandler } from './middleware/errorHandler.js'
+import authRoutes from './routes/auth.js'
+import expenseRoutes from './routes/expenses.js'
+import incomeRoutes from './routes/income.js'
+import analyticsRoutes from './routes/analytics.js'
+import budgetRoutes from './routes/budgets.js'
+import settlementRoutes from './routes/settlements.js'
+import logger from './utils/logger.js'
 
 const app = express()
 const httpServer = createServer(app)
+
 const allowedOrigins = [
   process.env.FRONTEND_URL || 'http://localhost:5173',
   'http://localhost:5174',
+  'http://localhost:5175',
   'http://localhost:3000',
-  // Vercel preview & production
   /\.vercel\.app$/,
+  /localhost:\d+$/,
 ]
 
 const corsOptions = {
-  origin: allowedOrigins,
+  origin: (origin: any, callback: any) => {
+    if (!origin || allowedOrigins.some(o => typeof o === 'string' ? o === origin : o.test(origin))) {
+      callback(null, true)
+    } else {
+      callback(new Error('Not allowed by CORS'))
+    }
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
+  maxAge: 86400,
 }
 
 const io = new SocketIOServer(httpServer, {
   cors: corsOptions,
+  transports: ['websocket', 'polling'],
 })
 
 const PORT = process.env.PORT || 3001
@@ -39,6 +52,12 @@ app.use(helmet())
 app.use(cors(corsOptions))
 app.use(express.json({ limit: '10mb' }))
 app.use(express.urlencoded({ limit: '10mb', extended: true }))
+
+// Logging middleware
+app.use((req, res, next) => {
+  logger.info(`${req.method} ${req.path}`)
+  next()
+})
 
 // Health check
 app.get('/health', (req, res) => {
@@ -52,10 +71,14 @@ app.get('/health', (req, res) => {
 // API Routes
 app.use('/api/v1/auth', authRoutes)
 app.use('/api/v1/expenses', expenseRoutes)
+app.use('/api/v1/income', incomeRoutes)
+app.use('/api/v1/analytics', analyticsRoutes)
+app.use('/api/v1/budgets', budgetRoutes)
+app.use('/api/v1/settlements', settlementRoutes)
 
 // 404 handler
 app.use((req, res) => {
-  res.status(404).json({ error: 'Route not found' })
+  res.status(404).json({ error: 'Route not found', path: req.path })
 })
 
 // Global error handler
@@ -66,9 +89,15 @@ io.on('connection', (socket) => {
   logger.info(`✅ WebSocket connected: ${socket.id}`)
 
   socket.on('expense_added', (data) => {
-    // Only emit to authenticated users (in real app, check user ID)
-    logger.info(`📡 Expense update from ${socket.id}`)
     socket.broadcast.emit('expense_updated', data)
+  })
+
+  socket.on('income_added', (data) => {
+    socket.broadcast.emit('income_updated', data)
+  })
+
+  socket.on('budget_alert', (data) => {
+    socket.broadcast.emit('budget_notification', data)
   })
 
   socket.on('disconnect', () => {
@@ -83,7 +112,6 @@ io.on('connection', (socket) => {
 // Initialize and start server
 const startServer = async () => {
   try {
-    // Connect to MongoDB
     await connectDB()
 
     httpServer.listen(PORT, () => {
@@ -93,7 +121,6 @@ const startServer = async () => {
       logger.info(`✅ Environment: ${process.env.NODE_ENV || 'development'}`)
     })
 
-    // Graceful shutdown
     process.on('SIGTERM', async () => {
       logger.info('SIGTERM received, shutting down gracefully...')
       httpServer.close(async () => {
