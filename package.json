@@ -1,0 +1,13 @@
+{
+  "name": "expense-tracker-complete",
+  "version": "1.0.0",
+  "description": "Complete expense tracker with 8 premium features",
+  "private": true,
+  "scripts": {
+    "build": "cd frontend && npm ci && npm run build",
+    "dev": "cd frontend && npm run dev"
+  },
+  "engines": {
+    "node": "18.x"
+  }
+}
