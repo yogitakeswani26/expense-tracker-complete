@@ -1,23 +1,13 @@
-# ExpenseTrack
+# Expense Tracker
 
-A production-ready family expense management platform with 15+ unique features, beautiful teal UI, and zero AI slop.
+Full-stack expense management app. React + Node + MongoDB.
 
-## Tech Stack
-
-- **Frontend**: React 18 + Vite + TailwindCSS
-- **Backend**: Node.js + Express + TypeScript
-- **Database**: MongoDB
-- **Real-time**: Socket.io
-- **State**: Zustand
-- **Charts**: Recharts
-
-## Quick Start
+## Setup
 
 ### Backend
 ```bash
 cd backend
 npm install
-cp .env.example .env
 npm run dev
 ```
 
@@ -28,25 +18,17 @@ npm install
 npm run dev
 ```
 
-Open: `http://localhost:5173`
+Frontend runs on port 5174 (or next available)
+Backend runs on port 3001
 
-## Features
+## Stack
 
-- 🧠 Smart Expense Parsing
-- 📊 Settlement Optimizer
-- 🔔 Real-Time Budget Alerts
-- 💡 Spending Insights
-- 📋 Bill Reminders
-- 🔐 Idempotency Protection
-- 📈 Category Analytics
-- 👥 Family Comparison
-- 💰 Savings Goals
-- 💳 Payment Methods
-- 📄 Export (CSV/JSON)
-- 👫 Group Expenses
-- 📋 Audit Logging
-- 🎯 Smart Split Suggestions
-- 📊 Monthly Reports
+- React 18 + Vite (Frontend)
+- Express + TypeScript (Backend)
+- MongoDB (Database)
+- Socket.io (Real-time)
+- Zustand (State)
+- TailwindCSS (Styling)
 
 ## Project Structure
 
