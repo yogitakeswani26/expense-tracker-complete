@@ -1,8 +1,9 @@
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 
 export default function Sidebar() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { logout } = useAuthStore()
 
   const items = [
@@ -22,30 +23,33 @@ export default function Sidebar() {
 
   return (
     <div className="sidebar">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-purple mb-2">PaisaPilot</h1>
-        <p className="text-xs text-gray-500">Track • Plan • Save</p>
+      <div className="sidebar-header mb-8">
+        <h1 className="sidebar-title">PaisaPilot</h1>
+        <p className="sidebar-tagline">Track • Plan • Save</p>
       </div>
 
-      {items.map((item) => (
-        <div
-          key={item.path}
-          onClick={() => navigate(item.path)}
-          className="sidebar-item cursor-pointer"
-        >
-          <span>{item.icon}</span>
-          <span>{item.label}</span>
-        </div>
-      ))}
+      <nav className="sidebar-nav">
+        {items.map((item) => (
+          <div
+            key={item.path}
+            onClick={() => navigate(item.path)}
+            className={`sidebar-item ${location.pathname === item.path ? 'active' : ''}`}
+          >
+            <span className="sidebar-icon">{item.icon}</span>
+            <span className="sidebar-label">{item.label}</span>
+          </div>
+        ))}
+      </nav>
 
       <button
         onClick={() => {
           logout()
           navigate('/login')
         }}
-        className="sidebar-item w-full text-left mt-auto text-red-400 hover:bg-red-900/20"
+        className="sidebar-item sidebar-logout mt-auto w-full text-left"
       >
-        🚪 Logout
+        <span className="sidebar-icon">🚪</span>
+        <span className="sidebar-label">Logout</span>
       </button>
     </div>
   )
