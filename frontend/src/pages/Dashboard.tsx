@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { expensesAPI } from '../api/expenses'
 import { useExpenseStore } from '../store/expenseStore'
 import { useAuthStore } from '../store/authStore'
-import type { Expense } from '../types'
 
 export default function Dashboard() {
   const navigate = useNavigate()
@@ -292,8 +291,8 @@ export default function Dashboard() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-3 max-h-96 overflow-y-auto">
-              {expenses.slice().reverse().map((expense) => (
-                <div key={expense._id || expense.id} className="card hover:shadow-lg transition-shadow">
+              {expenses.slice().reverse().map((expense, idx) => (
+                <div key={expense.id || idx} className="card hover:shadow-lg transition-shadow">
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
                       <p className="font-semibold text-gray-800">{expense.description}</p>
