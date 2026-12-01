@@ -13,9 +13,10 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: '../dist',
+    outDir: 'dist',
     sourcemap: true,
     minify: false,
+    emptyOutDir: true,
   },
   define: {
     'process.env': JSON.stringify(process.env),
