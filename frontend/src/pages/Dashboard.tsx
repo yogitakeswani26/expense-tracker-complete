@@ -23,12 +23,22 @@ export default function Dashboard() {
     loadExpenses()
   }, [isAuthenticated, navigate])
 
+  const handleError = (err: any) => {
+    const errorMessage = err.response?.data?.error || err.message || 'An error occurred'
+    console.error('Error:', errorMessage)
+    alert(errorMessage)
+  }
+
   const loadExpenses = async () => {
+    setLoading(true)
     try {
       const data = await expensesAPI.getAll()
-      setExpenses(data)
-    } catch (err) {
-      console.error('Failed to load expenses', err)
+      setExpenses(Array.isArray(data) ? data : [])
+    } catch (err: any) {
+      handleError(err)
+      setExpenses([])
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -37,18 +47,33 @@ export default function Dashboard() {
     setLoading(true)
 
     try {
+      if (!amount || parseFloat(amount) <= 0) {
+        setError('Please enter a valid amount')
+        setLoading(false)
+        return
+      }
+
       const newExpense = await expensesAPI.create({
         amount: parseFloat(amount),
         category,
         description,
         date: new Date().toISOString(),
       })
-      useExpenseStore.getState().addExpense(newExpense.expense)
-      setAmount('')
-      setDescription('')
-      setShowForm(false)
-    } catch (err) {
-      console.error('Failed to create expense', err)
+
+      if (newExpense.success && newExpense.expense) {
+        useExpenseStore.getState().addExpense(newExpense.expense)
+        setAmount('')
+        setDescription('')
+        setError('')
+        setShowForm(false)
+        // Reload expenses to stay in sync
+        await loadExpenses()
+      } else {
+        setError(newExpense.error || 'Failed to create expense')
+      }
+    } catch (err: any) {
+      handleError(err)
+      setError(err.response?.data?.error || 'Failed to create expense')
     } finally {
       setLoading(false)
     }
@@ -77,8 +102,20 @@ export default function Dashboard() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-8">
-        {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        {error && (
+          <div className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+            {error}
+          </div>
+        )}
+
+        {loading && expenses.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-gray-600">Loading expenses...</p>
+          </div>
+        ) : (
+          <>
+            {/* Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <div className="bg-white rounded-2xl shadow-lg p-6 border-t-4 border-teal-500">
             <p className="text-gray-600 text-sm font-medium mb-2">Total Expenses</p>
             <p className="text-4xl font-bold text-gray-800">₹{totalExpenses.toFixed(2)}</p>
@@ -213,6 +250,8 @@ export default function Dashboard() {
             </table>
           </div>
         </div>
+          </>
+        )}
       </main>
     </div>
   )

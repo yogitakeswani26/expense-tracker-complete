@@ -13,7 +13,7 @@ export const expensesAPI = {
   },
 
   update: async (id: string, expense: Partial<Expense>) => {
-    const response = await client.put(`/v1/expenses/${id}`, expense)
+    const response = await client.patch(`/v1/expenses/${id}`, expense)
     return response.data
   },
 
@@ -22,8 +22,10 @@ export const expensesAPI = {
     return response.data
   },
 
-  getAnalytics: async () => {
-    const response = await client.get('/v1/expenses/analytics')
-    return response.data
+  getAnalytics: async (month?: number) => {
+    const response = await client.get('/v1/expenses/analytics/summary', {
+      params: { month }
+    })
+    return response.data.analytics
   },
 }

@@ -79,7 +79,7 @@ export const Family = mongoose.model<IFamily>('Family', familySchema);
 
 // 3. EXPENSE MODEL (CORE)
 export interface IExpense extends Document {
-  familyId: mongoose.Types.ObjectId;
+  familyId?: mongoose.Types.ObjectId;
   createdBy: mongoose.Types.ObjectId;
   amount: Decimal;
   currency: string;
@@ -108,7 +108,7 @@ export interface IExpense extends Document {
 
 const expenseSchema = new Schema<IExpense>(
   {
-    familyId: { type: Schema.Types.ObjectId, ref: 'Family', required: true, index: true },
+    familyId: { type: Schema.Types.ObjectId, ref: 'Family', index: true },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     amount: { type: Schema.Types.Decimal128, required: true },
     currency: { type: String, default: 'INR' },
@@ -315,8 +315,8 @@ export interface ISavingsGoal extends Document {
   familyId: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
   name: string;
-  targetAmount: Decimal;
-  currentAmount: Decimal;
+  targetAmount: number;
+  currentAmount: number;
   targetDate: Date;
   category: string;
   priority: 'low' | 'medium' | 'high';
@@ -330,8 +330,8 @@ const savingsGoalSchema = new Schema<ISavingsGoal>(
     familyId: { type: Schema.Types.ObjectId, ref: 'Family', required: true },
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     name: { type: String, required: true },
-    targetAmount: { type: Schema.Types.Decimal128, required: true },
-    currentAmount: { type: Schema.Types.Decimal128, default: '0' },
+    targetAmount: { type: Number, required: true },
+    currentAmount: { type: Number, default: 0 },
     targetDate: Date,
     category: String,
     priority: { type: String, enum: ['low', 'medium', 'high'], default: 'medium' },

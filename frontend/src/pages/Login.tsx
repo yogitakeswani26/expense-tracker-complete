@@ -23,12 +23,18 @@ export default function Login() {
         ? await authAPI.signup(email, password, name)
         : await authAPI.login(email, password)
 
-      if (data.accessToken) {
+      if (data.success && data.accessToken) {
         setToken(data.accessToken)
+        // Also store user info if needed
+        if (data.user) {
+          useAuthStore.getState().setUser(data.user)
+        }
         navigate('/dashboard')
+      } else {
+        setError(data.error || 'Authentication failed')
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'An error occurred')
+      setError(err.response?.data?.error || err.message || 'An error occurred')
     } finally {
       setLoading(false)
     }

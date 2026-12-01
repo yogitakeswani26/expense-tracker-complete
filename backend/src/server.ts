@@ -1,28 +1,38 @@
-import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import { createServer } from 'http';
-import { Server as SocketIOServer } from 'socket.io';
-import logger from './utils/logger';
+import 'dotenv/config'
+import express from 'express'
+import cors from 'cors'
+import helmet from 'helmet'
+import { createServer } from 'http'
+import { Server as SocketIOServer } from 'socket.io'
+import { connectDB } from './config/database'
+import { errorHandler, asyncHandler } from './middleware/errorHandler'
+import { authenticateToken, AuthRequest } from './middleware/auth'
+import authRoutes from './routes/auth'
+import expenseRoutes from './routes/expenses'
+import logger from './utils/logger'
 
-const app = express();
-const httpServer = createServer(app);
+const app = express()
+const httpServer = createServer(app)
 const io = new SocketIOServer(httpServer, {
   cors: {
     origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-    methods: ['GET', 'POST'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+    credentials: true,
   },
-});
+})
 
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT || 3001
 
 // Middleware
-app.use(helmet());
-app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-  credentials: true,
-}));
-app.use(express.json());
+app.use(helmet())
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+    credentials: true,
+  }),
+)
+app.use(express.json({ limit: '10mb' }))
+app.use(express.urlencoded({ limit: '10mb', extended: true }))
 
 // Health check
 app.get('/health', (req, res) => {
@@ -30,79 +40,68 @@ app.get('/health', (req, res) => {
     status: 'ok',
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
-  });
-});
+  })
+})
 
-// Mock auth endpoints
-app.post('/api/v1/auth/signup', (req, res) => {
-  const { email, password, name } = req.body;
-  res.status(201).json({
-    success: true,
-    message: 'User registered successfully',
-    user: { id: 'user_123', email, name },
-    accessToken: 'mock_token_123',
-  });
-});
+// API Routes
+app.use('/api/v1/auth', authRoutes)
+app.use('/api/v1/expenses', expenseRoutes)
 
-app.post('/api/v1/auth/login', (req, res) => {
-  const { email, password } = req.body;
-  if (email && password) {
-    res.json({
-      success: true,
-      message: 'Login successful',
-      user: { id: 'user_123', email, name: email.split('@')[0] },
-      accessToken: 'mock_token_123',
-    });
-  } else {
-    res.status(401).json({ error: 'Invalid credentials' });
-  }
-});
+// 404 handler
+app.use((req, res) => {
+  res.status(404).json({ error: 'Route not found' })
+})
 
-// Mock expense endpoints
-app.get('/api/v1/expenses', (req, res) => {
-  res.json({
-    success: true,
-    expenses: [
-      { id: '1', amount: 500, category: 'food', description: 'Lunch' },
-      { id: '2', amount: 1500, category: 'food', description: 'Coffee' },
-    ],
-  });
-});
+// Global error handler
+app.use(errorHandler)
 
-app.post('/api/v1/expenses', (req, res) => {
-  const { amount, category, description } = req.body;
-  res.status(201).json({
-    success: true,
-    expense: { id: 'exp_123', amount, category, description },
-  });
-});
-
-// WebSocket
+// WebSocket Events
 io.on('connection', (socket) => {
-  logger.info(`Client connected: ${socket.id}`);
-
-  socket.emit('connected', { message: 'Connected to server' });
-
-  socket.on('disconnect', () => {
-    logger.info(`Client disconnected: ${socket.id}`);
-  });
+  logger.info(`✅ WebSocket connected: ${socket.id}`)
 
   socket.on('expense_added', (data) => {
-    io.emit('expense_updated', data);
-  });
-});
+    // Only emit to authenticated users (in real app, check user ID)
+    logger.info(`📡 Expense update from ${socket.id}`)
+    socket.broadcast.emit('expense_updated', data)
+  })
 
-// Error handling
-app.use((err: any, req: any, res: any, next: any) => {
-  logger.error(err);
-  res.status(500).json({ error: 'Internal server error' });
-});
+  socket.on('disconnect', () => {
+    logger.info(`❌ WebSocket disconnected: ${socket.id}`)
+  })
 
-// Start server
-httpServer.listen(PORT, () => {
-  logger.info(`✅ Server listening on port ${PORT}`);
-  logger.info(`✅ WebSocket ready for real-time updates`);
-  logger.info(`✅ CORS enabled for ${process.env.FRONTEND_URL || 'http://localhost:5173'}`);
-});
+  socket.on('error', (error) => {
+    logger.error(`WebSocket error for ${socket.id}:`, error)
+  })
+})
 
-export default app;
+// Initialize and start server
+const startServer = async () => {
+  try {
+    // Connect to MongoDB
+    await connectDB()
+
+    httpServer.listen(PORT, () => {
+      logger.info(`✅ Server running on port ${PORT}`)
+      logger.info(`✅ WebSocket ready for real-time updates`)
+      logger.info(`✅ CORS enabled for ${process.env.FRONTEND_URL || 'http://localhost:5173'}`)
+      logger.info(`✅ Environment: ${process.env.NODE_ENV || 'development'}`)
+    })
+
+    // Graceful shutdown
+    process.on('SIGTERM', async () => {
+      logger.info('SIGTERM received, shutting down gracefully...')
+      httpServer.close(async () => {
+        logger.info('Server closed')
+        process.exit(0)
+      })
+    })
+  } catch (error) {
+    logger.error('Failed to start server:', error)
+    process.exit(1)
+  }
+}
+
+startServer()
+
+export default app
+export { io }
