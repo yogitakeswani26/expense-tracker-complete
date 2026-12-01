@@ -14,6 +14,7 @@ export default function Dashboard() {
   const [category, setCategory] = useState('food')
   const [description, setDescription] = useState('')
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -23,19 +24,13 @@ export default function Dashboard() {
     loadExpenses()
   }, [isAuthenticated, navigate])
 
-  const handleError = (err: any) => {
-    const errorMessage = err.response?.data?.error || err.message || 'An error occurred'
-    console.error('Error:', errorMessage)
-    alert(errorMessage)
-  }
-
   const loadExpenses = async () => {
     setLoading(true)
     try {
       const data = await expensesAPI.getAll()
       setExpenses(Array.isArray(data) ? data : [])
     } catch (err: any) {
-      handleError(err)
+      setError(err.response?.data?.error || err.message)
       setExpenses([])
     } finally {
       setLoading(false)
@@ -66,13 +61,9 @@ export default function Dashboard() {
         setDescription('')
         setError('')
         setShowForm(false)
-        // Reload expenses to stay in sync
         await loadExpenses()
-      } else {
-        setError(newExpense.error || 'Failed to create expense')
       }
     } catch (err: any) {
-      handleError(err)
       setError(err.response?.data?.error || 'Failed to create expense')
     } finally {
       setLoading(false)
@@ -80,125 +71,170 @@ export default function Dashboard() {
   }
 
   const totalExpenses = expenses.reduce((sum, e) => sum + (e.amount || 0), 0)
-  const categories = [...new Set(expenses.map((e) => e.category))]
+  const categoryBreakdown = expenses.reduce(
+    (acc, e) => {
+      acc[e.category] = (acc[e.category] || 0) + (e.amount || 0)
+      return acc
+    },
+    {} as Record<string, number>
+  )
+
+  const categoryColors = {
+    food: '#0d9488',
+    transport: '#0891b2',
+    utilities: '#7c3aed',
+    entertainment: '#db2777',
+    shopping: '#ea580c',
+    other: '#6366f1',
+  }
+
+  const categories = Object.keys(categoryBreakdown).sort(
+    (a, b) => categoryBreakdown[b] - categoryBreakdown[a]
+  )
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-teal-50 via-blue-50 to-cyan-50">
-      <header className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 py-6 flex justify-between items-center">
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-teal-600 to-blue-600 bg-clip-text text-transparent">
-            Dashboard
-          </h1>
+    <div className="min-h-screen bg-gradient-to-br from-teal-50 via-cyan-50 to-blue-50">
+      {/* Header */}
+      <header className="bg-white/80 backdrop-blur-sm border-b border-teal-100 sticky top-0 z-10">
+        <div className="max-w-7xl mx-auto px-4 py-5 flex justify-between items-center">
+          <div>
+            <h1 className="text-3xl font-bold text-gradient">💰 Expense Tracker</h1>
+            <p className="text-sm text-gray-500 mt-1">Track & optimize spending</p>
+          </div>
           <button
             onClick={() => {
               useAuthStore.getState().logout()
               navigate('/login')
             }}
-            className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium"
+            className="btn btn-secondary btn-sm"
           >
             Logout
           </button>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-8">
+      <main className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+        {/* Error Banner */}
         {error && (
-          <div className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+          <div className="animate-slideIn card bg-red-50 border-red-200 text-red-700">
             {error}
           </div>
         )}
 
-        {loading && expenses.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-gray-600">Loading expenses...</p>
-          </div>
-        ) : (
-          <>
-            {/* Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white rounded-2xl shadow-lg p-6 border-t-4 border-teal-500">
-            <p className="text-gray-600 text-sm font-medium mb-2">Total Expenses</p>
-            <p className="text-4xl font-bold text-gray-800">₹{totalExpenses.toFixed(2)}</p>
-          </div>
-
-          <div className="bg-white rounded-2xl shadow-lg p-6 border-t-4 border-blue-500">
-            <p className="text-gray-600 text-sm font-medium mb-2">Transactions</p>
-            <p className="text-4xl font-bold text-gray-800">{expenses.length}</p>
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-fadeIn">
+          <div className="card bg-gradient-to-br from-teal-50 to-teal-100 border-teal-200">
+            <div className="flex items-center justify-between mb-4">
+              <span className="text-sm font-semibold text-teal-700 uppercase tracking-wide">
+                Total Spent
+              </span>
+              <span className="text-2xl">📊</span>
+            </div>
+            <p className="text-4xl font-bold text-teal-900">
+              ₹{totalExpenses.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+            </p>
+            <p className="text-xs text-teal-600 mt-2">{expenses.length} transactions</p>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-lg p-6 border-t-4 border-cyan-500">
-            <p className="text-gray-600 text-sm font-medium mb-2">Categories</p>
-            <p className="text-4xl font-bold text-gray-800">{categories.length}</p>
+          <div className="card bg-gradient-to-br from-cyan-50 to-cyan-100 border-cyan-200">
+            <div className="flex items-center justify-between mb-4">
+              <span className="text-sm font-semibold text-cyan-700 uppercase tracking-wide">
+                Categories
+              </span>
+              <span className="text-2xl">📂</span>
+            </div>
+            <p className="text-4xl font-bold text-cyan-900">{categories.length}</p>
+            <p className="text-xs text-cyan-600 mt-2">Expense groups</p>
+          </div>
+
+          <div className="card bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
+            <div className="flex items-center justify-between mb-4">
+              <span className="text-sm font-semibold text-blue-700 uppercase tracking-wide">
+                Average
+              </span>
+              <span className="text-2xl">📈</span>
+            </div>
+            <p className="text-4xl font-bold text-blue-900">
+              ₹{expenses.length > 0 ? (totalExpenses / expenses.length).toFixed(0) : 0}
+            </p>
+            <p className="text-xs text-blue-600 mt-2">Per transaction</p>
           </div>
         </div>
 
         {/* Add Expense Button */}
-        <div className="mb-8">
+        <div className="flex gap-3 animate-slideIn">
           <button
             onClick={() => setShowForm(!showForm)}
-            className="px-6 py-3 bg-gradient-to-r from-teal-500 to-blue-600 hover:from-teal-600 hover:to-blue-700 text-white font-semibold rounded-lg shadow-lg transition"
+            className="btn btn-primary"
           >
             + Add Expense
+          </button>
+          <button className="btn btn-secondary" title="Coming soon">
+            🧮 Settlement
           </button>
         </div>
 
         {/* Add Expense Form */}
         {showForm && (
-          <div className="bg-white rounded-2xl shadow-lg p-6 mb-8">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="card animate-scaleIn">
+            <h2 className="text-xl font-bold text-teal-900 mb-6">New Expense</h2>
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Amount (₹)</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    Amount (₹)
+                  </label>
                   <input
                     type="number"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500"
+                    className="input"
                     placeholder="0.00"
+                    step="0.01"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">
+                    Category
+                  </label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500"
+                    className="input"
                   >
-                    <option value="food">Food</option>
-                    <option value="transport">Transport</option>
-                    <option value="utilities">Utilities</option>
-                    <option value="entertainment">Entertainment</option>
-                    <option value="shopping">Shopping</option>
-                    <option value="other">Other</option>
+                    <option value="food">🍕 Food</option>
+                    <option value="transport">🚗 Transport</option>
+                    <option value="utilities">⚡ Utilities</option>
+                    <option value="entertainment">🎬 Entertainment</option>
+                    <option value="shopping">🛍️ Shopping</option>
+                    <option value="other">📌 Other</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Description
+                </label>
                 <input
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500"
+                  className="input"
                   placeholder="What did you spend on?"
                 />
               </div>
 
               <div className="flex gap-3">
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="px-6 py-2 bg-teal-500 hover:bg-teal-600 text-white font-semibold rounded-lg disabled:opacity-50"
-                >
+                <button type="submit" disabled={loading} className="btn btn-primary">
                   {loading ? 'Adding...' : 'Add Expense'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
-                  className="px-6 py-2 bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold rounded-lg"
+                  className="btn btn-secondary"
                 >
                   Cancel
                 </button>
@@ -207,51 +243,76 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Expenses List */}
-        <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-          <div className="p-6 border-b border-gray-200">
-            <h2 className="text-2xl font-bold text-gray-800">Recent Expenses</h2>
+        {/* Category Breakdown */}
+        {categories.length > 0 && (
+          <div className="animate-slideIn">
+            <h2 className="text-2xl font-bold text-teal-900 mb-6">📊 Breakdown by Category</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {categories.map((cat) => {
+                const amount = categoryBreakdown[cat]
+                const percentage = (amount / totalExpenses) * 100
+                return (
+                  <div key={cat} className="card">
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="font-semibold text-gray-800 capitalize">{cat}</span>
+                      <span className="badge badge-teal">
+                        {percentage.toFixed(0)}%
+                      </span>
+                    </div>
+                    <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full transition-all duration-500"
+                        style={{
+                          width: `${percentage}%`,
+                          backgroundColor: categoryColors[cat as keyof typeof categoryColors],
+                        }}
+                      />
+                    </div>
+                    <p className="text-sm text-gray-600 mt-2">
+                      ₹{amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                    </p>
+                  </div>
+                )
+              })}
+            </div>
           </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-200">
-                <tr>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Description</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Category</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Amount</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {expenses.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-8 text-center text-gray-500">
-                      No expenses yet. Add one to get started!
-                    </td>
-                  </tr>
-                ) : (
-                  expenses.map((expense) => (
-                    <tr key={expense.id} className="border-b border-gray-200 hover:bg-gray-50">
-                      <td className="px-6 py-4 text-sm text-gray-800">{expense.description}</td>
-                      <td className="px-6 py-4 text-sm">
-                        <span className="px-3 py-1 bg-teal-100 text-teal-800 rounded-full text-xs font-medium">
-                          {expense.category}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-sm font-semibold text-gray-800">₹{expense.amount?.toFixed(2)}</td>
-                      <td className="px-6 py-4 text-sm text-gray-600">
-                        {new Date(expense.date).toLocaleDateString()}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-          </>
         )}
+
+        {/* Recent Expenses */}
+        <div className="animate-slideIn">
+          <h2 className="text-2xl font-bold text-teal-900 mb-6">📝 Recent Expenses</h2>
+          {loading && expenses.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-gray-500">Loading expenses...</p>
+            </div>
+          ) : expenses.length === 0 ? (
+            <div className="card text-center py-12">
+              <p className="text-gray-500 text-lg">No expenses yet</p>
+              <p className="text-sm text-gray-400 mt-2">Add your first expense to get started</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 max-h-96 overflow-y-auto">
+              {expenses.slice().reverse().map((expense) => (
+                <div key={expense._id || expense.id} className="card hover:shadow-lg transition-shadow">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <p className="font-semibold text-gray-800">{expense.description}</p>
+                      <div className="flex items-center gap-2 mt-2">
+                        <span className="badge badge-teal">{expense.category}</span>
+                        <span className="text-xs text-gray-500">
+                          {new Date(expense.date).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-lg font-bold text-teal-600">
+                      ₹{expense.amount?.toFixed(2)}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </main>
     </div>
   )
