@@ -1,8 +1,8 @@
 import { Router } from 'express'
-import { SettlementService } from '../services/settlement.service.js'
-import { CreateSettlementSchema } from '../validators/schemas.js'
-import { asyncHandler, AppError } from '../middleware/errorHandler.js'
-import { authenticateToken, AuthRequest } from '../middleware/auth.js'
+import { SettlementService } from '../services/settlement.service'
+import { CreateSettlementSchema } from '../validators/schemas'
+import { asyncHandler, AppError } from '../middleware/errorHandler'
+import { authenticateToken, AuthRequest } from '../middleware/auth'
 
 const router = Router()
 router.use(authenticateToken)

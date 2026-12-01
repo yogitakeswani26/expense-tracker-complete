@@ -1,6 +1,6 @@
-import { Settlement, Expense, SplitHistory } from '../models.js'
-import { CreateSettlementInput } from '../validators/schemas.js'
-import logger from '../utils/logger.js'
+import { Settlement, Expense, SplitHistory } from '../models'
+import { CreateSettlementInput } from '../validators/schemas'
+import logger from '../utils/logger'
 import Decimal from 'decimal.js'
 
 export class SettlementService {

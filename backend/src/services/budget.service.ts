@@ -1,6 +1,6 @@
-import { Budget, Expense } from '../models.js'
-import { CreateBudgetInput, UpdateBudgetInput } from '../validators/schemas.js'
-import logger from '../utils/logger.js'
+import { Budget, Expense } from '../models'
+import { CreateBudgetInput, UpdateBudgetInput } from '../validators/schemas'
+import logger from '../utils/logger'
 import Decimal from 'decimal.js'
 
 export class BudgetService {

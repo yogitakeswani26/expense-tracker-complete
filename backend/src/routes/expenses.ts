@@ -1,9 +1,8 @@
 import { Router } from 'express'
-import { ExpenseService } from '../services/expense.service.js'
-import { AnalyticsService } from '../services/analytics.service.js'
-import { CreateExpenseSchema, UpdateExpenseSchema, GetExpensesSchema } from '../validators/schemas.js'
-import { asyncHandler, AppError } from '../middleware/errorHandler.js'
-import { authenticateToken, AuthRequest } from '../middleware/auth.js'
+import { ExpenseService } from '../services/expense.service'
+import { CreateExpenseSchema, UpdateExpenseSchema, GetExpensesSchema } from '../validators/schemas'
+import { asyncHandler, AppError } from '../middleware/errorHandler'
+import { authenticateToken, AuthRequest } from '../middleware/auth'
 
 const router = Router()
 router.use(authenticateToken)

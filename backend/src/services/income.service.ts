@@ -1,6 +1,6 @@
-import { Income } from '../models.js'
-import { CreateIncomeInput, UpdateIncomeInput } from '../validators/schemas.js'
-import logger from '../utils/logger.js'
+import { Income } from '../models'
+import { CreateIncomeInput, UpdateIncomeInput } from '../validators/schemas'
+import logger from '../utils/logger'
 import Decimal from 'decimal.js'
 
 export class IncomeService {

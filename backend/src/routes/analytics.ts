@@ -1,8 +1,8 @@
 import { Router } from 'express'
-import { AnalyticsService } from '../services/analytics.service.js'
-import { GetAnalyticsSchema } from '../validators/schemas.js'
-import { asyncHandler } from '../middleware/errorHandler.js'
-import { authenticateToken, AuthRequest } from '../middleware/auth.js'
+import { AnalyticsService } from '../services/analytics.service'
+import { GetAnalyticsSchema } from '../validators/schemas'
+import { asyncHandler } from '../middleware/errorHandler'
+import { authenticateToken, AuthRequest } from '../middleware/auth'
 
 const router = Router()
 router.use(authenticateToken)

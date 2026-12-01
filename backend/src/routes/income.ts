@@ -1,8 +1,8 @@
 import { Router } from 'express'
-import { IncomeService } from '../services/income.service.js'
-import { CreateIncomeSchema, UpdateIncomeSchema } from '../validators/schemas.js'
-import { asyncHandler, AppError } from '../middleware/errorHandler.js'
-import { authenticateToken, AuthRequest } from '../middleware/auth.js'
+import { IncomeService } from '../services/income.service'
+import { CreateIncomeSchema, UpdateIncomeSchema } from '../validators/schemas'
+import { asyncHandler, AppError } from '../middleware/errorHandler'
+import { authenticateToken, AuthRequest } from '../middleware/auth'
 
 const router = Router()
 router.use(authenticateToken)

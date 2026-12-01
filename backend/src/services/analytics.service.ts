@@ -1,7 +1,7 @@
-import { Expense, Income, Budget, AnalyticsSnapshot } from '../models.js'
-import { ExpenseService } from './expense.service.js'
-import { IncomeService } from './income.service.js'
-import logger from '../utils/logger.js'
+import { Expense, Income, Budget, AnalyticsSnapshot } from '../models'
+import { ExpenseService } from './expense.service'
+import { IncomeService } from './income.service'
+import logger from '../utils/logger'
 import Decimal from 'decimal.js'
 
 export class AnalyticsService {
