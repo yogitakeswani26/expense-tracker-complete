@@ -432,3 +432,235 @@ const analyticsSnapshotSchema = new Schema<IAnalyticsSnapshot>(
 analyticsSnapshotSchema.index({ userId: 1, month: 1 });
 
 export const AnalyticsSnapshot = mongoose.model<IAnalyticsSnapshot>('AnalyticsSnapshot', analyticsSnapshotSchema);
+
+// 13. SUBSCRIPTION MODEL
+export interface ISubscription extends Document {
+  userId: mongoose.Types.ObjectId;
+  name: string;
+  amount: Decimal;
+  currency: string;
+  category: string;
+  frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
+  startDate: Date;
+  endDate?: Date;
+  isActive: boolean;
+  nextBillingDate: Date;
+  notes?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const subscriptionSchema = new Schema<ISubscription>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    name: { type: String, required: true },
+    amount: { type: Schema.Types.Decimal128, required: true },
+    currency: { type: String, default: 'INR' },
+    category: { type: String, required: true },
+    frequency: { type: String, enum: ['daily', 'weekly', 'monthly', 'yearly'], default: 'monthly' },
+    startDate: { type: Date, required: true },
+    endDate: Date,
+    isActive: { type: Boolean, default: true },
+    nextBillingDate: { type: Date, required: true },
+    notes: String,
+  },
+  { timestamps: true }
+);
+
+subscriptionSchema.index({ userId: 1, isActive: 1 });
+export const Subscription = mongoose.model<ISubscription>('Subscription', subscriptionSchema);
+
+// 14. SAVINGS GOAL MODEL
+export interface ISavingsGoal extends Document {
+  userId: mongoose.Types.ObjectId;
+  name: string;
+  targetAmount: Decimal;
+  currentAmount: Decimal;
+  targetDate: Date;
+  category: string;
+  priority: 'low' | 'medium' | 'high';
+  isActive: boolean;
+  color: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const savingsGoalSchema = new Schema<ISavingsGoal>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    name: { type: String, required: true },
+    targetAmount: { type: Schema.Types.Decimal128, required: true },
+    currentAmount: { type: Schema.Types.Decimal128, default: 0 },
+    targetDate: Date,
+    category: String,
+    priority: { type: String, enum: ['low', 'medium', 'high'], default: 'medium' },
+    isActive: { type: Boolean, default: true },
+    color: { type: String, default: '#0d9488' },
+  },
+  { timestamps: true }
+);
+
+export const SavingsGoalModel = mongoose.model<ISavingsGoal>('SavingsGoal', savingsGoalSchema);
+
+// 15. CHALLENGE MODEL
+export interface IChallenge extends Document {
+  userId: mongoose.Types.ObjectId;
+  type: 'no-spend' | 'savings' | 'budget-discipline';
+  duration: number;
+  daysCompleted: number;
+  startDate: Date;
+  endDate: Date;
+  isActive: boolean;
+  targetAmount?: Decimal;
+  amountAchieved?: Decimal;
+  createdAt: Date;
+}
+
+const challengeSchema = new Schema<IChallenge>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    type: { type: String, enum: ['no-spend', 'savings', 'budget-discipline'], required: true },
+    duration: { type: Number, required: true },
+    daysCompleted: { type: Number, default: 0 },
+    startDate: { type: Date, required: true },
+    endDate: { type: Date, required: true },
+    isActive: { type: Boolean, default: true },
+    targetAmount: Schema.Types.Decimal128,
+    amountAchieved: { type: Schema.Types.Decimal128, default: 0 },
+  },
+  { timestamps: true }
+);
+
+export const Challenge = mongoose.model<IChallenge>('Challenge', challengeSchema);
+
+// 16. MOOD ENTRY MODEL
+export interface IMoodEntry extends Document {
+  userId: mongoose.Types.ObjectId;
+  mood: 'happy' | 'calm' | 'stressed' | 'bored';
+  amount: Decimal;
+  category: string;
+  note?: string;
+  date: Date;
+  createdAt: Date;
+}
+
+const moodEntrySchema = new Schema<IMoodEntry>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    mood: { type: String, enum: ['happy', 'calm', 'stressed', 'bored'], required: true },
+    amount: { type: Schema.Types.Decimal128, required: true },
+    category: { type: String, required: true },
+    note: String,
+    date: { type: Date, default: Date.now, index: true },
+  },
+  { timestamps: true }
+);
+
+export const MoodEntry = mongoose.model<IMoodEntry>('MoodEntry', moodEntrySchema);
+
+// 17. REGRET TRACKER MODEL
+export interface IRegretEntry extends Document {
+  userId: mongoose.Types.ObjectId;
+  expenseId: mongoose.Types.ObjectId;
+  amount: Decimal;
+  category: string;
+  description: string;
+  regretLevel: number;
+  date: Date;
+  createdAt: Date;
+}
+
+const regretSchema = new Schema<IRegretEntry>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    expenseId: { type: Schema.Types.ObjectId, ref: 'Expense' },
+    amount: { type: Schema.Types.Decimal128, required: true },
+    category: String,
+    description: String,
+    regretLevel: { type: Number, min: 1, max: 5, required: true },
+    date: { type: Date, default: Date.now },
+  },
+  { timestamps: true }
+);
+
+export const RegretEntry = mongoose.model<IRegretEntry>('RegretEntry', regretSchema);
+
+// 18. MONEY DIARY MODEL
+export interface IMoneyDiary extends Document {
+  userId: mongoose.Types.ObjectId;
+  date: Date;
+  entry: string;
+  mood: string;
+  amount?: Decimal;
+  createdAt: Date;
+}
+
+const moneyDiarySchema = new Schema<IMoneyDiary>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    date: { type: Date, default: Date.now, index: true },
+    entry: { type: String, required: true },
+    mood: String,
+    amount: Schema.Types.Decimal128,
+  },
+  { timestamps: true }
+);
+
+export const MoneyDiary = mongoose.model<IMoneyDiary>('MoneyDiary', moneyDiarySchema);
+
+// 19. NO-BUY LIST MODEL
+export interface INoBuyItem extends Document {
+  userId: mongoose.Types.ObjectId;
+  name: string;
+  price: Decimal;
+  category: string;
+  priority: 'low' | 'medium' | 'high';
+  reason?: string;
+  daysAvoided: number;
+  addedDate: Date;
+  createdAt: Date;
+}
+
+const noBuySchema = new Schema<INoBuyItem>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    name: { type: String, required: true },
+    price: { type: Schema.Types.Decimal128, required: true },
+    category: String,
+    priority: { type: String, enum: ['low', 'medium', 'high'], default: 'medium' },
+    reason: String,
+    daysAvoided: { type: Number, default: 0 },
+    addedDate: { type: Date, default: Date.now },
+  },
+  { timestamps: true }
+);
+
+export const NoBuyItem = mongoose.model<INoBuyItem>('NoBuyItem', noBuySchema);
+
+// 20. FINANCIAL HEALTH SCORE MODEL
+export interface IHealthScore extends Document {
+  userId: mongoose.Types.ObjectId;
+  score: number;
+  savingRate: number;
+  budgetDiscipline: number;
+  spendingBehaviour: number;
+  debtStatus: number;
+  month: string;
+  createdAt: Date;
+}
+
+const healthScoreSchema = new Schema<IHealthScore>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    score: { type: Number, min: 0, max: 100, required: true },
+    savingRate: { type: Number, min: 0, max: 100 },
+    budgetDiscipline: { type: Number, min: 0, max: 100 },
+    spendingBehaviour: { type: Number, min: 0, max: 100 },
+    debtStatus: { type: Number, min: 0, max: 100 },
+    month: { type: String, required: true, index: true },
+  },
+  { timestamps: true }
+);
+
+healthScoreSchema.index({ userId: 1, month: 1 });
+export const HealthScore = mongoose.model<IHealthScore>('HealthScore', healthScoreSchema);

@@ -12,6 +12,14 @@ import incomeRoutes from './routes/income'
 import analyticsRoutes from './routes/analytics'
 import budgetRoutes from './routes/budgets'
 import settlementRoutes from './routes/settlements'
+import subscriptionRoutes from './routes/subscriptions'
+import goalRoutes from './routes/goals'
+import challengeRoutes from './routes/challenges'
+import moodRoutes from './routes/mood'
+import healthRoutes from './routes/health'
+import diaryRoutes from './routes/diary'
+import noBuyRoutes from './routes/nobuy'
+import regretRoutes from './routes/regret'
 import logger from './utils/logger'
 
 const app = express()
@@ -75,6 +83,14 @@ app.use('/api/v1/income', incomeRoutes)
 app.use('/api/v1/analytics', analyticsRoutes)
 app.use('/api/v1/budgets', budgetRoutes)
 app.use('/api/v1/settlements', settlementRoutes)
+app.use('/api/v1/subscriptions', subscriptionRoutes)
+app.use('/api/v1/goals', goalRoutes)
+app.use('/api/v1/challenges', challengeRoutes)
+app.use('/api/v1/mood', moodRoutes)
+app.use('/api/v1/health', healthRoutes)
+app.use('/api/v1/diary', diaryRoutes)
+app.use('/api/v1/nobuy', noBuyRoutes)
+app.use('/api/v1/regret', regretRoutes)
 
 // 404 handler
 app.use((req, res) => {
