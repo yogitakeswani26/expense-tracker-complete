@@ -331,7 +331,7 @@ const savingsGoalSchema = new Schema<ISavingsGoal>(
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     name: { type: String, required: true },
     targetAmount: { type: Schema.Types.Decimal128, required: true },
-    currentAmount: { type: Schema.Types.Decimal128, default: 0 },
+    currentAmount: { type: Schema.Types.Decimal128, default: '0' },
     targetDate: Date,
     category: String,
     priority: { type: String, enum: ['low', 'medium', 'high'], default: 'medium' },
