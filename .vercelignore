@@ -1,7 +1,0 @@
-backend
-.git
-README.md
-docs
-*.md
-.env.local
-.env.example
