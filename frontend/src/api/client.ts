@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api/v1'
+export const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://expense-tracker-backend-2c6u.onrender.com/api/v1'
 
 const client = axios.create({
   baseURL: API_BASE_URL,
