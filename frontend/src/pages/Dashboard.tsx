@@ -5,7 +5,7 @@ import { analyticsAPI } from '../api/analytics'
 import { subscriptionsAPI } from '../api/subscriptions'
 import { goalsAPI } from '../api/goals'
 import { challengesAPI } from '../api/challenges'
-import { healthAPI } from '../api/health'
+import { healthAPI } from '../api/challenges'
 import { useAuthStore } from '../store/authStore'
 
 export default function Dashboard() {

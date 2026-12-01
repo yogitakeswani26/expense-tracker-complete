@@ -525,8 +525,8 @@ const challengeSchema = new Schema<IChallenge>(
     startDate: { type: Date, required: true },
     endDate: { type: Date, required: true },
     isActive: { type: Boolean, default: true },
-    targetAmount: Schema.Types.Decimal128,
-    amountAchieved: { type: Schema.Types.Decimal128, default: 0 },
+    targetAmount: Number,
+    amountAchieved: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

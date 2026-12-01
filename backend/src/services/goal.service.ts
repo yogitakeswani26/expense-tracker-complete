@@ -37,8 +37,8 @@ export class GoalService {
     const goal = await SavingsGoalModel.findById(goalId)
     if (!goal) return null
 
-    const target = goal.targetAmount instanceof Decimal ? goal.targetAmount.toNumber() : Number(goal.targetAmount)
-    const current = goal.currentAmount instanceof Decimal ? goal.currentAmount.toNumber() : Number(goal.currentAmount)
+    const target = typeof goal.targetAmount === 'object' ? new Decimal(String(goal.targetAmount)).toNumber() : Number(goal.targetAmount)
+    const current = typeof goal.currentAmount === 'object' ? new Decimal(String(goal.currentAmount)).toNumber() : Number(goal.currentAmount)
 
     return {
       name: goal.name,
