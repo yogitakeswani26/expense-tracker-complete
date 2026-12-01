@@ -1,10 +1,10 @@
-import { SavingsGoalModel } from '../models'
+import { SavingsGoal } from '../models'
 import Decimal from 'decimal.js'
 import logger from '../utils/logger'
 
 export class GoalService {
   static async createGoal(userId: string, data: any) {
-    const goal = new SavingsGoalModel({
+    const goal = new SavingsGoal({
       userId,
       name: data.name,
       targetAmount: new Decimal(data.targetAmount),
@@ -20,11 +20,11 @@ export class GoalService {
   }
 
   static async getGoals(userId: string) {
-    return await SavingsGoalModel.find({ userId, isActive: true }).sort({ priority: -1 })
+    return await SavingsGoal.find({ userId, isActive: true }).sort({ priority: -1 })
   }
 
   static async addToGoal(userId: string, goalId: string, amount: number) {
-    const goal = await SavingsGoalModel.findById(goalId)
+    const goal = await SavingsGoal.findById(goalId)
     if (!goal || goal.userId.toString() !== userId) throw new Error('Not found')
 
     const current = goal.currentAmount instanceof Decimal ? goal.currentAmount : new Decimal(String(goal.currentAmount))

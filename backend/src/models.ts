@@ -470,12 +470,12 @@ const subscriptionSchema = new Schema<ISubscription>(
 subscriptionSchema.index({ userId: 1, isActive: 1 });
 export const Subscription = mongoose.model<ISubscription>('Subscription', subscriptionSchema);
 
-// 14. SAVINGS GOAL MODEL
-export interface ISavingsGoal extends Document {
+// 14. GOALS MODEL (Updated)
+export interface IGoalModel extends Document {
   userId: mongoose.Types.ObjectId;
   name: string;
-  targetAmount: Decimal;
-  currentAmount: Decimal;
+  targetAmount: number;
+  currentAmount: number;
   targetDate: Date;
   category: string;
   priority: 'low' | 'medium' | 'high';
@@ -484,23 +484,6 @@ export interface ISavingsGoal extends Document {
   createdAt: Date;
   updatedAt: Date;
 }
-
-const savingsGoalSchema = new Schema<ISavingsGoal>(
-  {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    name: { type: String, required: true },
-    targetAmount: { type: Schema.Types.Decimal128, required: true },
-    currentAmount: { type: Schema.Types.Decimal128, default: 0 },
-    targetDate: Date,
-    category: String,
-    priority: { type: String, enum: ['low', 'medium', 'high'], default: 'medium' },
-    isActive: { type: Boolean, default: true },
-    color: { type: String, default: '#0d9488' },
-  },
-  { timestamps: true }
-);
-
-export const SavingsGoalModel = mongoose.model<ISavingsGoal>('SavingsGoal', savingsGoalSchema);
 
 // 15. CHALLENGE MODEL
 export interface IChallenge extends Document {
