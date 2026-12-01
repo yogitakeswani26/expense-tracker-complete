@@ -34,7 +34,7 @@ export class GoalService {
   }
 
   static async getGoalProgress(userId: string, goalId: string) {
-    const goal = await SavingsGoalModel.findById(goalId)
+    const goal = await SavingsGoal.findById(goalId)
     if (!goal) return null
 
     const target = typeof goal.targetAmount === 'object' ? new Decimal(String(goal.targetAmount)).toNumber() : Number(goal.targetAmount)
