@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Sidebar from '../components/Sidebar'
 import { challengesAPI } from '../api/challenges'
 
 interface Challenge {
@@ -189,8 +190,11 @@ export default function Challenges() {
   }
 
   return (
-    <div style={{ padding: '32px', maxWidth: '1400px', animation: 'fadeIn 0.4s ease-in' }}>
-      <style>{`
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+      <Sidebar />
+      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+        <div style={{ padding: '32px', maxWidth: '1400px', animation: 'fadeIn 0.4s ease-in' }}>
+          <style>{`
         @keyframes fadeIn {
           from { opacity: 0; }
           to { opacity: 1; }
@@ -663,6 +667,8 @@ export default function Challenges() {
           )}
         </div>
       )}
+        </div>
+      </div>
     </div>
   )
 }
