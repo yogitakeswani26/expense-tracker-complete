@@ -342,8 +342,13 @@ export default function Transactions() {
               <tbody>
                 {filteredExpenses.length === 0 ? (
                   <tr>
-                    <td colSpan={5} style={{ padding: '48px', textAlign: 'center', color: '#9ca3af', fontSize: '14px' }}>
-                      📭 No transactions found
+                    <td colSpan={5} style={{ padding: '64px', textAlign: 'center' }}>
+                      <div style={{ color: '#9ca3af' }}>
+                        <p style={{ fontSize: '36px', margin: '0 0 12px 0' }}>📭</p>
+                        <p style={{ fontSize: '16px', fontWeight: '600', margin: '0 0 8px 0' }}>No transactions yet</p>
+                        <p style={{ fontSize: '13px', color: '#6b7280', marginBottom: '16px' }}>Start tracking your spending by adding your first expense</p>
+                        <button onClick={() => setShowForm(true)} style={{ background: 'linear-gradient(135deg, #7c3aed 0%, #06b6d4 100%)', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', fontSize: '13px' }}>+ Add Expense</button>
+                      </div>
                     </td>
                   </tr>
                 ) : (
@@ -403,7 +408,10 @@ export default function Transactions() {
           <div style={{ marginTop: '40px' }}>
             <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: 'white', margin: '0 0 20px 0' }}>📊 Category Breakdown</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
-              {categoryBreakdown.map((cat, i) => (
+              {categoryBreakdown.filter(cat => cat.count > 0).length === 0 ? (
+                <p style={{ color: '#6b7280', gridColumn: '1 / -1', textAlign: 'center', padding: '32px', fontSize: '14px' }}>No expenses in any category yet</p>
+              ) : (
+              categoryBreakdown.filter(cat => cat.count > 0).map((cat, i) => (
                 <div key={i} style={{
                   background: `linear-gradient(135deg, ${cat.color.gradient} 0%, rgba(255, 255, 255, 0.05) 100%)`,
                   border: `2px solid ${cat.color.border}`,
@@ -430,7 +438,7 @@ export default function Transactions() {
                   <p style={{ fontSize: '24px', fontWeight: '900', color: 'white', margin: '8px 0 8px 0' }}>₹{cat.total.toLocaleString('en-IN')}</p>
                   <p style={{ fontSize: '12px', color: '#d1d5db', margin: 0 }}>{cat.count} transaction{cat.count !== 1 ? 's' : ''}</p>
                 </div>
-              ))}
+              )))}
             </div>
           </div>
 
