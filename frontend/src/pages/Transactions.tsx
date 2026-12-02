@@ -109,14 +109,14 @@ export default function Transactions() {
           {/* STAT CARDS - PREMIUM */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '40px' }}>
             {[
-              { icon: '💸', label: 'Total Spent', value: totalSpent, color: 'from-red-500 to-red-700', borderColor: 'border-red-400/50' },
-              { icon: '📊', label: 'Transactions', value: filteredExpenses.length, color: 'from-blue-500 to-blue-700', borderColor: 'border-blue-400/50' },
-              { icon: '📈', label: 'Average', value: avgTransaction, color: 'from-purple-500 to-purple-700', borderColor: 'border-purple-400/50' },
-              { icon: '🎯', label: 'This Month', value: thisMonthCount, color: 'from-cyan-500 to-cyan-700', borderColor: 'border-cyan-400/50' },
+              { icon: '💸', label: 'Total Spent', value: totalSpent, gradient: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)', border: '2px solid rgba(220, 38, 38, 0.3)' },
+              { icon: '📊', label: 'Transactions', value: filteredExpenses.length, gradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)', border: '2px solid rgba(37, 99, 235, 0.3)' },
+              { icon: '📈', label: 'Average', value: avgTransaction, gradient: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)', border: '2px solid rgba(168, 85, 247, 0.3)' },
+              { icon: '🎯', label: 'This Month', value: thisMonthCount, gradient: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)', border: '2px solid rgba(6, 182, 212, 0.3)' },
             ].map((card, i) => (
               <div key={i} style={{
-                background: `linear-gradient(135deg, ${card.color} 0%, rgba(255, 255, 255, 0.05) 100%)`,
-                border: `2px solid ${card.borderColor}`,
+                background: card.gradient,
+                border: card.border,
                 borderRadius: '20px',
                 padding: '24px',
                 backdropFilter: 'blur(10px)',
