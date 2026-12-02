@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import { moodAPI } from '../api/mood'
-import { analyticsAPI } from '../api/analytics'
 import { useAuthStore } from '../store/authStore'
 
 interface MoodEntry {
@@ -12,12 +11,6 @@ interface MoodEntry {
   notes?: string
   amount?: number
   category?: string
-}
-
-interface MoodStats {
-  moodBreakdown?: Record<number, number>
-  totalSpent?: number
-  averagePerTransaction?: number
 }
 
 interface MoodTrend {
