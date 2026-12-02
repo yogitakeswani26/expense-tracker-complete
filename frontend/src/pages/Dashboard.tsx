@@ -12,12 +12,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!isAuthenticated) navigate('/login')
-    else {
-      window.scrollTo(0, 0)
-      document.documentElement.scrollLeft = 0
-      document.body.scrollLeft = 0
-      load()
-    }
+    else load()
   }, [isAuthenticated, navigate])
 
   const load = async () => {
@@ -25,16 +20,13 @@ export default function Dashboard() {
       const res = await analyticsAPI.getOverview().catch(() => ({ overview: { totalIncome: 0, totalExpense: 0 } }))
       setData(res.overview || { totalIncome: 0, totalExpense: 0 })
     } catch (e) {
-      console.error(e)
       setData({ totalIncome: 0, totalExpense: 0 })
     } finally {
       setLoading(false)
     }
   }
 
-  if (loading) {
-    return <div className="flex h-screen bg-slate-950"><Sidebar /><div className="flex-1 flex items-center justify-center"><div className="w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full animate-spin"></div></div></div>
-  }
+  if (loading) return <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f0f1e' }}><Sidebar /><div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 32, height: 32, borderRadius: '50%', border: '2px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div></div></div>
 
   const fname = user?.name?.split(' ')[0] || 'User'
   const income = data?.totalIncome || 0
@@ -57,10 +49,10 @@ export default function Dashboard() {
   }))
 
   return (
-    <div className="flex h-screen bg-slate-950 w-screen max-w-screen overflow-hidden">
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
       <Sidebar />
-      <div className="flex-1 overflow-y-auto overflow-x-hidden h-screen">
-        <div className="w-full p-8 max-w-full">
+      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+        <div style={{ padding: '32px' }}>
 
           {/* Header */}
           <div className="mb-10">
