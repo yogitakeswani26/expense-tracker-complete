@@ -123,17 +123,26 @@ export default function IncomePage() {
           </div>
           <input
             type="text"
-            placeholder="Search by source or amount..."
+            placeholder="🔍 Search by source or amount..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
-              padding: '10px 16px',
-              backgroundColor: 'rgba(255, 255, 255, 0.1)',
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-              borderRadius: '8px',
+              padding: '12px 16px',
+              backgroundColor: 'rgba(255, 255, 255, 0.08)',
+              border: '2px solid rgba(16, 185, 129, 0.3)',
+              borderRadius: '10px',
               color: 'white',
               width: '320px',
               fontSize: '14px',
+              transition: 'all 0.3s ease',
+            }}
+            onFocus={(e) => {
+              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
+              e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.6)'
+            }}
+            onBlur={(e) => {
+              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
+              e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.3)'
             }}
           />
         </div>
@@ -141,36 +150,37 @@ export default function IncomePage() {
         {/* Stat Cards - 4 columns */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '32px' }}>
           {[
-            { icon: '💰', label: 'Total Income', value: totalIncome, color: 'from-green-900/50' },
-            { icon: '📅', label: 'This Month', value: thisMonthIncome, color: 'from-cyan-900/50' },
-            { icon: '📊', label: 'Average Income', value: averageIncome, color: 'from-blue-900/50' },
-            { icon: '⭐', label: 'Highest Single', value: highestIncome, color: 'from-purple-900/50' },
+            { icon: '💰', label: 'Total Income', value: totalIncome, gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' },
+            { icon: '📅', label: 'This Month', value: thisMonthIncome, gradient: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)' },
+            { icon: '📊', label: 'Average Income', value: averageIncome, gradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)' },
+            { icon: '⭐', label: 'Highest Single', value: highestIncome, gradient: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)' },
           ].map((card, i) => (
             <div
               key={i}
               style={{
-                background: 'linear-gradient(to bottom right, rgba(31, 41, 55, 0.5), rgba(0, 0, 0, 0))',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: card.gradient,
+                border: '2px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: '16px',
-                padding: '20px',
+                padding: '24px',
                 backdropFilter: 'blur(10px)',
                 transition: 'all 0.3s ease',
                 cursor: 'pointer',
+                boxShadow: '0 12px 40px rgba(0, 0, 0, 0.3)',
               }}
               onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255, 255, 255, 0.2)'
-                (e.currentTarget as HTMLElement).style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
+                (e.currentTarget as HTMLElement).style.transform = 'translateY(-8px)'
+                (e.currentTarget.style as any).boxShadow = '0 24px 50px rgba(0, 0, 0, 0.4)'
               }}
               onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255, 255, 255, 0.1)'
-                (e.currentTarget as HTMLElement).style.boxShadow = 'none'
+                (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'
+                (e.currentTarget.style as any).boxShadow = '0 12px 40px rgba(0, 0, 0, 0.3)'
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                <span style={{ fontSize: '24px' }}>{card.icon}</span>
-                <span style={{ fontSize: '12px', fontWeight: '700', color: '#86efac', background: 'rgba(34, 197, 94, 0.3)', padding: '4px 8px', borderRadius: '4px' }}>+8%</span>
+                <span style={{ fontSize: '28px' }}>{card.icon}</span>
+                <span style={{ fontSize: '11px', fontWeight: '700', color: 'rgba(255, 255, 255, 0.8)', background: 'rgba(255, 255, 255, 0.2)', padding: '4px 8px', borderRadius: '6px' }}>↑ 12%</span>
               </div>
-              <p style={{ color: '#d1d5db', fontSize: '12px', fontWeight: '600', margin: 0, marginBottom: '4px' }}>{card.label}</p>
+              <p style={{ color: 'rgba(255, 255, 255, 0.8)', fontSize: '12px', fontWeight: '600', margin: 0, marginBottom: '8px' }}>{card.label}</p>
               <h3 style={{ fontSize: '28px', fontWeight: '900', color: 'white', margin: 0 }}>
                 ₹{card.value.toLocaleString('en-IN')}
               </h3>
@@ -182,13 +192,14 @@ export default function IncomePage() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '32px' }}>
           {/* Income by Source - Pie Chart */}
           <div style={{
-            background: 'linear-gradient(to bottom right, rgba(31, 41, 55, 0.5), rgba(0, 0, 0, 0))',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
+            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
+            border: '2px solid rgba(16, 185, 129, 0.2)',
             borderRadius: '16px',
-            padding: '20px',
+            padding: '24px',
             backdropFilter: 'blur(10px)',
+            boxShadow: '0 12px 40px rgba(0, 0, 0, 0.2)',
           }}>
-            <h3 style={{ color: 'white', fontWeight: 'bold', margin: 0, marginBottom: '16px' }}>📊 Income by Source</h3>
+            <h3 style={{ color: 'white', fontWeight: 'bold', margin: 0, marginBottom: '16px', fontSize: '16px' }}>📊 Income by Source</h3>
             {sourceData.length > 0 ? (
               <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
                 <ResponsiveContainer width="40%" height={250}>
@@ -219,13 +230,14 @@ export default function IncomePage() {
 
           {/* Top Income Sources - Bar Chart */}
           <div style={{
-            background: 'linear-gradient(to bottom right, rgba(31, 41, 55, 0.5), rgba(0, 0, 0, 0))',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
+            background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
+            border: '2px solid rgba(37, 99, 235, 0.2)',
             borderRadius: '16px',
-            padding: '20px',
+            padding: '24px',
             backdropFilter: 'blur(10px)',
+            boxShadow: '0 12px 40px rgba(0, 0, 0, 0.2)',
           }}>
-            <h3 style={{ color: 'white', fontWeight: 'bold', margin: 0, marginBottom: '16px' }}>📈 Top Income Sources</h3>
+            <h3 style={{ color: 'white', fontWeight: 'bold', margin: 0, marginBottom: '16px', fontSize: '16px' }}>📈 Top Income Sources</h3>
             {sourceData.length > 0 ? (
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={sourceData.sort((a, b) => b.value - a.value).slice(0, 5)}>
@@ -251,14 +263,15 @@ export default function IncomePage() {
 
         {/* Income Trends */}
         <div style={{
-          background: 'linear-gradient(to bottom right, rgba(31, 41, 55, 0.5), rgba(0, 0, 0, 0))',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
+          background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
+          border: '2px solid rgba(168, 85, 247, 0.2)',
           borderRadius: '16px',
-          padding: '20px',
+          padding: '24px',
           backdropFilter: 'blur(10px)',
           marginBottom: '32px',
+          boxShadow: '0 12px 40px rgba(0, 0, 0, 0.2)',
         }}>
-          <h3 style={{ color: 'white', fontWeight: 'bold', margin: 0, marginBottom: '16px' }}>📉 Income Trends (Last 6 Months)</h3>
+          <h3 style={{ color: 'white', fontWeight: 'bold', margin: 0, marginBottom: '16px', fontSize: '16px' }}>📉 Income Trends (Last 6 Months)</h3>
           {trendingData.length > 0 ? (
             <ResponsiveContainer width="100%" height={300}>
               <LineChart data={trendingData}>
@@ -287,24 +300,24 @@ export default function IncomePage() {
           onClick={() => setShowForm(!showForm)}
           style={{
             padding: '14px 28px',
-            backgroundColor: '#06b6d4',
+            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
             color: 'white',
             border: 'none',
-            borderRadius: '8px',
+            borderRadius: '10px',
             fontWeight: '700',
             fontSize: '15px',
             cursor: 'pointer',
             transition: 'all 0.3s ease',
             marginBottom: '24px',
-            boxShadow: '0 10px 25px -5px rgba(6, 182, 212, 0.3)',
+            boxShadow: '0 12px 40px rgba(16, 185, 129, 0.3)',
           }}
           onMouseEnter={(e) => {
-            (e.currentTarget as HTMLElement).style.backgroundColor = '#0891b2'
-            (e.currentTarget as HTMLElement).style.boxShadow = '0 20px 25px -5px rgba(6, 182, 212, 0.4)'
+            (e.currentTarget as HTMLElement).style.transform = 'scale(1.05)'
+            (e.currentTarget.style as any).boxShadow = '0 20px 50px rgba(16, 185, 129, 0.4)'
           }}
           onMouseLeave={(e) => {
-            (e.currentTarget as HTMLElement).style.backgroundColor = '#06b6d4'
-            (e.currentTarget as HTMLElement).style.boxShadow = '0 10px 25px -5px rgba(6, 182, 212, 0.3)'
+            (e.currentTarget as HTMLElement).style.transform = 'scale(1)'
+            (e.currentTarget.style as any).boxShadow = '0 12px 40px rgba(16, 185, 129, 0.3)'
           }}
         >
           ➕ Quick Add Income
@@ -313,14 +326,15 @@ export default function IncomePage() {
         {/* Add Form Modal */}
         {showForm && (
           <div style={{
-            background: 'linear-gradient(to bottom right, rgba(31, 41, 55, 0.5), rgba(0, 0, 0, 0))',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
+            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
+            border: '2px solid rgba(16, 185, 129, 0.2)',
             borderRadius: '16px',
             padding: '24px',
             backdropFilter: 'blur(10px)',
             marginBottom: '32px',
+            boxShadow: '0 12px 40px rgba(0, 0, 0, 0.2)',
           }}>
-            <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'white', margin: 0, marginBottom: '16px' }}>Add New Income</h2>
+            <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'white', margin: 0, marginBottom: '16px' }}>➕ Add New Income</h2>
             <form onSubmit={handleSubmit} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
               <input
                 type="number"
@@ -330,28 +344,46 @@ export default function IncomePage() {
                 step="0.01"
                 style={{
                   gridColumn: '1 / 2',
-                  padding: '10px 14px',
-                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  padding: '12px 14px',
+                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                  border: '2px solid rgba(16, 185, 129, 0.3)',
                   borderRadius: '8px',
                   color: 'white',
                   fontSize: '14px',
+                  transition: 'all 0.3s ease',
+                }}
+                onFocus={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
+                  e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.6)'
+                }}
+                onBlur={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
+                  e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.3)'
                 }}
                 required
               />
               <input
                 type="text"
-                placeholder="Income Source (Salary, Freelance, etc.)"
+                placeholder="Income Source (Salary, Freelance...)"
                 value={form.source}
                 onChange={(e) => setForm({ ...form, source: e.target.value })}
                 style={{
                   gridColumn: '2 / 3',
-                  padding: '10px 14px',
-                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  padding: '12px 14px',
+                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                  border: '2px solid rgba(16, 185, 129, 0.3)',
                   borderRadius: '8px',
                   color: 'white',
                   fontSize: '14px',
+                  transition: 'all 0.3s ease',
+                }}
+                onFocus={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
+                  e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.6)'
+                }}
+                onBlur={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
+                  e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.3)'
                 }}
                 required
               />
@@ -361,15 +393,24 @@ export default function IncomePage() {
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 style={{
                   gridColumn: '1 / -1',
-                  padding: '10px 14px',
-                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  padding: '12px 14px',
+                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                  border: '2px solid rgba(16, 185, 129, 0.3)',
                   borderRadius: '8px',
                   color: 'white',
                   fontSize: '14px',
                   minHeight: '80px',
                   fontFamily: 'inherit',
                   resize: 'vertical',
+                  transition: 'all 0.3s ease',
+                }}
+                onFocus={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
+                  e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.6)'
+                }}
+                onBlur={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
+                  e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.3)'
                 }}
               />
               <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '12px' }}>
@@ -377,46 +418,51 @@ export default function IncomePage() {
                   type="submit"
                   style={{
                     flex: 1,
-                    padding: '10px',
-                    backgroundColor: '#10b981',
+                    padding: '12px',
+                    background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
                     color: 'white',
                     border: 'none',
                     borderRadius: '8px',
                     fontWeight: '600',
                     cursor: 'pointer',
                     transition: 'all 0.3s ease',
+                    boxShadow: '0 8px 20px rgba(16, 185, 129, 0.3)',
                   }}
                   onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.backgroundColor = '#059669'
+                    (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'
+                    (e.currentTarget.style as any).boxShadow = '0 12px 30px rgba(16, 185, 129, 0.4)'
                   }}
                   onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.backgroundColor = '#10b981'
+                    (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'
+                    (e.currentTarget.style as any).boxShadow = '0 8px 20px rgba(16, 185, 129, 0.3)'
                   }}
                 >
-                  Save Income
+                  💾 Save Income
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
                   style={{
                     flex: 1,
-                    padding: '10px',
+                    padding: '12px',
                     backgroundColor: 'rgba(255, 255, 255, 0.1)',
                     color: 'white',
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                    border: '2px solid rgba(255, 255, 255, 0.2)',
                     borderRadius: '8px',
                     fontWeight: '600',
                     cursor: 'pointer',
                     transition: 'all 0.3s ease',
                   }}
                   onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(255, 255, 255, 0.15)'
+                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.15)'
+                    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.3)'
                   }}
                   onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(255, 255, 255, 0.1)'
+                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)'
+                    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)'
                   }}
                 >
-                  Cancel
+                  ✕ Cancel
                 </button>
               </div>
             </form>
@@ -425,27 +471,28 @@ export default function IncomePage() {
 
         {/* Recent Income Entries Table */}
         <div style={{
-          background: 'linear-gradient(to bottom right, rgba(31, 41, 55, 0.5), rgba(0, 0, 0, 0))',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
+          background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
+          border: '2px solid rgba(16, 185, 129, 0.2)',
           borderRadius: '16px',
           padding: '20px',
           backdropFilter: 'blur(10px)',
+          boxShadow: '0 12px 40px rgba(0, 0, 0, 0.2)',
         }}>
-          <h3 style={{ color: 'white', fontWeight: 'bold', margin: 0, marginBottom: '16px' }}>📋 Recent Income Entries</h3>
+          <h3 style={{ color: 'white', fontWeight: 'bold', margin: 0, marginBottom: '16px', fontSize: '16px' }}>📋 Recent Income Entries</h3>
           {filteredIncomes.length === 0 ? (
-            <p style={{ color: '#9ca3af', textAlign: 'center', paddingTop: '20px', paddingBottom: '20px' }}>
-              {searchQuery ? 'No income entries match your search' : 'No income recorded yet'}
+            <p style={{ color: '#9ca3af', textAlign: 'center', paddingTop: '24px', paddingBottom: '24px' }}>
+              {searchQuery ? '🔍 No income entries match your search' : '📭 No income recorded yet'}
             </p>
           ) : (
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
-                  <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
-                    <th style={{ textAlign: 'left', padding: '12px', color: '#d1d5db', fontWeight: '600', fontSize: '12px', textTransform: 'uppercase' }}>Date</th>
-                    <th style={{ textAlign: 'left', padding: '12px', color: '#d1d5db', fontWeight: '600', fontSize: '12px', textTransform: 'uppercase' }}>Source</th>
-                    <th style={{ textAlign: 'left', padding: '12px', color: '#d1d5db', fontWeight: '600', fontSize: '12px', textTransform: 'uppercase' }}>Notes</th>
-                    <th style={{ textAlign: 'right', padding: '12px', color: '#d1d5db', fontWeight: '600', fontSize: '12px', textTransform: 'uppercase' }}>Amount</th>
-                    <th style={{ textAlign: 'center', padding: '12px', color: '#d1d5db', fontWeight: '600', fontSize: '12px', textTransform: 'uppercase' }}>Action</th>
+                  <tr style={{ background: 'linear-gradient(90deg, rgba(16, 185, 129, 0.2) 0%, rgba(16, 185, 129, 0.1) 100%)', borderBottom: '2px solid rgba(16, 185, 129, 0.2)' }}>
+                    <th style={{ textAlign: 'left', padding: '16px', color: 'white', fontWeight: '700', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Date</th>
+                    <th style={{ textAlign: 'left', padding: '16px', color: 'white', fontWeight: '700', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Source</th>
+                    <th style={{ textAlign: 'left', padding: '16px', color: 'white', fontWeight: '700', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Notes</th>
+                    <th style={{ textAlign: 'right', padding: '16px', color: 'white', fontWeight: '700', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Amount</th>
+                    <th style={{ textAlign: 'center', padding: '16px', color: 'white', fontWeight: '700', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -453,47 +500,56 @@ export default function IncomePage() {
                     <tr
                       key={inc.id}
                       style={{
-                        borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-                        transition: 'all 0.3s ease',
+                        borderBottom: '1px solid rgba(16, 185, 129, 0.1)',
+                        transition: 'all 0.2s ease',
                       }}
                       onMouseEnter={(e) => {
-                        (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(255, 255, 255, 0.05)'
+                        (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(16, 185, 129, 0.08)'
                       }}
                       onMouseLeave={(e) => {
                         (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'
                       }}
                     >
-                      <td style={{ padding: '12px', color: '#e5e7eb', fontSize: '13px' }}>
+                      <td style={{ padding: '14px 16px', color: '#d1d5db', fontSize: '13px' }}>
                         {new Date(inc.date).toLocaleDateString('en-IN', {
                           year: 'numeric',
                           month: 'short',
                           day: 'numeric',
                         })}
                       </td>
-                      <td style={{ padding: '12px', color: 'white', fontSize: '13px', fontWeight: '600' }}>{inc.source}</td>
-                      <td style={{ padding: '12px', color: '#d1d5db', fontSize: '13px', maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{inc.notes || '—'}</td>
-                      <td style={{ padding: '12px', textAlign: 'right', color: '#10b981', fontSize: '13px', fontWeight: '700' }}>+₹{inc.amount.toLocaleString('en-IN')}</td>
-                      <td style={{ padding: '12px', textAlign: 'center' }}>
+                      <td style={{ padding: '14px 16px', color: 'white', fontSize: '13px', fontWeight: '600' }}>
+                        <span style={{ background: 'rgba(16, 185, 129, 0.2)', padding: '4px 8px', borderRadius: '6px', display: 'inline-block' }}>
+                          {inc.source}
+                        </span>
+                      </td>
+                      <td style={{ padding: '14px 16px', color: '#d1d5db', fontSize: '13px', maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{inc.notes || '—'}</td>
+                      <td style={{ padding: '14px 16px', textAlign: 'right', color: '#10b981', fontSize: '13px', fontWeight: '700' }}>+₹{inc.amount.toLocaleString('en-IN')}</td>
+                      <td style={{ padding: '14px 16px', textAlign: 'center' }}>
                         <button
                           onClick={() => handleDelete(inc.id)}
                           style={{
                             backgroundColor: 'transparent',
-                            border: 'none',
-                            color: '#ef4444',
+                            border: '1px solid rgba(239, 68, 68, 0.3)',
+                            color: '#fca5a5',
                             cursor: 'pointer',
-                            fontSize: '16px',
-                            transition: 'all 0.3s ease',
-                            padding: '4px 8px',
-                            borderRadius: '4px',
+                            fontSize: '14px',
+                            transition: 'all 0.2s ease',
+                            padding: '6px 12px',
+                            borderRadius: '6px',
+                            fontWeight: '600',
                           }}
                           onMouseEnter={(e) => {
-                            (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(239, 68, 68, 0.1)'
+                            e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.2)'
+                            e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.5)'
+                            e.currentTarget.style.transform = 'scale(1.05)'
                           }}
                           onMouseLeave={(e) => {
-                            (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'
+                            e.currentTarget.style.backgroundColor = 'transparent'
+                            e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.3)'
+                            e.currentTarget.style.transform = 'scale(1)'
                           }}
                         >
-                          🗑️
+                          🗑️ Delete
                         </button>
                       </td>
                     </tr>
