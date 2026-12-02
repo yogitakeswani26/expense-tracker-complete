@@ -1,8 +1,10 @@
 import client from './client'
+import { useAuthStore } from '../store/authStore'
 
 export const subscriptionsAPI = {
   async create(data: any) {
-    const response = await client.post('/subscriptions', data)
+    const { familyId } = useAuthStore.getState()
+    const response = await client.post('/subscriptions', { ...data, familyId })
     return response.data
   },
 
