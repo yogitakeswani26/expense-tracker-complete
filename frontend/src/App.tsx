@@ -17,6 +17,7 @@ import Regret from './pages/Regret'
 import RegretTracker from './pages/RegretTracker'
 import Health from './pages/Health'
 import HealthScore from './pages/HealthScore'
+import Transactions from './pages/Transactions'
 
 function App() {
   const { isAuthenticated } = useAuthStore()
@@ -26,6 +27,7 @@ function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/dashboard" element={isAuthenticated ? <Dashboard /> : <Navigate to="/login" />} />
+        <Route path="/transactions" element={isAuthenticated ? <Transactions /> : <Navigate to="/login" />} />
         <Route path="/income" element={isAuthenticated ? <Income /> : <Navigate to="/login" />} />
         <Route path="/budgets" element={isAuthenticated ? <Budgets /> : <Navigate to="/login" />} />
         <Route path="/analytics" element={isAuthenticated ? <Analytics /> : <Navigate to="/login" />} />
