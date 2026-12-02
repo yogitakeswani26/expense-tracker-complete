@@ -35,7 +35,10 @@ export default function Goals() {
   }
 
   return (
-    <div className="card animate-fadeIn">
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+      <Sidebar />
+      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+        <div className="card animate-fadeIn">
       <h2 className="text-2xl font-bold mb-6">🎯 Savings Goals</h2>
 
       <form onSubmit={handleAdd} className="card mb-6 space-y-4">
@@ -58,6 +61,8 @@ export default function Goals() {
             <p className="text-sm text-gray-400 mt-2">₹{goal.currentAmount} / ₹{goal.targetAmount}</p>
           </div>
         ))}
+      </div>
+        </div>
       </div>
     </div>
   )

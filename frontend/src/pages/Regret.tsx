@@ -33,7 +33,10 @@ export default function Regret() {
   }
 
   return (
-    <div className="card animate-fadeIn">
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+      <Sidebar />
+      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+        <div className="card animate-fadeIn">
       <h2 className="text-2xl font-bold mb-6">😔 Regret Tracker</h2>
 
       {stats && (
@@ -71,6 +74,8 @@ export default function Regret() {
             <p className="text-sm mt-1">₹{regret.amount}</p>
           </div>
         ))}
+        </div>
+        </div>
       </div>
     </div>
   )
