@@ -52,6 +52,37 @@ export default function Profile() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    // Validation
+    if (!form.name.trim()) {
+      alert('⚠️ Name is required')
+      return
+    }
+    if (!form.phone.trim()) {
+      alert('⚠️ Phone number is required')
+      return
+    }
+    if (!/^\d{10}$/.test(form.phone.replace(/\D/g, ''))) {
+      alert('⚠️ Phone must be 10 digits')
+      return
+    }
+    if (!form.occupation.trim()) {
+      alert('⚠️ Occupation is required')
+      return
+    }
+    if (!form.monthlyIncome) {
+      alert('⚠️ Monthly income is required')
+      return
+    }
+    if (parseInt(form.monthlyIncome) <= 0) {
+      alert('⚠️ Monthly income must be greater than 0')
+      return
+    }
+    if (form.age && (parseInt(form.age) < 13 || parseInt(form.age) > 120)) {
+      alert('⚠️ Age must be between 13 and 120')
+      return
+    }
+
     setSaving(true)
     try {
       const res = await authAPI.updateProfile(form)

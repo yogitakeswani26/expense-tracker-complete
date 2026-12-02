@@ -16,6 +16,29 @@ export default function Login() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+
+    // Client-side validation
+    if (!email.trim()) {
+      setError('Email is required')
+      return
+    }
+    if (!email.includes('@')) {
+      setError('Please enter a valid email')
+      return
+    }
+    if (!password.trim()) {
+      setError('Password is required')
+      return
+    }
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters')
+      return
+    }
+    if (isSignup && !name.trim()) {
+      setError('Name is required')
+      return
+    }
+
     setLoading(true)
 
     try {
