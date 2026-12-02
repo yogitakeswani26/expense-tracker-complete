@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Sidebar from '../components/Sidebar'
 import { nobuyAPI } from '../api/nobuy'
 import { useAuthStore } from '../store/authStore'
 

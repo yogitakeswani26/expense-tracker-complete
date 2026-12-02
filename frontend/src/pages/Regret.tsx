@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Sidebar from '../components/Sidebar'
 import { regretAPI } from '../api/regret'
 
 export default function Regret() {
