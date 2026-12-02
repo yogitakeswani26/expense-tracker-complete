@@ -179,8 +179,8 @@ export default function SubscriptionsPage() {
       <Sidebar />
       <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
         {/* Header */}
-        <header className="sticky top-0 z-20 bg-slate-900/80 backdrop-blur-md border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-6 py-6 flex justify-between items-center">
+        <header style={{ position: 'sticky', top: 0, zIndex: 20, backgroundColor: 'rgba(15, 23, 42, 0.95)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', marginBottom: '32px' }}>
+        <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h1 className="text-4xl font-black text-white">📋 Manage Subscriptions</h1>
             <p className="text-gray-400 mt-1">Track and optimize all your recurring payments</p>
@@ -194,9 +194,9 @@ export default function SubscriptionsPage() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+      <main style={{ maxWidth: '1400px', margin: '0 auto', padding: '32px' }}>
         {/* Stat Cards - 4 columns - PREMIUM */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '32px' }}>
           {[
             { icon: '📅', label: 'Monthly Cost', value: monthly, gradient: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)' },
             { icon: '📊', label: 'Yearly Cost', value: yearly, gradient: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)' },
