@@ -1,5 +1,5 @@
 {
   "version": 2,
-  "buildCommand": "npm run build && cp dist/index.html dist/404.html",
+  "buildCommand": "npm run build",
   "outputDirectory": "dist"
 }
