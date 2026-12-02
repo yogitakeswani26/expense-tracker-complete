@@ -11,7 +11,6 @@ export default function Transactions() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filterCategory, setFilterCategory] = useState('all')
-  const [filterType, setFilterType] = useState('all')
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
     description: '',
@@ -70,12 +69,23 @@ export default function Transactions() {
   })
 
   const categories = ['food', 'transport', 'entertainment', 'utilities', 'shopping', 'other']
+  const categoryColors = {
+    food: { gradient: 'from-red-500 to-red-700', border: 'border-red-400/50', icon: '🍕' },
+    transport: { gradient: 'from-blue-500 to-blue-700', border: 'border-blue-400/50', icon: '🚗' },
+    entertainment: { gradient: 'from-purple-500 to-purple-700', border: 'border-purple-400/50', icon: '🎬' },
+    utilities: { gradient: 'from-cyan-500 to-cyan-700', border: 'border-cyan-400/50', icon: '⚡' },
+    shopping: { gradient: 'from-pink-500 to-pink-700', border: 'border-pink-400/50', icon: '🛍️' },
+    other: { gradient: 'from-orange-500 to-orange-700', border: 'border-orange-400/50', icon: '📦' }
+  }
+
   const totalSpent = filteredExpenses.reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0)
   const avgTransaction = filteredExpenses.length > 0 ? totalSpent / filteredExpenses.length : 0
+  const thisMonthCount = filteredExpenses.filter(e => new Date(e.date).getMonth() === new Date().getMonth()).length
   const categoryBreakdown = categories.map(cat => ({
     name: cat.charAt(0).toUpperCase() + cat.slice(1),
     count: filteredExpenses.filter(exp => exp.category === cat).length,
-    total: filteredExpenses.filter(exp => exp.category === cat).reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0)
+    total: filteredExpenses.filter(exp => exp.category === cat).reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0),
+    color: categoryColors[cat as keyof typeof categoryColors]
   }))
 
   if (loading) return <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27' }}><Sidebar /><div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div></div></div>
@@ -87,7 +97,7 @@ export default function Transactions() {
         <div style={{ padding: '32px', maxWidth: '1600px', margin: '0 auto' }}>
 
           {/* HEADER */}
-          <div style={{ marginBottom: '32px' }}>
+          <div style={{ marginBottom: '40px' }}>
             <h1 style={{ fontSize: '48px', fontWeight: '900', color: 'white', margin: 0, marginBottom: '8px' }}>
               💳 Transactions
             </h1>
@@ -96,13 +106,13 @@ export default function Transactions() {
             </p>
           </div>
 
-          {/* STAT CARDS */}
+          {/* STAT CARDS - PREMIUM */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '40px' }}>
             {[
               { icon: '💸', label: 'Total Spent', value: totalSpent, color: 'from-red-500 to-red-700', borderColor: 'border-red-400/50' },
               { icon: '📊', label: 'Transactions', value: filteredExpenses.length, color: 'from-blue-500 to-blue-700', borderColor: 'border-blue-400/50' },
               { icon: '📈', label: 'Average', value: avgTransaction, color: 'from-purple-500 to-purple-700', borderColor: 'border-purple-400/50' },
-              { icon: '🎯', label: 'This Month', value: filteredExpenses.filter(e => new Date(e.date).getMonth() === new Date().getMonth()).length, color: 'from-cyan-500 to-cyan-700', borderColor: 'border-cyan-400/50' },
+              { icon: '🎯', label: 'This Month', value: thisMonthCount, color: 'from-cyan-500 to-cyan-700', borderColor: 'border-cyan-400/50' },
             ].map((card, i) => (
               <div key={i} style={{
                 background: `linear-gradient(135deg, ${card.color} 0%, rgba(255, 255, 255, 0.05) 100%)`,
@@ -110,7 +120,19 @@ export default function Transactions() {
                 borderRadius: '20px',
                 padding: '24px',
                 backdropFilter: 'blur(10px)',
-              }}>
+                boxShadow: '0 12px 40px rgba(0, 0, 0, 0.3)',
+                cursor: 'pointer',
+                transition: 'all 0.3s ease'
+              }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-8px)'
+                  e.currentTarget.style.boxShadow = '0 20px 50px rgba(0, 0, 0, 0.4)'
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)'
+                  e.currentTarget.style.boxShadow = '0 12px 40px rgba(0, 0, 0, 0.3)'
+                }}
+              >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
                   <span style={{ fontSize: '32px' }}>{card.icon}</span>
                   <span style={{ fontSize: '12px', fontWeight: '700', color: '#86efac', background: 'rgba(34, 197, 94, 0.3)', padding: '6px 10px', borderRadius: '6px' }}>
@@ -121,18 +143,20 @@ export default function Transactions() {
                   {card.label}
                 </p>
                 <h3 style={{ fontSize: '28px', fontWeight: '900', color: 'white', margin: 0 }}>
-                  {typeof card.value === 'number' && card.value > 100 ? `₹${card.value.toLocaleString('en-IN')}` : card.value}
+                  {card.label.includes('Total') || card.label.includes('Average')
+                    ? `₹${Math.round(card.value).toLocaleString('en-IN')}`
+                    : card.value}
                 </h3>
               </div>
             ))}
           </div>
 
-          {/* FILTERS & ADD BUTTON */}
+          {/* FILTERS & ADD BUTTON - ENHANCED */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', gap: '16px' }}>
             <div style={{ display: 'flex', gap: '12px', flex: 1 }}>
               <input
                 type="text"
-                placeholder="Search transactions..."
+                placeholder="🔍 Search transactions..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 style={{
@@ -143,7 +167,16 @@ export default function Transactions() {
                   borderRadius: '12px',
                   color: 'white',
                   fontSize: '14px',
-                  outline: 'none'
+                  outline: 'none',
+                  transition: 'all 0.3s ease'
+                }}
+                onFocus={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
+                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.25)'
+                }}
+                onBlur={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
+                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.15)'
                 }}
               />
               <select
@@ -157,7 +190,16 @@ export default function Transactions() {
                   color: 'white',
                   fontSize: '14px',
                   cursor: 'pointer',
-                  outline: 'none'
+                  outline: 'none',
+                  transition: 'all 0.3s ease'
+                }}
+                onFocus={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
+                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.25)'
+                }}
+                onBlur={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
+                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.15)'
                 }}
               >
                 <option value="all">All Categories</option>
@@ -179,10 +221,19 @@ export default function Transactions() {
                 fontWeight: '700',
                 cursor: 'pointer',
                 fontSize: '14px',
-                transition: 'all 0.3s ease'
+                transition: 'all 0.3s ease',
+                boxShadow: '0 8px 24px rgba(124, 58, 237, 0.3)'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'scale(1.05)'
+                e.currentTarget.style.boxShadow = '0 12px 32px rgba(124, 58, 237, 0.4)'
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'scale(1)'
+                e.currentTarget.style.boxShadow = '0 8px 24px rgba(124, 58, 237, 0.3)'
               }}
             >
-              + Add Expense
+              ➕ Add Expense
             </button>
           </div>
 
@@ -269,54 +320,76 @@ export default function Transactions() {
             </div>
           )}
 
-          {/* TRANSACTIONS TABLE */}
+          {/* TRANSACTIONS TABLE - PROFESSIONAL */}
           <div style={{
             background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
             border: '2px solid rgba(99, 102, 241, 0.2)',
             borderRadius: '16px',
             overflow: 'hidden',
             backdropFilter: 'blur(10px)',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)'
+            boxShadow: '0 12px 40px rgba(0, 0, 0, 0.2)'
           }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ backgroundColor: 'rgba(99, 102, 241, 0.2)', borderBottom: '2px solid rgba(99, 102, 241, 0.2)' }}>
-                  <th style={{ padding: '16px', textAlign: 'left', color: 'white', fontWeight: '700', fontSize: '12px' }}>Description</th>
-                  <th style={{ padding: '16px', textAlign: 'left', color: 'white', fontWeight: '700', fontSize: '12px' }}>Category</th>
-                  <th style={{ padding: '16px', textAlign: 'left', color: 'white', fontWeight: '700', fontSize: '12px' }}>Amount</th>
-                  <th style={{ padding: '16px', textAlign: 'left', color: 'white', fontWeight: '700', fontSize: '12px' }}>Date</th>
-                  <th style={{ padding: '16px', textAlign: 'center', color: 'white', fontWeight: '700', fontSize: '12px' }}>Action</th>
+                <tr style={{ backgroundColor: 'linear-gradient(90deg, rgba(99, 102, 241, 0.3) 0%, rgba(99, 102, 241, 0.1) 100%)', borderBottom: '2px solid rgba(99, 102, 241, 0.2)' }}>
+                  <th style={{ padding: '20px 16px', textAlign: 'left', color: 'white', fontWeight: '700', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Description</th>
+                  <th style={{ padding: '20px 16px', textAlign: 'left', color: 'white', fontWeight: '700', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Category</th>
+                  <th style={{ padding: '20px 16px', textAlign: 'left', color: 'white', fontWeight: '700', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Amount</th>
+                  <th style={{ padding: '20px 16px', textAlign: 'left', color: 'white', fontWeight: '700', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Date</th>
+                  <th style={{ padding: '20px 16px', textAlign: 'center', color: 'white', fontWeight: '700', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredExpenses.length === 0 ? (
                   <tr>
-                    <td colSpan={5} style={{ padding: '32px', textAlign: 'center', color: '#9ca3af' }}>
-                      No transactions found
+                    <td colSpan={5} style={{ padding: '48px', textAlign: 'center', color: '#9ca3af', fontSize: '14px' }}>
+                      📭 No transactions found
                     </td>
                   </tr>
                 ) : (
                   filteredExpenses.map((exp, i) => (
-                    <tr key={i} style={{ borderBottom: '1px solid rgba(99, 102, 241, 0.1)' }}>
+                    <tr key={i} style={{ borderBottom: '1px solid rgba(99, 102, 241, 0.1)', transition: 'all 0.2s ease' }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor = 'rgba(99, 102, 241, 0.05)'
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.backgroundColor = 'transparent'
+                      }}
+                    >
                       <td style={{ padding: '16px', color: 'white', fontSize: '14px' }}>{exp.description}</td>
-                      <td style={{ padding: '16px', color: '#d1d5db', fontSize: '14px' }}>{exp.category}</td>
+                      <td style={{ padding: '16px', color: '#d1d5db', fontSize: '13px' }}>
+                        <span style={{ background: 'rgba(168, 85, 247, 0.2)', padding: '4px 8px', borderRadius: '6px', display: 'inline-block' }}>
+                          {exp.category}
+                        </span>
+                      </td>
                       <td style={{ padding: '16px', color: '#fca5a5', fontSize: '14px', fontWeight: '700' }}>−₹{(parseFloat(exp.amount) || 0).toLocaleString('en-IN')}</td>
-                      <td style={{ padding: '16px', color: '#9ca3af', fontSize: '12px' }}>{new Date(exp.date).toLocaleDateString()}</td>
+                      <td style={{ padding: '16px', color: '#9ca3af', fontSize: '13px' }}>{new Date(exp.date).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })}</td>
                       <td style={{ padding: '16px', textAlign: 'center' }}>
                         <button
                           onClick={() => handleDelete(exp._id || exp.id)}
                           style={{
                             background: 'rgba(239, 68, 68, 0.2)',
                             border: '1px solid rgba(239, 68, 68, 0.3)',
-                            borderRadius: '6px',
-                            padding: '6px 12px',
+                            borderRadius: '8px',
+                            padding: '8px 14px',
                             color: '#fca5a5',
                             cursor: 'pointer',
                             fontSize: '12px',
-                            fontWeight: '600'
+                            fontWeight: '600',
+                            transition: 'all 0.2s ease'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.background = 'rgba(239, 68, 68, 0.3)'
+                            e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.5)'
+                            e.currentTarget.style.transform = 'scale(1.05)'
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.background = 'rgba(239, 68, 68, 0.2)'
+                            e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.3)'
+                            e.currentTarget.style.transform = 'scale(1)'
                           }}
                         >
-                          Delete
+                          🗑️ Delete
                         </button>
                       </td>
                     </tr>
@@ -326,21 +399,36 @@ export default function Transactions() {
             </table>
           </div>
 
-          {/* CATEGORY BREAKDOWN */}
-          <div style={{ marginTop: '32px' }}>
-            <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: 'white', margin: '0 0 16px 0' }}>📊 Category Breakdown</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+          {/* CATEGORY BREAKDOWN - COLORFUL */}
+          <div style={{ marginTop: '40px' }}>
+            <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: 'white', margin: '0 0 20px 0' }}>📊 Category Breakdown</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
               {categoryBreakdown.map((cat, i) => (
                 <div key={i} style={{
-                  background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
-                  border: '2px solid rgba(168, 85, 247, 0.2)',
-                  borderRadius: '12px',
-                  padding: '16px',
-                  backdropFilter: 'blur(10px)'
-                }}>
-                  <p style={{ fontSize: '12px', color: '#d1d5db', fontWeight: '600', margin: 0 }}>{cat.name}</p>
-                  <p style={{ fontSize: '20px', fontWeight: '900', color: 'white', margin: '8px 0 4px 0' }}>₹{cat.total.toLocaleString('en-IN')}</p>
-                  <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>{cat.count} transactions</p>
+                  background: `linear-gradient(135deg, ${cat.color.gradient} 0%, rgba(255, 255, 255, 0.05) 100%)`,
+                  border: `2px solid ${cat.color.border}`,
+                  borderRadius: '16px',
+                  padding: '20px',
+                  backdropFilter: 'blur(10px)',
+                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.2)',
+                  cursor: 'pointer',
+                  transition: 'all 0.3s ease'
+                }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform = 'translateY(-8px)'
+                    e.currentTarget.style.boxShadow = '0 16px 40px rgba(0, 0, 0, 0.3)'
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = 'translateY(0)'
+                    e.currentTarget.style.boxShadow = '0 8px 24px rgba(0, 0, 0, 0.2)'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                    <p style={{ fontSize: '12px', color: '#d1d5db', fontWeight: '600', margin: 0 }}>{cat.name}</p>
+                    <span style={{ fontSize: '24px' }}>{cat.color.icon}</span>
+                  </div>
+                  <p style={{ fontSize: '24px', fontWeight: '900', color: 'white', margin: '8px 0 8px 0' }}>₹{cat.total.toLocaleString('en-IN')}</p>
+                  <p style={{ fontSize: '12px', color: '#d1d5db', margin: 0 }}>{cat.count} transaction{cat.count !== 1 ? 's' : ''}</p>
                 </div>
               ))}
             </div>
