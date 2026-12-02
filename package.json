@@ -4,7 +4,7 @@
   "description": "Complete expense tracker with 8 premium features",
   "private": true,
   "scripts": {
-    "build": "cd frontend && npm ci && npm run build && cd .. && cp -r frontend/dist . ",
+    "build": "cd frontend && npm ci && npm run build && cd .. && cp -r frontend/dist . && cp dist/index.html dist/404.html",
     "dev": "cd frontend && npm run dev"
   },
   "engines": {
