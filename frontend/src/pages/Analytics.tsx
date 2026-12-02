@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Sidebar from '../components/Sidebar'
 import { analyticsAPI } from '../api/analytics'
 import { useAuthStore } from '../store/authStore'
 import type { CategoryAnalysis } from '../types'
@@ -86,9 +87,11 @@ export default function AnalyticsPage() {
   }
 
   return (
-    <div style={{ backgroundColor: '#0f172a', minHeight: '100vh', overflow: 'hidden' }}>
-      {/* Header */}
-      <header style={{ padding: '24px 32px', borderBottom: '1px solid rgba(255,255,255,0.1)', position: 'sticky', top: 0, zIndex: 10 }}>
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+      <Sidebar />
+      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+        {/* Header */}
+        <header style={{ padding: '24px 32px', borderBottom: '1px solid rgba(255,255,255,0.1)', position: 'sticky', top: 0, zIndex: 10 }}>
         <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h1 style={{ fontSize: '32px', fontWeight: 'bold', color: 'white' }}>📊 Financial Analytics</h1>
@@ -506,7 +509,8 @@ export default function AnalyticsPage() {
             </div>
           </div>
         </div>
-      </main>
+        </main>
+      </div>
     </div>
   )
 }

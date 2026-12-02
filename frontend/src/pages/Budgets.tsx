@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Sidebar from '../components/Sidebar'
 import { budgetsAPI } from '../api/budgets'
 import { analyticsAPI } from '../api/analytics'
 import { useAuthStore } from '../store/authStore'
@@ -105,9 +106,11 @@ export default function BudgetsPage() {
   const warningCount = budgetStatus.filter((b) => b.alert && !b.isExceeded).length
 
   return (
-    <div style={{ backgroundColor: '#0f172a', minHeight: '100vh', overflowX: 'hidden' }}>
-      {/* Header */}
-      <header style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: 'rgba(15, 23, 42, 0.95)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+      <Sidebar />
+      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+        {/* Header */}
+        <header style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: 'rgba(15, 23, 42, 0.95)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
         <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '32px 32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h1 style={{ fontSize: '36px', fontWeight: 'bold', color: 'white', margin: 0, marginBottom: '4px' }}>
@@ -700,23 +703,24 @@ export default function BudgetsPage() {
         )}
       </main>
 
-      <style>{`
-        @keyframes slideIn {
-          from {
-            opacity: 0;
-            transform: translateY(20px);
+        <style>{`
+          @keyframes slideIn {
+            from {
+              opacity: 0;
+              transform: translateY(20px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
           }
-          to {
-            opacity: 1;
-            transform: translateY(0);
+          @keyframes spin {
+            to {
+              transform: rotate(360deg);
+            }
           }
-        }
-        @keyframes spin {
-          to {
-            transform: rotate(360deg);
-          }
-        }
-      `}</style>
+        `}</style>
+      </div>
     </div>
   )
 }

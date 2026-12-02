@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Sidebar from '../components/Sidebar'
 import { PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts'
 import { incomeAPI } from '../api/income'
 import { useAuthStore } from '../store/authStore'
@@ -112,8 +113,10 @@ export default function IncomePage() {
   }
 
   return (
-    <div style={{ backgroundColor: '#0f172a', minHeight: '100vh', overflowY: 'auto' }}>
-      <div style={{ padding: '32px', maxWidth: '1400px', margin: '0 auto' }}>
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+      <Sidebar />
+      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+        <div style={{ padding: '32px', maxWidth: '1400px', margin: '0 auto' }}>
 
         {/* Header with Search */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px', gap: '20px' }}>
@@ -558,6 +561,7 @@ export default function IncomePage() {
               </table>
             </div>
           )}
+        </div>
         </div>
       </div>
     </div>
