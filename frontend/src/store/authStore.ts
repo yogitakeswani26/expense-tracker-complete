@@ -10,13 +10,25 @@ interface AuthState {
   setToken: (token: string) => void
   setFamilyId: (familyId: string) => void
   logout: () => void
+  hydrate: () => void
+}
+
+// Get values from localStorage safely
+const getInitialToken = () => {
+  if (typeof window === 'undefined') return null
+  return localStorage.getItem('token')
+}
+
+const getInitialFamilyId = () => {
+  if (typeof window === 'undefined') return null
+  return localStorage.getItem('familyId')
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
-  token: localStorage.getItem('token'),
-  familyId: localStorage.getItem('familyId'),
-  isAuthenticated: !!localStorage.getItem('token'),
+  token: getInitialToken(),
+  familyId: getInitialFamilyId(),
+  isAuthenticated: !!getInitialToken(),
 
   setUser: (user) => {
     set({ user })
@@ -37,6 +49,16 @@ export const useAuthStore = create<AuthState>((set) => ({
     localStorage.removeItem('token')
     localStorage.removeItem('familyId')
     set({ user: null, token: null, familyId: null, isAuthenticated: false })
+  },
+
+  hydrate: () => {
+    const token = localStorage.getItem('token')
+    const familyId = localStorage.getItem('familyId')
+    set({
+      token,
+      familyId,
+      isAuthenticated: !!token,
+    })
   },
 }))
 
