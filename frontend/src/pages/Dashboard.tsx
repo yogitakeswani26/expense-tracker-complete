@@ -9,6 +9,7 @@ export default function Dashboard() {
   const { isAuthenticated, user } = useAuthStore()
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     if (!isAuthenticated) navigate('/login')
@@ -33,182 +34,188 @@ export default function Dashboard() {
   const expense = data?.totalExpense || 0
   const balance = income - expense
   const saveRate = income > 0 ? Math.round((balance / income) * 100) : 0
+  const availSave = income - expense
 
   const categories = [
-    { name: 'Food', value: expense * 0.25, color: '#ef4444' },
-    { name: 'Transport', value: expense * 0.15, color: '#f97316' },
-    { name: 'Shopping', value: expense * 0.35, color: '#ec4899' },
-    { name: 'Entertainment', value: expense * 0.15, color: '#8b5cf6' },
-    { name: 'Other', value: expense * 0.1, color: '#6366f1' },
+    { name: 'Food', percent: 32, value: expense * 0.32, color: '#ff6b6b' },
+    { name: 'Travel', percent: 24, value: expense * 0.24, color: '#ffa500' },
+    { name: 'Shopping', percent: 18, value: expense * 0.18, color: '#ff69b4' },
+    { name: 'Bills', percent: 14, value: expense * 0.14, color: '#4169e1' },
+    { name: 'Others', percent: 12, value: expense * 0.12, color: '#9370db' },
   ]
 
-  const totalCat = categories.reduce((s, c) => s + c.value, 0)
-  const catPercent = categories.map(c => ({
-    ...c,
-    percent: totalCat > 0 ? Math.round((c.value / totalCat) * 100) : 0
-  }))
+  const moods = [
+    { emoji: '😊', label: 'Happy', pct: 35 },
+    { emoji: '😐', label: 'Calm', pct: 35 },
+    { emoji: '😤', label: 'Stressed', pct: 15 },
+    { emoji: '😢', label: 'Bored', pct: 15 },
+  ]
+
+  const transactions = [
+    { name: 'Domino\'s Pizza', category: 'Food', amount: -450, type: 'expense' },
+    { name: 'Salary Credit', category: 'Income', amount: 50000, type: 'income' },
+    { name: 'Amazon Shopping', category: 'Shopping', amount: -1299, type: 'expense' },
+  ]
 
   return (
-    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a', overflow: 'hidden' }}>
       <Sidebar />
       <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
-        <div style={{ padding: '32px' }}>
+        <div style={{ padding: '32px', maxWidth: '1400px' }}>
 
-          {/* Header */}
-          <div className="mb-10">
-            <h1 className="text-5xl font-black text-white mb-2">Welcome back, {fname}! 👋</h1>
-            <p className="text-gray-400">Your complete financial overview</p>
+          {/* Header with Search */}
+          <div className="flex justify-between items-center mb-8">
+            <div>
+              <h1 className="text-4xl font-black text-white">Good Morning, {fname}! 👋</h1>
+              <p className="text-gray-400 mt-1">Here's your financial snapshot for this month</p>
+            </div>
+            <input
+              type="text"
+              placeholder="Search transactions... (e.g. 'pizza', '500')"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-500 w-80"
+            />
           </div>
 
-          {/* Overview Cards - 4 metrics */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
-            <div className="bg-gradient-to-br from-purple-900/40 via-purple-800/20 to-purple-700/10 border border-purple-500/30 rounded-3xl p-6 backdrop-blur-sm">
-              <div className="flex justify-between items-start mb-4">
-                <div className="text-4xl">💰</div>
-                <span className="text-xs font-bold px-3 py-1 rounded-full bg-green-900/30 text-green-300">+12%</span>
+          {/* Overview Cards - 5 metrics with professional styling */}
+          <div className="grid grid-cols-5 gap-4 mb-8">
+            {[
+              { icon: '💰', label: 'Total Balance', value: balance, trend: '+12%', color: 'from-blue-900/50' },
+              { icon: '📈', label: 'Total Income', value: income, trend: '+6%', color: 'from-green-900/50' },
+              { icon: '📉', label: 'Total Expenses', value: expense, trend: '+5%', color: 'from-red-900/50' },
+              { icon: '💎', label: 'Available to Save', value: availSave, trend: '60%', color: 'from-cyan-900/50' },
+              { icon: '🎯', label: 'Savings Rate', value: saveRate, trend: `${saveRate}%`, color: 'from-purple-900/50', isPercent: true },
+            ].map((card, i) => (
+              <div key={i} className={`bg-gradient-to-br ${card.color} to-transparent border border-white/10 rounded-2xl p-5 backdrop-blur-sm hover:border-white/20 transition-all`}>
+                <div className="flex justify-between items-start mb-3">
+                  <span className="text-3xl">{card.icon}</span>
+                  <span className="text-xs font-bold text-green-300 bg-green-900/30 px-2 py-1 rounded">{card.trend}</span>
+                </div>
+                <p className="text-gray-400 text-xs font-semibold mb-1">{card.label}</p>
+                <h3 className="text-2xl font-black text-white">
+                  {card.isPercent ? `${card.value}%` : `₹${card.value.toLocaleString('en-IN')}`}
+                </h3>
               </div>
-              <p className="text-gray-400 text-xs uppercase tracking-wide font-semibold mb-2">Balance</p>
-              <h3 className="text-4xl font-black text-white">₹{balance.toLocaleString('en-IN')}</h3>
-              <p className="text-xs text-gray-500 mt-3">Available to manage</p>
-            </div>
-
-            <div className="bg-gradient-to-br from-green-900/40 via-green-800/20 to-green-700/10 border border-green-500/30 rounded-3xl p-6 backdrop-blur-sm">
-              <div className="flex justify-between items-start mb-4">
-                <div className="text-4xl">📈</div>
-                <span className="text-xs font-bold px-3 py-1 rounded-full bg-green-900/30 text-green-300">+8%</span>
-              </div>
-              <p className="text-gray-400 text-xs uppercase tracking-wide font-semibold mb-2">Income</p>
-              <h3 className="text-4xl font-black text-white">₹{income.toLocaleString('en-IN')}</h3>
-              <p className="text-xs text-gray-500 mt-3">This month earned</p>
-            </div>
-
-            <div className="bg-gradient-to-br from-red-900/40 via-red-800/20 to-red-700/10 border border-red-500/30 rounded-3xl p-6 backdrop-blur-sm">
-              <div className="flex justify-between items-start mb-4">
-                <div className="text-4xl">📉</div>
-                <span className="text-xs font-bold px-3 py-1 rounded-full bg-red-900/30 text-red-300">+5%</span>
-              </div>
-              <p className="text-gray-400 text-xs uppercase tracking-wide font-semibold mb-2">Expenses</p>
-              <h3 className="text-4xl font-black text-white">₹{expense.toLocaleString('en-IN')}</h3>
-              <p className="text-xs text-gray-500 mt-3">This month spent</p>
-            </div>
-
-            <div className="bg-gradient-to-br from-blue-900/40 via-blue-800/20 to-blue-700/10 border border-blue-500/30 rounded-3xl p-6 backdrop-blur-sm">
-              <div className="flex justify-between items-start mb-4">
-                <div className="text-4xl">🎯</div>
-                <span className="text-xs font-bold px-3 py-1 rounded-full bg-blue-900/30 text-blue-300">{saveRate}%</span>
-              </div>
-              <p className="text-gray-400 text-xs uppercase tracking-wide font-semibold mb-2">Savings Rate</p>
-              <h3 className="text-4xl font-black text-white">{saveRate}%</h3>
-              <p className="text-xs text-gray-500 mt-3">Of your income</p>
-            </div>
+            ))}
           </div>
 
-          {/* Charts & Insights Row */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10">
-            {/* Category Breakdown */}
-            <div className="lg:col-span-1 bg-white/5 border border-white/10 rounded-3xl p-6 backdrop-blur-sm">
-              <h2 className="text-lg font-bold text-white mb-6">Spending by Category</h2>
-              <div className="space-y-4">
-                {catPercent.map((cat, i) => (
-                  <div key={i}>
-                    <div className="flex justify-between items-center mb-2">
-                      <p className="text-sm font-semibold text-white">{cat.name}</p>
-                      <span className="text-xs font-bold text-gray-400">₹{cat.value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
-                    </div>
-                    <div className="w-full bg-white/10 rounded-full h-2 overflow-hidden">
-                      <div className="h-full rounded-full transition-all duration-500" style={{ width: `${cat.percent}%`, backgroundColor: cat.color }}></div>
-                    </div>
-                    <p className="text-xs text-gray-500 mt-1">{cat.percent}%</p>
+          {/* Middle Section - Widgets */}
+          <div className="grid grid-cols-4 gap-5 mb-8">
+            {/* Savings Goal */}
+            <div className="bg-gradient-to-br from-indigo-900/40 to-indigo-800/10 border border-indigo-500/30 rounded-2xl p-5">
+              <h3 className="text-white font-bold mb-3 flex items-center gap-2">📌 Your Savings Goal</h3>
+              <p className="text-white font-black text-2xl mb-2">Save for Macbook Air</p>
+              <p className="text-gray-300 text-sm mb-3">₹80,000</p>
+              <div className="bg-white/10 rounded-full h-2 mb-2 overflow-hidden">
+                <div style={{ width: '62%', height: '100%', backgroundColor: '#06b6d4' }}></div>
+              </div>
+              <p className="text-xs text-gray-400">₹49,500 saved • ₹30,500 remaining</p>
+            </div>
+
+            {/* Financial Health Score */}
+            <div className="bg-gradient-to-br from-green-900/40 to-green-800/10 border border-green-500/30 rounded-2xl p-5">
+              <h3 className="text-white font-bold mb-4 flex items-center gap-2">💚 Financial Health Score</h3>
+              <div className="flex flex-col items-center">
+                <div className="relative w-24 h-24 mb-3">
+                  <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="6"/>
+                    <circle cx="50" cy="50" r="45" fill="none" stroke="#10b981" strokeWidth="6" strokeDasharray="195 282" strokeLinecap="round"/>
+                  </svg>
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <p className="text-2xl font-black text-white">82</p>
+                  </div>
+                </div>
+                <p className="text-white font-bold text-sm">Great! 🎉</p>
+                <p className="text-xs text-gray-400 mt-1">You're doing well with your finances</p>
+              </div>
+            </div>
+
+            {/* Money Mood Tracker */}
+            <div className="bg-gradient-to-br from-yellow-900/40 to-yellow-800/10 border border-yellow-500/30 rounded-2xl p-5">
+              <h3 className="text-white font-bold mb-4 flex items-center gap-2">😊 Money Mood Tracker</h3>
+              <div className="grid grid-cols-2 gap-3">
+                {moods.map((m, i) => (
+                  <button key={i} className="text-center p-3 bg-white/5 hover:bg-white/10 rounded-lg transition-all">
+                    <p className="text-2xl mb-1">{m.emoji}</p>
+                    <p className="text-xs text-white font-semibold">{m.label}</p>
+                    <p className="text-xs text-gray-400">{m.pct}%</p>
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-gray-400 mt-3">You're mostly happy while spending 😊</p>
+            </div>
+
+            {/* Recent Transactions */}
+            <div className="bg-gradient-to-br from-purple-900/40 to-purple-800/10 border border-purple-500/30 rounded-2xl p-5">
+              <h3 className="text-white font-bold mb-3 flex justify-between">💜 Recent Transactions <span className="text-xs text-purple-300">View All →</span></h3>
+              <div className="space-y-2">
+                {transactions.map((tx, i) => (
+                  <div key={i} className="flex justify-between items-center p-2 bg-white/5 rounded">
+                    <span className="text-sm text-white">{tx.name}</span>
+                    <span className={`font-bold text-sm ${tx.type === 'income' ? 'text-green-300' : 'text-red-300'}`}>
+                      {tx.type === 'income' ? '+' : '−'}₹{Math.abs(tx.amount)}
+                    </span>
                   </div>
                 ))}
               </div>
             </div>
-
-            {/* Financial Health */}
-            <div className="lg:col-span-1 bg-white/5 border border-white/10 rounded-3xl p-6 backdrop-blur-sm">
-              <h2 className="text-lg font-bold text-white mb-6">Financial Health</h2>
-              <div className="flex flex-col items-center justify-center py-4">
-                <div className="relative w-32 h-32 mb-6">
-                  <svg className="w-full h-full transform -rotate-90" viewBox="0 0 120 120">
-                    <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="8"/>
-                    <circle cx="60" cy="60" r="54" fill="none" stroke="#8b5cf6" strokeWidth="8" strokeDasharray={`${Math.min(saveRate * 3.4, 339.3)} 339.3`} strokeLinecap="round"/>
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <p className="text-3xl font-black text-white">{Math.min(saveRate, 100)}</p>
-                    <p className="text-xs text-gray-400">Score</p>
-                  </div>
-                </div>
-                <p className="text-center text-xs text-gray-400 mb-4">
-                  {saveRate > 50 ? '💪 Strong' : saveRate > 30 ? '📈 Growing' : '⚠️ Needs Work'}
-                </p>
-              </div>
-            </div>
-
-            {/* Quick Stats */}
-            <div className="lg:col-span-1 bg-white/5 border border-white/10 rounded-3xl p-6 backdrop-blur-sm">
-              <h2 className="text-lg font-bold text-white mb-6">Quick Stats</h2>
-              <div className="space-y-5">
-                <div className="flex items-center justify-between p-4 bg-gradient-to-r from-purple-500/10 to-purple-600/5 rounded-xl border border-purple-500/20">
-                  <div>
-                    <p className="text-xs text-gray-400 mb-1">Monthly Average</p>
-                    <p className="text-lg font-bold text-white">₹{(expense / 30).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</p>
-                  </div>
-                  <div className="text-2xl">📊</div>
-                </div>
-                <div className="flex items-center justify-between p-4 bg-gradient-to-r from-green-500/10 to-green-600/5 rounded-xl border border-green-500/20">
-                  <div>
-                    <p className="text-xs text-gray-400 mb-1">Days Left</p>
-                    <p className="text-lg font-bold text-white">28 days</p>
-                  </div>
-                  <div className="text-2xl">📅</div>
-                </div>
-                <div className="flex items-center justify-between p-4 bg-gradient-to-r from-orange-500/10 to-orange-600/5 rounded-xl border border-orange-500/20">
-                  <div>
-                    <p className="text-xs text-gray-400 mb-1">Budget Used</p>
-                    <p className="text-lg font-bold text-white">67%</p>
-                  </div>
-                  <div className="text-2xl">💳</div>
-                </div>
-              </div>
-            </div>
           </div>
 
-          {/* Features Grid - 8 Features */}
-          <div className="mb-10">
-            <h2 className="text-xl font-bold text-white mb-6">Core & Advanced Features</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {[
-                { e: '📔', n: 'Money Diary', p: '/diary', d: 'Daily spending log' },
-                { e: '🎯', n: 'Savings Goals', p: '/savings-goals', d: 'Goal tracking' },
-                { e: '📊', n: 'Analytics', p: '/analytics', d: 'Trend analysis' },
-                { e: '😊', n: 'Mood Tracker', p: '/mood', d: 'Mood tracking' },
-                { e: '🏆', n: 'Challenges', p: '/challenges', d: 'Spending goals' },
-                { e: '💚', n: 'Health Score', p: '/health', d: 'Financial wellness' },
-                { e: '📺', n: 'Subscriptions', p: '/subscriptions', d: 'Manage subs' },
-                { e: '🛍️', n: 'No-Buy List', p: '/nobuy', d: 'Wishlist' },
-              ].map((f, i) => (
-                <button key={i} onClick={() => navigate(f.p)} className="text-left p-5 bg-white/5 hover:bg-white/12 border border-white/15 hover:border-white/30 rounded-2xl transition-all duration-200 hover:shadow-xl hover:-translate-y-1 active:scale-95 group">
-                  <div className="text-5xl mb-3 group-hover:scale-125 transition-transform duration-300">{f.e}</div>
-                  <p className="font-bold text-white text-sm mb-1">{f.n}</p>
-                  <p className="text-xs text-gray-500">{f.d}</p>
+          {/* Quick Action Buttons */}
+          <div className="grid grid-cols-6 gap-3 mb-8">
+            {[
+              { icon: '📔', label: 'Daily Money Diary', path: '/diary' },
+              { icon: '📊', label: 'Expense Simulator', path: '/analytics' },
+              { icon: '🛍️', label: 'No-Buy List', path: '/nobuy' },
+              { icon: '😔', label: 'Regret Spending Tracker', path: '/regret' },
+              { icon: '📅', label: 'Financial Calendar', path: '/budgets' },
+              { icon: '🛒', label: 'Purchase Helper', path: '/budgets' },
+            ].map((btn, i) => (
+              <button key={i} onClick={() => navigate(btn.path)} className="p-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-center transition-all hover:shadow-lg">
+                <p className="text-3xl mb-2">{btn.icon}</p>
+                <p className="text-xs text-white font-semibold">{btn.label}</p>
+              </button>
+            ))}
+          </div>
+
+          {/* Smart Alerts & Year's Recap */}
+          <div className="grid grid-cols-2 gap-5 mb-10">
+            <div className="bg-gradient-to-br from-orange-900/40 to-orange-800/10 border border-orange-500/30 rounded-2xl p-5">
+              <h3 className="text-white font-bold mb-4 flex justify-between">🔔 Smart Alerts <span className="text-xs text-orange-300">View All →</span></h3>
+              <div className="space-y-3">
+                <div className="p-3 bg-orange-900/30 rounded border border-orange-500/20">
+                  <p className="text-xs text-orange-200 font-bold">⚠️ You've used 90% of your Food budget this month!</p>
+                </div>
+                <div className="p-3 bg-green-900/30 rounded border border-green-500/20">
+                  <p className="text-xs text-green-200 font-bold">✅ Monthly savings goal is on track 📈</p>
+                </div>
+                <div className="p-3 bg-blue-900/30 rounded border border-blue-500/20">
+                  <p className="text-xs text-blue-200 font-bold">💡 Great! You spent 20% less than last month</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-gradient-to-br from-purple-900/40 to-purple-800/10 border border-purple-500/30 rounded-2xl p-5">
+              <h3 className="text-white font-bold mb-4 flex items-center gap-2">🎁 This Year's Recap</h3>
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <p className="text-gray-300 text-sm">Total Spend</p>
+                  <p className="text-white font-bold">₹1,62,000</p>
+                </div>
+                <div className="flex justify-between items-center">
+                  <p className="text-gray-300 text-sm">Total Saved</p>
+                  <p className="text-green-300 font-bold">₹2,18,000</p>
+                </div>
+                <div className="flex justify-between items-center">
+                  <p className="text-gray-300 text-sm">Best Month</p>
+                  <p className="text-cyan-300 font-bold">December</p>
+                </div>
+                <button className="w-full mt-3 p-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold rounded transition-all">
+                  View Money Wrapped → 🎉
                 </button>
-              ))}
+              </div>
             </div>
-          </div>
-
-          {/* Insights Section */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-20">
-            <button onClick={() => navigate('/regret')} className="text-left p-6 bg-gradient-to-br from-orange-900/30 to-orange-800/10 border border-orange-500/30 rounded-2xl hover:shadow-xl transition-all hover:-translate-y-1 active:scale-95 group">
-              <div className="text-5xl mb-3 group-hover:scale-110 transition-transform">😔</div>
-              <p className="font-bold text-white text-base">Regret Tracker</p>
-              <p className="text-xs text-gray-400 mt-2">Learn from impulse buys</p>
-            </button>
-
-            <button onClick={() => navigate('/budgets')} className="text-left p-6 bg-gradient-to-br from-indigo-900/30 to-indigo-800/10 border border-indigo-500/30 rounded-2xl hover:shadow-xl transition-all hover:-translate-y-1 active:scale-95 group">
-              <div className="text-5xl mb-3 group-hover:scale-110 transition-transform">💳</div>
-              <p className="font-bold text-white text-base">Budget Planning</p>
-              <p className="text-xs text-gray-400 mt-2">Set spending limits</p>
-            </button>
           </div>
 
         </div>
