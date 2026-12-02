@@ -12,7 +12,12 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!isAuthenticated) navigate('/login')
-    else load()
+    else {
+      window.scrollTo(0, 0)
+      document.documentElement.scrollLeft = 0
+      document.body.scrollLeft = 0
+      load()
+    }
   }, [isAuthenticated, navigate])
 
   const load = async () => {
@@ -52,10 +57,10 @@ export default function Dashboard() {
   }))
 
   return (
-    <div className="flex h-screen bg-slate-950 w-screen">
+    <div className="flex h-screen bg-slate-950 w-screen max-w-screen overflow-hidden">
       <Sidebar />
       <div className="flex-1 overflow-y-auto overflow-x-hidden h-screen">
-        <div className="w-full p-8">
+        <div className="w-full p-8 max-w-full">
 
           {/* Header */}
           <div className="mb-10">
