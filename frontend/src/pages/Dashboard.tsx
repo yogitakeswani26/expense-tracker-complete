@@ -54,8 +54,8 @@ export default function Dashboard() {
   return (
     <div className="flex h-screen bg-slate-950">
       <Sidebar />
-      <div className="flex-1 overflow-y-auto">
-        <div className="p-8 ml-56 max-w-7xl">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
+        <div className="w-full h-full p-8">
 
           {/* Header */}
           <div className="mb-10">
