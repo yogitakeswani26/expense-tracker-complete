@@ -3,27 +3,27 @@ import type { Expense } from '../types'
 
 export const expensesAPI = {
   getAll: async (): Promise<Expense[]> => {
-    const response = await client.get('/v1/expenses')
+    const response = await client.get('/expenses')
     return response.data.expenses || []
   },
 
   create: async (expense: Partial<Expense>) => {
-    const response = await client.post('/v1/expenses', expense)
+    const response = await client.post('/expenses', expense)
     return response.data
   },
 
   update: async (id: string, expense: Partial<Expense>) => {
-    const response = await client.patch(`/v1/expenses/${id}`, expense)
+    const response = await client.patch(`/expenses/${id}`, expense)
     return response.data
   },
 
   delete: async (id: string) => {
-    const response = await client.delete(`/v1/expenses/${id}`)
+    const response = await client.delete(`/expenses/${id}`)
     return response.data
   },
 
   getAnalytics: async (month?: number) => {
-    const response = await client.get('/v1/expenses/analytics/summary', {
+    const response = await client.get('/expenses/analytics/summary', {
       params: { month }
     })
     return response.data.analytics
