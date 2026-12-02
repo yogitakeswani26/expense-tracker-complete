@@ -13,72 +13,20 @@
   <body>
     <div id="root"></div>
 
-    <!-- ULTRA-AGGRESSIVE Cache Clearing & Recovery -->
+    <!-- Cache Clearing & Service Worker Cleanup -->
     <script>
-      // Emergency 404 handler - redirect to home if page not found
-      window.addEventListener('beforeunload', () => {
-        if (document.title.includes('404') || document.body.textContent.includes('This page doesn\'t exist')) {
-          window.location.href = '/';
-        }
-      });
-
-      // Detect 404 by checking if HTML was replaced
-      (function() {
-        const checkFor404 = () => {
-          const bodyText = document.documentElement.innerHTML;
-          if (bodyText.includes('404 NOT_FOUND') || bodyText.includes('This page doesn\'t exist')) {
-            console.error('🔴 404 detected! Redirecting to home...');
-            setTimeout(() => {
-              window.location.href = '/';
-            }, 100);
-          }
-        };
-
-        // Check on load
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', checkFor404);
-        } else {
-          checkFor404();
-        }
-      })();
-
-      // CRITICAL: Unregister ALL service workers FIRST
+      // Unregister all service workers
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(registrations => {
-          registrations.forEach(reg => {
-            reg.unregister();
-            console.log('🧹 SW unregistered');
-          });
-        }).catch(() => {});
+        navigator.serviceWorker.getRegistrations()
+          .then(regs => regs.forEach(reg => reg.unregister()))
+          .catch(() => {});
       }
 
-      // Clear ALL caches AGGRESSIVELY
+      // Clear all browser caches
       if ('caches' in window) {
-        caches.keys().then(names => {
-          Promise.all(names.map(name => caches.delete(name))).catch(() => {});
-        }).catch(() => {});
-      }
-
-      // Force rebuild session on new deployment
-      (function() {
-        const BUILD_ID = new Date().toISOString().split('T')[0];
-        const lastBuild = sessionStorage.getItem('__DEPLOY_BUILD__');
-
-        if (lastBuild && lastBuild !== BUILD_ID) {
-          sessionStorage.clear();
-          localStorage.removeItem('__BUILD_ID__');
-          console.log('🔄 New deployment - clearing session');
-          window.location.reload(true);
-        }
-
-        sessionStorage.setItem('__DEPLOY_BUILD__', BUILD_ID);
-      })();
-
-      // Prevent caching at all costs
-      if (window.history && window.history.pushState) {
-        window.addEventListener('popstate', () => {
-          window.location.reload(true);
-        });
+        caches.keys()
+          .then(names => Promise.all(names.map(n => caches.delete(n))))
+          .catch(() => {});
       }
     </script>
 

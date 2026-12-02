@@ -2,23 +2,9 @@
   "version": 2,
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "cleanUrls": false,
+  "cleanUrls": true,
   "trailingSlash": false,
-  "redirects": [
-    {
-      "source": "/index.html",
-      "destination": "/"
-    }
-  ],
   "rewrites": [
-    {
-      "source": "/assets/:path*",
-      "destination": "/assets/:path*"
-    },
-    {
-      "source": "/index.html",
-      "destination": "/index.html"
-    },
     {
       "source": "/:path*",
       "destination": "/index.html"
@@ -26,11 +12,11 @@
   ],
   "headers": [
     {
-      "source": "/index.html",
+      "source": "/(.*\\.html)?",
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "no-cache, no-store, must-revalidate, max-age=0, s-maxage=0"
+          "value": "public, max-age=0, s-maxage=0, must-revalidate, no-cache, no-store"
         },
         {
           "key": "Pragma",
@@ -39,10 +25,6 @@
         {
           "key": "Expires",
           "value": "0"
-        },
-        {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
         }
       ]
     },
