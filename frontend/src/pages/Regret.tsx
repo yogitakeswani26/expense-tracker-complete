@@ -24,7 +24,7 @@ export default function Regret() {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await regretAPI.add('', parseFloat(form.amount), form.category, form.description, parseInt(form.regretLevel))
+      await regretAPI.add('', parseFloat(form.amount), form.category, form.description, form.regretLevel.toString())
       setForm({ amount: '', category: 'food', description: '', regretLevel: 3 })
       await loadData()
     } catch (err) {
@@ -46,7 +46,7 @@ export default function Regret() {
           {/* Stats Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '32px' }}>
             {[
-              { icon: '💸', label: 'Total Regretted', value: `₹${stats ? stats.totalRegrettedAmount.toLocaleString() : '0'}`, gradient: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)' },
+              { icon: '💸', label: 'Total Regretted', value: `₹${stats ? (stats.totalRegrettedAmount as number).toLocaleString('en-IN') : '0'}`, gradient: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)' },
               { icon: '📊', label: 'Entries', value: regrets.length, gradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)' },
               { icon: '😢', label: 'Avg Regret Level', value: regrets.length > 0 ? (regrets.reduce((sum, r) => sum + r.regretLevel, 0) / regrets.length).toFixed(1) : '0', gradient: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)' },
               { icon: '⚠️', label: 'High Regrets', value: regrets.filter((r) => r.regretLevel >= 4).length, gradient: 'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)' },

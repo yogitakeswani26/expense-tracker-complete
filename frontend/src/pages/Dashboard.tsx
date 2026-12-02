@@ -225,7 +225,7 @@ export default function Dashboard() {
                       color: 'white',
                       padding: '12px 16px'
                     }}
-                    formatter={(value) => `₹${value.toLocaleString('en-IN')}`}
+                    formatter={(value) => `₹${(value as number).toLocaleString('en-IN')}`}
                     cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }}
                   />
                   <Bar dataKey="income" fill="#10b981" radius={[10, 10, 0, 0]} />

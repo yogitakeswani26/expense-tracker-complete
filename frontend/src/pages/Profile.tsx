@@ -31,16 +31,17 @@ export default function Profile() {
     setLoading(true)
     try {
       const res = await authAPI.getProfile()
-      setProfile(res.user)
+      const userData = res.user || res
+      setProfile(userData)
       setForm({
-        name: res.user.name || '',
-        age: res.user.age || '',
-        phone: res.user.phone || '',
-        occupation: res.user.occupation || '',
-        monthlyIncome: res.user.monthlyIncome || '',
-        address: res.user.address || '',
-        city: res.user.city || '',
-        country: res.user.country || '',
+        name: userData.name || '',
+        age: userData.age || '',
+        phone: userData.phone || '',
+        occupation: userData.occupation || '',
+        monthlyIncome: userData.monthlyIncome || '',
+        address: userData.address || '',
+        city: userData.city || '',
+        country: userData.country || '',
       })
     } catch (err) {
       console.error(err)
@@ -54,7 +55,8 @@ export default function Profile() {
     setSaving(true)
     try {
       const res = await authAPI.updateProfile(form)
-      setProfile(res.user)
+      const userData = res.user || res
+      setProfile(userData)
       setEditing(false)
       alert('✅ Profile updated successfully!')
     } catch (err: any) {
