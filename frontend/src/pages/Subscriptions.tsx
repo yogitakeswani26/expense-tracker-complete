@@ -195,23 +195,30 @@ export default function SubscriptionsPage() {
       </header>
 
       <main className="max-w-7xl mx-auto px-6 py-8 space-y-8">
-        {/* Stat Cards - 4 columns */}
+        {/* Stat Cards - 4 columns - PREMIUM */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
           {[
-            { icon: '📅', label: 'Monthly Cost', value: monthly, trend: '+8%', color: 'from-purple-900/50', textColor: 'text-purple-300' },
-            { icon: '📊', label: 'Yearly Cost', value: yearly, trend: '+8%', color: 'from-cyan-900/50', textColor: 'text-cyan-300' },
-            { icon: '📦', label: 'Total Subscriptions', value: totalSubscriptions, trend: 'active', color: 'from-blue-900/50', textColor: 'text-blue-300', isCount: true },
-            { icon: '💰', label: 'Savings Potential', value: savingsPotential, trend: '10%', color: 'from-green-900/50', textColor: 'text-green-300' },
+            { icon: '📅', label: 'Monthly Cost', value: monthly, gradient: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)' },
+            { icon: '📊', label: 'Yearly Cost', value: yearly, gradient: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)' },
+            { icon: '📦', label: 'Total Subscriptions', value: totalSubscriptions, gradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)', isCount: true },
+            { icon: '💰', label: 'Savings Potential', value: savingsPotential, gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' },
           ].map((card, i) => (
-            <div key={i} className={`bg-gradient-to-br ${card.color} to-transparent border border-white/10 rounded-2xl p-5 backdrop-blur-sm hover:border-white/20 transition-all group`}>
-              <div className="flex justify-between items-start mb-3">
-                <span className="text-3xl">{card.icon}</span>
-                <span className={`text-xs font-bold ${card.textColor} bg-${card.color.split('-')[1]}-900/30 px-2 py-1 rounded`}>
-                  {card.trend}
-                </span>
+            <div key={i} style={{ background: card.gradient, border: '2px solid rgba(255,255,255,0.2)', borderRadius: '16px', padding: '24px', backdropFilter: 'blur(10px)', transition: 'all 0.3s ease', cursor: 'pointer', boxShadow: '0 12px 40px rgba(0,0,0,0.3)' }}
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLElement).style.transform = 'translateY(-8px)'
+                (e.currentTarget as HTMLElement).style.boxShadow = '0 24px 50px rgba(0,0,0,0.4)'
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'
+                (e.currentTarget as HTMLElement).style.boxShadow = '0 12px 40px rgba(0,0,0,0.3)'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+                <span style={{ fontSize: '28px' }}>{card.icon}</span>
+                <span style={{ fontSize: '11px', fontWeight: '700', color: 'rgba(255,255,255,0.8)', background: 'rgba(255,255,255,0.2)', padding: '4px 8px', borderRadius: '6px' }}>↑ 12%</span>
               </div>
-              <p className="text-gray-400 text-xs font-semibold mb-1">{card.label}</p>
-              <h3 className={`text-3xl font-black text-white`}>
+              <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '12px', fontWeight: '600', margin: '0 0 8px 0' }}>{card.label}</p>
+              <h3 style={{ fontSize: '28px', fontWeight: '900', color: 'white', margin: 0 }}>
                 {card.isCount ? card.value : `₹${card.value.toLocaleString('en-IN')}`}
               </h3>
             </div>
@@ -224,7 +231,27 @@ export default function SubscriptionsPage() {
             if (showForm) handleCancel()
             else setShowForm(true)
           }}
-          className="w-full px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white font-bold transition-all transform hover:shadow-lg hover:shadow-purple-500/30 active:scale-95"
+          style={{
+            width: '100%',
+            padding: '14px 24px',
+            background: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
+            color: 'white',
+            border: 'none',
+            borderRadius: '10px',
+            fontWeight: '700',
+            fontSize: '15px',
+            cursor: 'pointer',
+            transition: 'all 0.3s ease',
+            boxShadow: '0 12px 40px rgba(168, 85, 247, 0.3)',
+          }}
+          onMouseEnter={(e) => {
+            (e.currentTarget as HTMLElement).style.transform = 'scale(1.02)'
+            (e.currentTarget.style as any).boxShadow = '0 20px 50px rgba(168, 85, 247, 0.4)'
+          }}
+          onMouseLeave={(e) => {
+            (e.currentTarget as HTMLElement).style.transform = 'scale(1)'
+            (e.currentTarget.style as any).boxShadow = '0 12px 40px rgba(168, 85, 247, 0.3)'
+          }}
         >
           {showForm ? '✕ Close Form' : '➕ Add New Subscription'}
         </button>
