@@ -21,12 +21,10 @@ import HealthScore from './pages/HealthScore'
 import Transactions from './pages/Transactions'
 
 function App() {
-  const { isAuthenticated, hydrate, token } = useAuthStore()
-  const [isHydrated, setIsHydrated] = useState(false)
+  const { hydrate, token } = useAuthStore()
 
   useEffect(() => {
     hydrate()
-    setIsHydrated(true)
   }, [])
 
   // Use token from store (checks localStorage) instead of isAuthenticated flag
