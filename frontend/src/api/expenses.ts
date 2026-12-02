@@ -1,5 +1,6 @@
 import client from './client'
 import type { Expense } from '../types'
+import { useAuthStore } from '../store/authStore'
 
 export const expensesAPI = {
   getAll: async (): Promise<Expense[]> => {
@@ -8,12 +9,14 @@ export const expensesAPI = {
   },
 
   create: async (expense: Partial<Expense>) => {
-    const response = await client.post('/expenses', expense)
+    const { familyId } = useAuthStore.getState()
+    const response = await client.post('/expenses', { ...expense, familyId })
     return response.data
   },
 
   update: async (id: string, expense: Partial<Expense>) => {
-    const response = await client.patch(`/expenses/${id}`, expense)
+    const { familyId } = useAuthStore.getState()
+    const response = await client.patch(`/expenses/${id}`, { ...expense, familyId })
     return response.data
   },
 

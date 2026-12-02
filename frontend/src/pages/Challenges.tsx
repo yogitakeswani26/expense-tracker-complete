@@ -46,6 +46,9 @@ export default function Challenges() {
   const [activeTab, setActiveTab] = useState<'overview' | 'history' | 'leaderboard'>('overview')
   const [celebration, setCelebration] = useState<CelebrationState>({ show: false, type: 'complete' })
 
+  // Celebration particles
+  const [particles, setParticles] = useState<{ id: number; left: number; delay: number }[]>([])
+
   useEffect(() => {
     loadAllData()
   }, [])
@@ -84,8 +87,7 @@ export default function Challenges() {
       const result = await challengesAPI.start(selectedType, selectedDuration)
       if (result.success || result.challenge) {
         setActiveChallenge(result.challenge)
-        setCelebration({ show: true, type: 'complete' })
-        setTimeout(() => setCelebration({ show: false, type: 'complete' }), 3000)
+        triggerCelebration('complete')
         await loadAllData()
       }
     } catch (err) {
@@ -94,6 +96,21 @@ export default function Challenges() {
     } finally {
       setFormSubmitting(false)
     }
+  }
+
+  const triggerCelebration = (type: 'complete' | 'milestone' | 'streak') => {
+    setCelebration({ show: true, type })
+    // Create particles for animation
+    const newParticles = Array.from({ length: 12 }, (_, i) => ({
+      id: i,
+      left: Math.random() * 100,
+      delay: Math.random() * 0.3,
+    }))
+    setParticles(newParticles)
+    setTimeout(() => {
+      setCelebration({ show: false, type })
+      setParticles([])
+    }, 3500)
   }
 
   const getChallengeEmoji = (type: string) => {
@@ -121,21 +138,43 @@ export default function Challenges() {
   const renderCelebration = () => {
     if (!celebration.show) return null
 
-    const celebrationMessages = {
-      complete: '🎉 Challenge Started! Keep Going!',
-      milestone: '⭐ Milestone Reached!',
-      streak: '🔥 You are on FIRE!',
+    const celebrationData = {
+      complete: { emoji: '🎉', message: 'Challenge Started!', color: 'from-purple-500' },
+      milestone: { emoji: '⭐', message: 'Milestone Reached!', color: 'from-yellow-500' },
+      streak: { emoji: '🔥', message: 'You are on FIRE!', color: 'from-orange-500' },
     }
 
+    const data = celebrationData[celebration.type]
+
     return (
-      <div className="celebration-overlay animate-scaleIn">
-        <div className="celebration-content">
-          <div className="celebration-emoji">
-            {celebration.type === 'complete' && '🎉'}
-            {celebration.type === 'milestone' && '⭐'}
-            {celebration.type === 'streak' && '🔥'}
+      <div className="fixed inset-0 pointer-events-none flex items-center justify-center">
+        {/* Particles */}
+        {particles.map((p) => (
+          <div
+            key={p.id}
+            className="absolute text-2xl animate-pulse"
+            style={{
+              left: `${p.left}%`,
+              top: '50%',
+              animation: `celebrateFloat 3s ease-out ${p.delay}s forwards`,
+            }}
+          >
+            {data.emoji}
           </div>
-          <p className="celebration-text">{celebrationMessages[celebration.type]}</p>
+        ))}
+
+        {/* Main celebration message */}
+        <div
+          className={`bg-gradient-to-r ${data.color} to-blue-500 rounded-2xl px-8 py-6 shadow-2xl animate-scaleIn`}
+          style={{
+            animation: `scaleIn 0.5s ease-out, fadeOut 0.5s ease-out 3s forwards`,
+          }}
+        >
+          <div className="text-center">
+            <p className="text-5xl mb-3 animate-bounce">{data.emoji}</p>
+            <p className="text-white font-black text-2xl">{data.message}</p>
+            <p className="text-white/80 text-sm mt-2">Great progress on your financial journey!</p>
+          </div>
         </div>
       </div>
     )
@@ -143,186 +182,293 @@ export default function Challenges() {
 
   if (loading) {
     return (
-      <div className="card animate-fadeIn">
-        <h2 className="text-2xl font-bold mb-6">🏆 Challenges</h2>
-        <div className="flex items-center justify-center py-12">
-          <div className="animate-pulse text-text-secondary">Loading challenges...</div>
-        </div>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px' }}>
+        <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid rgba(139, 92, 246, 0.2)', borderTopColor: '#8b5cf6', animation: 'spin 1s linear infinite' }}></div>
       </div>
     )
   }
 
   return (
-    <div className="card animate-fadeIn">
+    <div style={{ padding: '32px', maxWidth: '1400px', animation: 'fadeIn 0.4s ease-in' }}>
+      <style>{`
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        @keyframes scaleIn {
+          from {
+            opacity: 0;
+            transform: scale(0.8);
+          }
+          to {
+            opacity: 1;
+            transform: scale(1);
+          }
+        }
+        @keyframes fadeOut {
+          from { opacity: 1; }
+          to { opacity: 0; }
+        }
+        @keyframes bounce {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-10px); }
+        }
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        @keyframes celebrateFloat {
+          0% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+          100% {
+            opacity: 0;
+            transform: translateY(-100px) scale(0);
+          }
+        }
+        .animate-scaleIn { animation: scaleIn 0.5s ease-out; }
+        .animate-fadeIn { animation: fadeIn 0.4s ease-in; }
+        .animate-bounce { animation: bounce 1s infinite; }
+        .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        @keyframes pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.5; }
+        }
+      `}</style>
       {renderCelebration()}
 
-      <div className="mb-8">
-        <h2 className="text-2xl font-bold mb-2">🏆 Challenges</h2>
-        <p className="text-text-secondary text-sm">Master your spending habits with daily challenges</p>
+      {/* Header */}
+      <div style={{ marginBottom: '32px' }}>
+        <h1 style={{ fontSize: '2.25rem', fontWeight: 900, color: 'white', marginBottom: '4px' }}>
+          🏆 Spending Challenges
+        </h1>
+        <p style={{ color: '#9ca3af', marginTop: '4px', fontSize: '0.875rem' }}>
+          Master your spending habits and unlock achievements
+        </p>
       </div>
 
       {error && (
-        <div className="alert alert-error mb-6">
-          <span>❌ {error}</span>
+        <div style={{ padding: '12px 16px', backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '12px', marginBottom: '24px', color: '#fca5a5', fontSize: '0.875rem' }}>
+          ❌ {error}
         </div>
       )}
 
       {/* Tab Navigation */}
-      <div className="flex gap-2 mb-6 border-b border-gray-700">
-        <button
-          onClick={() => setActiveTab('overview')}
-          className={`px-4 py-2 font-semibold transition-all ${
-            activeTab === 'overview'
-              ? 'text-purple border-b-2 border-purple'
-              : 'text-text-secondary hover:text-text-primary'
-          }`}
-        >
-          Overview
-        </button>
-        <button
-          onClick={() => setActiveTab('history')}
-          className={`px-4 py-2 font-semibold transition-all ${
-            activeTab === 'history'
-              ? 'text-purple border-b-2 border-purple'
-              : 'text-text-secondary hover:text-text-primary'
-          }`}
-        >
-          History
-        </button>
-        <button
-          onClick={() => setActiveTab('leaderboard')}
-          className={`px-4 py-2 font-semibold transition-all ${
-            activeTab === 'leaderboard'
-              ? 'text-purple border-b-2 border-purple'
-              : 'text-text-secondary hover:text-text-primary'
-          }`}
-        >
-          Leaderboard
-        </button>
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '16px' }}>
+        {(['overview', 'history', 'leaderboard'] as const).map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            style={{
+              padding: '12px 16px',
+              fontSize: '0.875rem',
+              fontWeight: 600,
+              color: activeTab === tab ? '#a78bfa' : '#9ca3af',
+              backgroundColor: 'transparent',
+              border: 'none',
+              borderBottom: activeTab === tab ? '2px solid #a78bfa' : 'none',
+              cursor: 'pointer',
+              transition: 'all 0.3s ease',
+              textTransform: 'capitalize',
+            }}
+          >
+            {tab}
+          </button>
+        ))}
       </div>
 
       {/* Overview Tab */}
       {activeTab === 'overview' && (
-        <div className="space-y-6">
-          {/* Daily Streak */}
-          {streak > 0 && (
-            <div className="streak-gradient card border-2 border-yellow">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-text-secondary uppercase font-semibold">Current Streak</p>
-                  <p className="text-4xl font-bold text-yellow mt-2">{streak} 🔥</p>
-                  <p className="text-sm text-text-secondary mt-1">Days in a row!</p>
-                </div>
-                <div className="text-6xl opacity-30">🔥</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          {/* Stat Cards Row */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '8px' }}>
+            {/* Active Challenge Card */}
+            <div style={{ backgroundImage: 'linear-gradient(135deg, rgba(139, 92, 246, 0.3), rgba(59, 130, 246, 0.1))', border: '1px solid rgba(139, 92, 246, 0.3)', borderRadius: '16px', padding: '20px', backdropFilter: 'blur(10px)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+                <span style={{ fontSize: '1.5rem' }}>🎯</span>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#86efac', backgroundColor: 'rgba(34, 197, 94, 0.2)', padding: '4px 8px', borderRadius: '6px' }}>
+                  {activeChallenge?.isActive ? 'ACTIVE' : 'READY'}
+                </span>
               </div>
+              <p style={{ color: '#d1d5db', fontSize: '0.75rem', fontWeight: 600, marginBottom: '4px' }}>ACTIVE CHALLENGE</p>
+              <h3 style={{ fontSize: '1.5rem', fontWeight: 900, color: 'white', marginBottom: '4px' }}>
+                {activeChallenge?.isActive ? '1' : '0'}
+              </h3>
+              <p style={{ color: '#9ca3af', fontSize: '0.75rem' }}>{activeChallenge?.isActive ? 'In Progress' : 'None'}</p>
             </div>
-          )}
 
-          {/* Stats Summary */}
-          {stats && (
-            <div className="grid grid-cols-3 gap-4">
-              <div className="stat-card">
-                <span className="stat-label">Challenges</span>
-                <p className="text-2xl font-bold">{stats.completed || 0}</p>
-                <p className="text-xs text-text-secondary mt-1">Completed</p>
+            {/* Streak Card */}
+            <div style={{ backgroundImage: 'linear-gradient(135deg, rgba(249, 115, 22, 0.3), rgba(217, 119, 6, 0.1))', border: '1px solid rgba(249, 115, 22, 0.3)', borderRadius: '16px', padding: '20px', backdropFilter: 'blur(10px)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+                <span style={{ fontSize: '1.5rem' }}>🔥</span>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#fbbf24', backgroundColor: 'rgba(217, 119, 6, 0.2)', padding: '4px 8px', borderRadius: '6px' }}>
+                  ON FIRE
+                </span>
               </div>
-              <div className="stat-card">
-                <span className="stat-label">Total Points</span>
-                <p className="text-2xl font-bold">{(stats.totalPoints || 0).toLocaleString()}</p>
-                <p className="text-xs text-text-secondary mt-1">Earned</p>
-              </div>
-              <div className="stat-card">
-                <span className="stat-label">Win Rate</span>
-                <p className="text-2xl font-bold">{stats.winRate || 0}%</p>
-                <p className="text-xs text-text-secondary mt-1">Success</p>
-              </div>
+              <p style={{ color: '#d1d5db', fontSize: '0.75rem', fontWeight: 600, marginBottom: '4px' }}>CURRENT STREAK</p>
+              <h3 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#fbbf24', marginBottom: '4px' }}>
+                {streak}
+              </h3>
+              <p style={{ color: '#9ca3af', fontSize: '0.75rem' }}>Days in a row</p>
             </div>
-          )}
 
-          {/* Active Challenge */}
+            {/* Completed Card */}
+            <div style={{ backgroundImage: 'linear-gradient(135deg, rgba(34, 197, 94, 0.3), rgba(5, 150, 105, 0.1))', border: '1px solid rgba(34, 197, 94, 0.3)', borderRadius: '16px', padding: '20px', backdropFilter: 'blur(10px)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+                <span style={{ fontSize: '1.5rem' }}>✅</span>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#86efac', backgroundColor: 'rgba(34, 197, 94, 0.2)', padding: '4px 8px', borderRadius: '6px' }}>
+                  TROPHY
+                </span>
+              </div>
+              <p style={{ color: '#d1d5db', fontSize: '0.75rem', fontWeight: 600, marginBottom: '4px' }}>COMPLETED</p>
+              <h3 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#86efac', marginBottom: '4px' }}>
+                {stats?.completed || 0}
+              </h3>
+              <p style={{ color: '#9ca3af', fontSize: '0.75rem' }}>Challenges</p>
+            </div>
+
+            {/* Points Card */}
+            <div style={{ backgroundImage: 'linear-gradient(135deg, rgba(236, 72, 153, 0.3), rgba(190, 24, 93, 0.1))', border: '1px solid rgba(236, 72, 153, 0.3)', borderRadius: '16px', padding: '20px', backdropFilter: 'blur(10px)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+                <span style={{ fontSize: '1.5rem' }}>⭐</span>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#f472b6', backgroundColor: 'rgba(236, 72, 153, 0.2)', padding: '4px 8px', borderRadius: '6px' }}>
+                  EARNED
+                </span>
+              </div>
+              <p style={{ color: '#d1d5db', fontSize: '0.75rem', fontWeight: 600, marginBottom: '4px' }}>POINTS EARNED</p>
+              <h3 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#f472b6', marginBottom: '4px' }}>
+                {(stats?.totalPoints || 0).toLocaleString()}
+              </h3>
+              <p style={{ color: '#9ca3af', fontSize: '0.75rem' }}>Total</p>
+            </div>
+          </div>
+
+          {/* Current Challenge Section */}
           {activeChallenge && activeChallenge.isActive ? (
-            <div className="card border-2 border-purple">
-              <div className="mb-4">
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-lg font-bold flex items-center gap-2">
-                    <span className="text-2xl">{getChallengeEmoji(activeChallenge.type)}</span>
+            <div style={{ backgroundImage: 'linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(59, 130, 246, 0.05))', border: '2px solid rgba(139, 92, 246, 0.4)', borderRadius: '20px', padding: '28px', backdropFilter: 'blur(10px)' }}>
+              <div style={{ marginBottom: '20px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                  <h3 style={{ fontSize: '1.25rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '12px', color: 'white' }}>
+                    <span style={{ fontSize: '1.5rem' }}>{getChallengeEmoji(activeChallenge.type)}</span>
                     {getChallengeName(activeChallenge.type)}
                   </h3>
-                  <span className="badge badge-purple">Active</span>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#86efac', backgroundColor: 'rgba(34, 197, 94, 0.2)', padding: '6px 12px', borderRadius: '8px' }}>
+                    ACTIVE NOW
+                  </span>
                 </div>
-                <p className="text-sm text-text-secondary">
+                <p style={{ color: '#9ca3af', fontSize: '0.875rem' }}>
                   Started {new Date(activeChallenge.startDate).toLocaleDateString()}
                 </p>
               </div>
 
-              {/* Progress Visualization */}
-              <div className="mb-4">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-sm font-semibold">{activeChallenge.daysCompleted} / {activeChallenge.duration} days</span>
-                  <span className="text-sm font-bold text-purple">{Math.round(calculateProgress(activeChallenge))}%</span>
+              {/* Progress Bar */}
+              <div style={{ marginBottom: '20px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <span style={{ color: 'white', fontSize: '0.875rem', fontWeight: 600 }}>
+                    {activeChallenge.daysCompleted} / {activeChallenge.duration} days
+                  </span>
+                  <span style={{ color: '#a78bfa', fontSize: '0.875rem', fontWeight: 700 }}>
+                    {Math.round(calculateProgress(activeChallenge))}%
+                  </span>
                 </div>
-                <div className="progress-bar">
+                <div style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', borderRadius: '12px', height: '12px', overflow: 'hidden', border: '1px solid rgba(139, 92, 246, 0.2)' }}>
                   <div
-                    className="progress-fill"
-                    style={{ width: `${calculateProgress(activeChallenge)}%` }}
-                  ></div>
+                    style={{
+                      height: '100%',
+                      backgroundImage: 'linear-gradient(90deg, #8b5cf6, #a78bfa)',
+                      width: `${calculateProgress(activeChallenge)}%`,
+                      transition: 'width 0.5s ease',
+                    }}
+                  />
                 </div>
               </div>
 
-              {/* Days Remaining */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-bg-darker rounded-lg p-3">
-                  <p className="text-xs text-text-secondary">Days Remaining</p>
-                  <p className="text-2xl font-bold text-green">
+              {/* Info Grid */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
+                <div style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', borderRadius: '12px', padding: '16px', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
+                  <p style={{ color: '#9ca3af', fontSize: '0.75rem', fontWeight: 600, marginBottom: '6px' }}>DAYS REMAINING</p>
+                  <p style={{ color: '#86efac', fontSize: '1.5rem', fontWeight: 900 }}>
                     {Math.max(0, activeChallenge.duration - activeChallenge.daysCompleted)}
                   </p>
                 </div>
-                <div className="bg-bg-darker rounded-lg p-3">
-                  <p className="text-xs text-text-secondary">End Date</p>
-                  <p className="text-sm font-bold">
+                <div style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', borderRadius: '12px', padding: '16px', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
+                  <p style={{ color: '#9ca3af', fontSize: '0.75rem', fontWeight: 600, marginBottom: '6px' }}>END DATE</p>
+                  <p style={{ color: 'white', fontSize: '1rem', fontWeight: 700 }}>
                     {new Date(activeChallenge.endDate).toLocaleDateString()}
                   </p>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="card border border-dashed border-purple text-center py-8">
-              <p className="text-2xl mb-2">🎯</p>
-              <p className="text-text-primary font-semibold mb-2">No Active Challenge</p>
-              <p className="text-text-secondary text-sm">Start a challenge to begin tracking your spending habits</p>
+            <div style={{ backgroundColor: 'rgba(139, 92, 246, 0.1)', border: '2px dashed rgba(139, 92, 246, 0.3)', borderRadius: '20px', padding: '40px', textAlign: 'center' }}>
+              <p style={{ fontSize: '2.5rem', marginBottom: '12px' }}>🎯</p>
+              <p style={{ color: 'white', fontWeight: 700, marginBottom: '8px', fontSize: '1.125rem' }}>No Active Challenge</p>
+              <p style={{ color: '#9ca3af', fontSize: '0.875rem' }}>Start a new challenge to begin tracking your spending habits</p>
             </div>
           )}
 
           {/* Start Challenge Form */}
-          <div className="card bg-gradient-to-br from-bg-card to-purple/10">
-            <h3 className="text-lg font-bold mb-4">Start New Challenge</h3>
-            <form onSubmit={handleStartChallenge} className="space-y-4">
+          <div style={{ backgroundImage: 'linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(139, 92, 246, 0.05))', border: '1px solid rgba(139, 92, 246, 0.2)', borderRadius: '20px', padding: '28px', backdropFilter: 'blur(10px)' }}>
+            <h3 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '20px', color: 'white' }}>
+              🚀 Start New Challenge
+            </h3>
+            <form onSubmit={handleStartChallenge} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {/* Challenge Type */}
               <div>
-                <label className="block text-sm font-semibold mb-2">Challenge Type</label>
+                <label style={{ display: 'block', color: 'white', fontSize: '0.875rem', fontWeight: 600, marginBottom: '10px' }}>
+                  Challenge Type
+                </label>
                 <select
                   value={selectedType}
                   onChange={(e) => setSelectedType(e.target.value)}
-                  className="w-full"
+                  style={{
+                    width: '100%',
+                    padding: '12px 16px',
+                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                    border: '1px solid rgba(139, 92, 246, 0.3)',
+                    borderRadius: '12px',
+                    color: 'white',
+                    fontSize: '0.875rem',
+                    cursor: 'pointer',
+                  }}
                 >
-                  <option value="no-spend">🚫 No-Spend Challenge</option>
-                  <option value="savings">💰 Savings Goal</option>
-                  <option value="budget-discipline">📊 Budget Discipline</option>
+                  <option value="no-spend" style={{ backgroundColor: '#1f2937', color: 'white' }}>
+                    🚫 No-Spend Challenge
+                  </option>
+                  <option value="savings" style={{ backgroundColor: '#1f2937', color: 'white' }}>
+                    💰 Savings Goal
+                  </option>
+                  <option value="budget-discipline" style={{ backgroundColor: '#1f2937', color: 'white' }}>
+                    📊 Budget Discipline
+                  </option>
                 </select>
               </div>
 
+              {/* Duration Buttons */}
               <div>
-                <label className="block text-sm font-semibold mb-2">Duration</label>
-                <div className="grid grid-cols-3 gap-3">
+                <label style={{ display: 'block', color: 'white', fontSize: '0.875rem', fontWeight: 600, marginBottom: '10px' }}>
+                  Duration
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
                   {[7, 15, 30].map((days) => (
                     <button
                       key={days}
                       type="button"
                       onClick={() => setSelectedDuration(days)}
-                      className={`p-3 rounded-lg font-semibold transition-all ${
-                        selectedDuration === days
-                          ? 'bg-purple text-white'
-                          : 'bg-bg-darker text-text-secondary hover:bg-purple/20'
-                      }`}
+                      style={{
+                        padding: '14px 16px',
+                        borderRadius: '12px',
+                        fontWeight: 600,
+                        fontSize: '0.875rem',
+                        border: 'none',
+                        cursor: 'pointer',
+                        transition: 'all 0.3s ease',
+                        backgroundColor: selectedDuration === days ? '#8b5cf6' : 'rgba(255, 255, 255, 0.05)',
+                        color: selectedDuration === days ? 'white' : '#9ca3af',
+                        borderColor: selectedDuration === days ? '#8b5cf6' : 'rgba(139, 92, 246, 0.2)',
+                        borderWidth: '1px',
+                      }}
                     >
                       {days} days
                     </button>
@@ -330,16 +476,25 @@ export default function Challenges() {
                 </div>
               </div>
 
+              {/* Submit Button */}
               <button
                 type="submit"
                 disabled={formSubmitting || !!activeChallenge?.isActive}
-                className={`btn w-full ${
-                  activeChallenge?.isActive
-                    ? 'opacity-50 cursor-not-allowed bg-bg-darker'
-                    : 'btn-primary'
-                }`}
+                style={{
+                  padding: '14px 24px',
+                  borderRadius: '12px',
+                  fontWeight: 700,
+                  fontSize: '0.875rem',
+                  border: 'none',
+                  cursor: formSubmitting || !!activeChallenge?.isActive ? 'not-allowed' : 'pointer',
+                  backgroundImage: !activeChallenge?.isActive ? 'linear-gradient(135deg, #8b5cf6, #a78bfa)' : 'none',
+                  backgroundColor: activeChallenge?.isActive ? 'rgba(139, 92, 246, 0.2)' : undefined,
+                  color: 'white',
+                  opacity: formSubmitting || !!activeChallenge?.isActive ? 0.6 : 1,
+                  transition: 'all 0.3s ease',
+                }}
               >
-                {formSubmitting ? 'Starting...' : activeChallenge?.isActive ? 'Challenge In Progress' : 'Start Challenge'}
+                {formSubmitting ? '⏳ Starting Challenge...' : activeChallenge?.isActive ? '⏸️ Challenge In Progress' : '🎯 Start Challenge'}
               </button>
             </form>
           </div>
@@ -348,45 +503,79 @@ export default function Challenges() {
 
       {/* History Tab */}
       {activeTab === 'history' && (
-        <div className="space-y-4">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {history.length > 0 ? (
             history.map((challenge) => (
-              <div key={challenge._id} className="card hover:border-purple transition-colors">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="text-3xl">{getChallengeEmoji(challenge.type)}</div>
+              <div
+                key={challenge._id}
+                style={{
+                  backgroundImage: 'linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02))',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  borderRadius: '16px',
+                  padding: '20px',
+                  backdropFilter: 'blur(10px)',
+                  transition: 'all 0.3s ease',
+                  cursor: 'pointer',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = 'rgba(139, 92, 246, 0.4)'
+                  e.currentTarget.style.backgroundColor = 'rgba(139, 92, 246, 0.1)'
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)'
+                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '16px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                    <div style={{ fontSize: '2.5rem' }}>{getChallengeEmoji(challenge.type)}</div>
                     <div>
-                      <h4 className="font-semibold">{getChallengeName(challenge.type)}</h4>
-                      <p className="text-xs text-text-secondary">
-                        {new Date(challenge.startDate).toLocaleDateString()} - {new Date(challenge.endDate).toLocaleDateString()}
+                      <h4 style={{ fontWeight: 600, color: 'white' }}>{getChallengeName(challenge.type)}</h4>
+                      <p style={{ fontSize: '0.75rem', color: '#9ca3af', marginTop: '4px' }}>
+                        {new Date(challenge.startDate).toLocaleDateString()} → {new Date(challenge.endDate).toLocaleDateString()}
                       </p>
                     </div>
                   </div>
-                  <span className={`badge ${challenge.isActive ? 'badge-purple' : 'badge-green'}`}>
-                    {challenge.isActive ? 'Active' : 'Completed'}
+                  <span
+                    style={{
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      color: challenge.isActive ? '#a78bfa' : '#86efac',
+                      backgroundColor: challenge.isActive ? 'rgba(139, 92, 246, 0.2)' : 'rgba(34, 197, 94, 0.2)',
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                    }}
+                  >
+                    {challenge.isActive ? '🔄 ACTIVE' : '✅ COMPLETED'}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3 text-center">
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', textAlign: 'center' }}>
                   <div>
-                    <p className="text-xs text-text-secondary">Progress</p>
-                    <p className="text-lg font-bold">{Math.round(calculateProgress(challenge))}%</p>
+                    <p style={{ fontSize: '0.75rem', color: '#9ca3af', fontWeight: 600, marginBottom: '6px' }}>PROGRESS</p>
+                    <p style={{ fontSize: '1.25rem', fontWeight: 900, color: 'white' }}>
+                      {Math.round(calculateProgress(challenge))}%
+                    </p>
                   </div>
                   <div>
-                    <p className="text-xs text-text-secondary">Days</p>
-                    <p className="text-lg font-bold">{challenge.daysCompleted}/{challenge.duration}</p>
+                    <p style={{ fontSize: '0.75rem', color: '#9ca3af', fontWeight: 600, marginBottom: '6px' }}>DAYS</p>
+                    <p style={{ fontSize: '1.25rem', fontWeight: 900, color: 'white' }}>
+                      {challenge.daysCompleted}/{challenge.duration}
+                    </p>
                   </div>
                   <div>
-                    <p className="text-xs text-text-secondary">Points</p>
-                    <p className="text-lg font-bold text-green">+{Math.round(challenge.daysCompleted * 10)}</p>
+                    <p style={{ fontSize: '0.75rem', color: '#9ca3af', fontWeight: 600, marginBottom: '6px' }}>POINTS</p>
+                    <p style={{ fontSize: '1.25rem', fontWeight: 900, color: '#86efac' }}>
+                      +{Math.round(challenge.daysCompleted * 10)}
+                    </p>
                   </div>
                 </div>
               </div>
             ))
           ) : (
-            <div className="card text-center py-8">
-              <p className="text-2xl mb-2">📋</p>
-              <p className="text-text-secondary">No challenge history yet</p>
+            <div style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '16px', padding: '40px', textAlign: 'center' }}>
+              <p style={{ fontSize: '2.5rem', marginBottom: '12px' }}>📋</p>
+              <p style={{ color: '#9ca3af', fontSize: '0.875rem' }}>No challenge history yet</p>
             </div>
           )}
         </div>
@@ -394,50 +583,82 @@ export default function Challenges() {
 
       {/* Leaderboard Tab */}
       {activeTab === 'leaderboard' && (
-        <div className="space-y-4">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {leaderboard.length > 0 ? (
-            leaderboard.map((entry, index) => (
-              <div key={entry.userId} className="card">
-                <div className="flex items-center gap-4">
-                  {/* Rank */}
-                  <div className="flex items-center justify-center w-12 h-12 rounded-lg bg-bg-darker">
-                    {index === 0 && <span className="text-2xl">🥇</span>}
-                    {index === 1 && <span className="text-2xl">🥈</span>}
-                    {index === 2 && <span className="text-2xl">🥉</span>}
-                    {index > 2 && <span className="font-bold text-purple">#{index + 1}</span>}
+            leaderboard.map((entry, index) => {
+              const getMedalColor = (rank: number) => {
+                if (rank === 0) return { emoji: '🥇', color: 'rgba(217, 119, 6, 0.3)' }
+                if (rank === 1) return { emoji: '🥈', color: 'rgba(107, 114, 128, 0.3)' }
+                if (rank === 2) return { emoji: '🥉', color: 'rgba(217, 119, 6, 0.2)' }
+                return { emoji: null, color: 'rgba(255, 255, 255, 0.05)' }
+              }
+
+              const medal = getMedalColor(index)
+
+              return (
+                <div
+                  key={entry.userId}
+                  style={{
+                    backgroundImage: `linear-gradient(135deg, ${medal.color}, rgba(255, 255, 255, 0.02))`,
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    borderRadius: '14px',
+                    padding: '16px',
+                    backdropFilter: 'blur(10px)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '16px',
+                  }}
+                >
+                  {/* Rank Badge */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: '44px',
+                      height: '44px',
+                      borderRadius: '12px',
+                      backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                      fontSize: '1.5rem',
+                      fontWeight: 900,
+                    }}
+                  >
+                    {medal.emoji || `#${index + 1}`}
                   </div>
 
                   {/* User Info */}
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
                       {entry.avatar && (
                         <img
                           src={entry.avatar}
                           alt={entry.userName}
-                          className="w-8 h-8 rounded-full"
+                          style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }}
                         />
                       )}
                       <div>
-                        <p className="font-semibold">{entry.userName}</p>
-                        <p className="text-xs text-text-secondary">
-                          {entry.challengesCompleted} challenges · {entry.currentStreak}🔥 streak
+                        <p style={{ fontWeight: 600, color: 'white', fontSize: '0.875rem' }}>{entry.userName}</p>
+                        <p style={{ fontSize: '0.75rem', color: '#9ca3af' }}>
+                          {entry.challengesCompleted} challenges • {entry.currentStreak}🔥 streak
                         </p>
                       </div>
                     </div>
                   </div>
 
                   {/* Points */}
-                  <div className="text-right">
-                    <p className="text-lg font-bold text-purple">{entry.totalPoints.toLocaleString()}</p>
-                    <p className="text-xs text-text-secondary">Points</p>
+                  <div style={{ textAlign: 'right' }}>
+                    <p style={{ fontSize: '1rem', fontWeight: 900, color: '#a78bfa' }}>
+                      {entry.totalPoints.toLocaleString()}
+                    </p>
+                    <p style={{ fontSize: '0.75rem', color: '#9ca3af' }}>Points</p>
                   </div>
                 </div>
-              </div>
-            ))
+              )
+            })
           ) : (
-            <div className="card text-center py-8">
-              <p className="text-2xl mb-2">👥</p>
-              <p className="text-text-secondary">Leaderboard data not available</p>
+            <div style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '16px', padding: '40px', textAlign: 'center' }}>
+              <p style={{ fontSize: '2.5rem', marginBottom: '12px' }}>👥</p>
+              <p style={{ color: '#9ca3af', fontSize: '0.875rem' }}>Leaderboard data not available</p>
             </div>
           )}
         </div>

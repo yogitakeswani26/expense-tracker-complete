@@ -36,14 +36,6 @@ export default function Dashboard() {
   const saveRate = income > 0 ? Math.round((balance / income) * 100) : 0
   const availSave = income - expense
 
-  const categories = [
-    { name: 'Food', percent: 32, value: expense * 0.32, color: '#ff6b6b' },
-    { name: 'Travel', percent: 24, value: expense * 0.24, color: '#ffa500' },
-    { name: 'Shopping', percent: 18, value: expense * 0.18, color: '#ff69b4' },
-    { name: 'Bills', percent: 14, value: expense * 0.14, color: '#4169e1' },
-    { name: 'Others', percent: 12, value: expense * 0.12, color: '#9370db' },
-  ]
-
   const moods = [
     { emoji: '😊', label: 'Happy', pct: 35 },
     { emoji: '😐', label: 'Calm', pct: 35 },

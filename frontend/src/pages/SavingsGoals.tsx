@@ -137,10 +137,10 @@ export default function SavingsGoals() {
 
   const getAchievementBadge = (status: string) => {
     const badges = {
-      completed: { icon: '🏆', label: 'Achieved!', color: 'gold' },
-      almost: { icon: '⭐', label: 'Almost there', color: 'purple' },
-      halfway: { icon: '🌟', label: 'Halfway', color: 'blue' },
-      started: { icon: '💪', label: 'In Progress', color: 'green' },
+      completed: { icon: '🏆', label: 'Achieved!', color: 'from-yellow-900/40 to-yellow-800/10', borderColor: 'border-yellow-500/30', textColor: 'text-yellow-400' },
+      almost: { icon: '⭐', label: 'Almost there', color: 'from-purple-900/40 to-purple-800/10', borderColor: 'border-purple-500/30', textColor: 'text-purple-400' },
+      halfway: { icon: '🌟', label: 'Halfway', color: 'from-blue-900/40 to-blue-800/10', borderColor: 'border-blue-500/30', textColor: 'text-blue-400' },
+      started: { icon: '💪', label: 'In Progress', color: 'from-cyan-900/40 to-cyan-800/10', borderColor: 'border-cyan-500/30', textColor: 'text-cyan-400' },
     }
     return badges[status as keyof typeof badges] || badges.started
   }
@@ -148,71 +148,114 @@ export default function SavingsGoals() {
   const totalSavingsGoal = goals.reduce((sum, goal) => sum + goal.targetAmount, 0)
   const totalSavings = goals.reduce((sum, goal) => sum + goal.currentAmount, 0)
   const averageProgress = goals.length > 0 ? Math.round(goals.reduce((sum, goal) => sum + getProgressPercentage(goal), 0) / goals.length) : 0
+  const daysToComplete = goals.length > 0 ? Math.min(...goals.map(g => getDaysRemaining(g.targetDate))) : 0
 
   const stats = [
-    { label: 'Total Goals', value: goals.length, icon: '🎯' },
-    { label: 'Total Target', value: `₹${totalSavingsGoal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`, icon: '💰' },
-    { label: 'Total Saved', value: `₹${totalSavings.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`, icon: '📈' },
-    { label: 'Average Progress', value: `${averageProgress}%`, icon: '📊' },
+    { label: 'Total Target', value: `₹${totalSavingsGoal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`, icon: '🎯', color: 'from-indigo-900/40' },
+    { label: 'Total Saved', value: `₹${totalSavings.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`, icon: '💰', color: 'from-green-900/40' },
+    { label: 'Overall Progress', value: `${averageProgress}%`, icon: '📈', color: 'from-cyan-900/40' },
+    { label: 'Days to Complete', value: daysToComplete > 0 ? `${daysToComplete}d` : 'Done', icon: '⏱️', color: 'from-purple-900/40' },
   ]
 
   return (
-    <div className="min-h-screen dashboard-bg">
+    <div style={{ backgroundColor: '#0f172a', minHeight: '100vh' }}>
       {/* Header */}
-      <header className="bg-white/5 backdrop-blur-sm border-b border-purple-500/10 sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-6 py-6 flex justify-between items-start">
-          <div className="animate-slideIn">
-            <h1 className="text-4xl font-bold text-gradient mb-2">🎯 Savings Goals</h1>
-            <p className="text-sm text-gray-400">Track your financial aspirations and watch them grow</p>
+      <header className="bg-white/5 backdrop-blur-sm border-b border-white/10 sticky top-0 z-10">
+        <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '32px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div>
+            <h1 style={{ fontSize: '32px', fontWeight: 900, color: 'white', marginBottom: '8px' }}>Your Savings Goals 🎯</h1>
+            <p style={{ color: '#9ca3af', fontSize: '14px' }}>Track your financial aspirations and watch them grow</p>
           </div>
           <button
             onClick={() => navigate('/dashboard')}
-            className="btn btn-secondary animate-scaleIn"
+            style={{ padding: '10px 16px', backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: 'white', cursor: 'pointer', fontSize: '14px', fontWeight: 600, transition: 'all 0.3s' }}
+            onMouseEnter={(e) => {
+              (e.target as HTMLButtonElement).style.backgroundColor = 'rgba(255,255,255,0.1)'
+              (e.target as HTMLButtonElement).style.borderColor = 'rgba(255,255,255,0.2)'
+            }}
+            onMouseLeave={(e) => {
+              (e.target as HTMLButtonElement).style.backgroundColor = 'rgba(255,255,255,0.05)'
+              (e.target as HTMLButtonElement).style.borderColor = 'rgba(255,255,255,0.1)'
+            }}
           >
             ← Back to Dashboard
           </button>
         </div>
       </header>
 
-      <main className="dashboard-main max-w-7xl mx-auto space-y-8">
+      <main style={{ maxWidth: '1400px', margin: '0 auto', padding: '32px 24px' }}>
         {/* Success/Error Messages */}
         {success && (
-          <div className="animate-slideIn bg-green-500/10 border border-green-500/30 rounded-12px p-4 text-green-400">
+          <div style={{ marginBottom: '24px', padding: '16px', backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '12px', color: '#6ee7b7', animation: 'slideIn 0.3s ease-out' }}>
             ✓ {success}
           </div>
         )}
         {error && (
-          <div className="animate-slideIn bg-red-500/10 border border-red-500/30 rounded-12px p-4 text-red-400">
+          <div style={{ marginBottom: '24px', padding: '16px', backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '12px', color: '#fca5a5', animation: 'slideIn 0.3s ease-out' }}>
             ✕ {error}
           </div>
         )}
 
         {/* Statistics Section */}
         {goals.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 animate-fadeIn">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '16px', marginBottom: '32px', animation: 'fadeIn 0.5s ease-out' }}>
             {stats.map((stat, idx) => (
               <div
                 key={idx}
-                className="dashboard-stat-card"
-                style={{ animationDelay: `${idx * 0.1}s` }}
+                style={{
+                  backgroundImage: `linear-gradient(to bottom right, ${stat.color.includes('indigo') ? 'rgba(67, 56, 202, 0.4)' : stat.color.includes('green') ? 'rgba(16, 185, 129, 0.4)' : stat.color.includes('cyan') ? 'rgba(34, 211, 238, 0.4)' : 'rgba(168, 85, 247, 0.4)'}, transparent)`,
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  borderRadius: '16px',
+                  padding: '20px',
+                  backdropFilter: 'blur(10px)',
+                  transition: 'all 0.3s ease',
+                  cursor: 'default',
+                  animationDelay: `${idx * 0.1}s`,
+                }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(255, 255, 255, 0.2)'
+                  (e.currentTarget as HTMLDivElement).style.transform = 'translateY(-4px)'
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(255, 255, 255, 0.1)'
+                  (e.currentTarget as HTMLDivElement).style.transform = 'translateY(0)'
+                }}
               >
-                <div className="flex items-center justify-between">
-                  <span className="stat-label">{stat.label}</span>
-                  <span className="text-2xl">{stat.icon}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+                  <span style={{ fontSize: '12px', color: '#d1d5db', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{stat.label}</span>
+                  <span style={{ fontSize: '24px' }}>{stat.icon}</span>
                 </div>
-                <div className="stat-value text-2xl">{stat.value}</div>
+                <div style={{ fontSize: '24px', fontWeight: 900, color: 'white' }}>{stat.value}</div>
               </div>
             ))}
           </div>
         )}
 
-        {/* Create Goal Button */}
-        <div className="flex gap-3">
+        {/* Quick Action Buttons */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px', marginBottom: '32px' }}>
           <button
             onClick={() => setShowForm(!showForm)}
-            className="btn btn-primary text-base animate-scaleIn"
+            style={{
+              padding: '12px 20px',
+              backgroundImage: 'linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(59, 130, 246, 0.2))',
+              border: '1px solid rgba(99, 102, 241, 0.3)',
+              borderRadius: '8px',
+              color: 'white',
+              cursor: 'pointer',
+              fontSize: '14px',
+              fontWeight: 600,
+              transition: 'all 0.3s',
+            }}
+            onMouseEnter={(e) => {
+              (e.target as HTMLButtonElement).style.borderColor = 'rgba(99, 102, 241, 0.5)'
+              (e.target as HTMLButtonElement).style.backgroundColor = 'rgba(99, 102, 241, 0.2)'
+            }}
+            onMouseLeave={(e) => {
+              (e.target as HTMLButtonElement).style.borderColor = 'rgba(99, 102, 241, 0.3)'
+              (e.target as HTMLButtonElement).style.backgroundColor = 'rgba(99, 102, 241, 0.1)'
+            }}
           >
-            ➕ Create New Goal
+            + Add New Goal
           </button>
           {showForm && (
             <button
@@ -220,7 +263,23 @@ export default function SavingsGoals() {
                 setShowForm(false)
                 setForm({ name: '', targetAmount: '', targetDate: '' })
               }}
-              className="btn btn-secondary"
+              style={{
+                padding: '12px 20px',
+                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                border: '1px solid rgba(239, 68, 68, 0.3)',
+                borderRadius: '8px',
+                color: '#fca5a5',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: 600,
+                transition: 'all 0.3s',
+              }}
+              onMouseEnter={(e) => {
+                (e.target as HTMLButtonElement).style.backgroundColor = 'rgba(239, 68, 68, 0.2)'
+              }}
+              onMouseLeave={(e) => {
+                (e.target as HTMLButtonElement).style.backgroundColor = 'rgba(239, 68, 68, 0.1)'
+              }}
             >
               Cancel
             </button>
@@ -231,76 +290,189 @@ export default function SavingsGoals() {
         {showForm && (
           <form
             onSubmit={handleCreateGoal}
-            className="card animate-scaleIn space-y-6 border-purple-500/20 bg-gradient-to-br from-purple-900/20 to-purple-800/5"
+            style={{
+              backgroundImage: 'linear-gradient(135deg, rgba(99, 56, 182, 0.2), rgba(99, 56, 182, 0.05))',
+              border: '1px solid rgba(99, 102, 241, 0.2)',
+              borderRadius: '16px',
+              padding: '24px',
+              marginBottom: '32px',
+              animation: 'slideIn 0.3s ease-out',
+            }}
           >
-            <h2 className="text-2xl font-bold text-gradient">Create Your Savings Goal</h2>
+            <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'white', marginBottom: '24px' }}>Create Your Savings Goal</h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <label className="form-label">Goal Name</label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <label style={{ fontSize: '12px', color: '#d1d5db', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Goal Name</label>
                 <input
                   type="text"
                   placeholder="e.g., Vacation, Car, Emergency Fund"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="form-input"
+                  style={{
+                    padding: '10px 12px',
+                    backgroundColor: 'rgba(255,255,255,0.05)',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '8px',
+                    color: 'white',
+                    fontSize: '14px',
+                  }}
                   required
                 />
               </div>
 
-              <div className="flex flex-col gap-2">
-                <label className="form-label">Target Amount (₹)</label>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <label style={{ fontSize: '12px', color: '#d1d5db', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Target Amount (₹)</label>
                 <input
                   type="number"
                   placeholder="e.g., 50000"
                   value={form.targetAmount}
                   onChange={(e) => setForm({ ...form, targetAmount: e.target.value })}
-                  className="form-input"
+                  style={{
+                    padding: '10px 12px',
+                    backgroundColor: 'rgba(255,255,255,0.05)',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '8px',
+                    color: 'white',
+                    fontSize: '14px',
+                  }}
                   min="1"
+                  required
+                />
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <label style={{ fontSize: '12px', color: '#d1d5db', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Target Date</label>
+                <input
+                  type="date"
+                  value={form.targetDate}
+                  onChange={(e) => setForm({ ...form, targetDate: e.target.value })}
+                  style={{
+                    padding: '10px 12px',
+                    backgroundColor: 'rgba(255,255,255,0.05)',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '8px',
+                    color: 'white',
+                    fontSize: '14px',
+                  }}
                   required
                 />
               </div>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <label className="form-label">Target Date</label>
-              <input
-                type="date"
-                value={form.targetDate}
-                onChange={(e) => setForm({ ...form, targetDate: e.target.value })}
-                className="form-input"
-                required
-              />
-            </div>
-
-            <button type="submit" className="btn btn-primary w-full text-base">
+            <button
+              type="submit"
+              style={{
+                width: '100%',
+                padding: '12px 20px',
+                backgroundImage: 'linear-gradient(135deg, rgba(99, 102, 241, 0.5), rgba(59, 130, 246, 0.3))',
+                border: '1px solid rgba(99, 102, 241, 0.3)',
+                borderRadius: '8px',
+                color: 'white',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: 600,
+                transition: 'all 0.3s',
+              }}
+              onMouseEnter={(e) => {
+                (e.target as HTMLButtonElement).style.borderColor = 'rgba(99, 102, 241, 0.6)'
+                (e.target as HTMLButtonElement).style.boxShadow = '0 0 20px rgba(99, 102, 241, 0.3)'
+              }}
+              onMouseLeave={(e) => {
+                (e.target as HTMLButtonElement).style.borderColor = 'rgba(99, 102, 241, 0.3)'
+                (e.target as HTMLButtonElement).style.boxShadow = 'none'
+              }}
+            >
               Create Goal
             </button>
           </form>
         )}
 
+        {/* Goal Comparison Chart */}
+        {goals.length > 1 && (
+          <div style={{
+            backgroundImage: 'linear-gradient(135deg, rgba(34, 211, 238, 0.15), transparent)',
+            border: '1px solid rgba(34, 211, 238, 0.2)',
+            borderRadius: '16px',
+            padding: '24px',
+            marginBottom: '32px',
+          }}>
+            <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'white', marginBottom: '20px' }}>Goal Comparison 📊</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+              {goals.map((goal) => {
+                const percentage = getProgressPercentage(goal)
+                return (
+                  <div key={goal._id} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                      <span style={{ fontSize: '13px', fontWeight: 600, color: '#d1d5db' }}>{goal.name}</span>
+                      <span style={{ fontSize: '13px', fontWeight: 700, color: '#06b6d4' }}>{percentage}%</span>
+                    </div>
+                    <div style={{ width: '100%', height: '8px', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: '4px', overflow: 'hidden' }}>
+                      <div
+                        style={{
+                          height: '100%',
+                          width: `${percentage}%`,
+                          backgroundImage: `linear-gradient(90deg, rgba(34, 211, 238, 0.8), rgba(99, 102, 241, 0.6))`,
+                          transition: 'width 0.5s ease-out',
+                          borderRadius: '4px',
+                        }}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#9ca3af' }}>
+                      <span>₹{goal.currentAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
+                      <span>₹{goal.targetAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Goals List */}
         {loading ? (
-          <div className="text-center py-16">
-            <div className="text-purple-400 animate-pulse">
-              <div className="text-4xl mb-4">💫</div>
-              <p>Loading your goals...</p>
+          <div style={{ textAlign: 'center', paddingTop: '64px', paddingBottom: '64px' }}>
+            <div style={{ color: '#c084fc', animation: 'pulse 2s infinite' }}>
+              <div style={{ fontSize: '32px', marginBottom: '16px' }}>💫</div>
+              <p style={{ color: '#d1d5db' }}>Loading your goals...</p>
             </div>
           </div>
         ) : goals.length === 0 ? (
-          <div className="card text-center py-20 border-dashed border-purple-500/30 bg-purple-900/5">
-            <div className="text-6xl mb-4 opacity-50">🎯</div>
-            <p className="text-xl font-semibold text-gray-300 mb-2">No savings goals yet!</p>
-            <p className="text-gray-400 mb-6">Create your first goal to start tracking your savings journey</p>
+          <div style={{
+            textAlign: 'center',
+            padding: '80px 24px',
+            border: '2px dashed rgba(99, 102, 241, 0.3)',
+            borderRadius: '16px',
+            backgroundColor: 'rgba(99, 56, 182, 0.05)',
+          }}>
+            <div style={{ fontSize: '48px', marginBottom: '16px', opacity: 0.5 }}>🎯</div>
+            <p style={{ fontSize: '18px', fontWeight: 600, color: '#d1d5db', marginBottom: '8px' }}>No savings goals yet!</p>
+            <p style={{ color: '#9ca3af', marginBottom: '24px' }}>Create your first goal to start tracking your savings journey</p>
             <button
               onClick={() => setShowForm(true)}
-              className="btn btn-primary mx-auto"
+              style={{
+                padding: '12px 24px',
+                backgroundImage: 'linear-gradient(135deg, rgba(99, 102, 241, 0.5), rgba(59, 130, 246, 0.3))',
+                border: '1px solid rgba(99, 102, 241, 0.3)',
+                borderRadius: '8px',
+                color: 'white',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: 600,
+                transition: 'all 0.3s',
+              }}
+              onMouseEnter={(e) => {
+                (e.target as HTMLButtonElement).style.borderColor = 'rgba(99, 102, 241, 0.6)'
+              }}
+              onMouseLeave={(e) => {
+                (e.target as HTMLButtonElement).style.borderColor = 'rgba(99, 102, 241, 0.3)'
+              }}
             >
               Create Your First Goal
             </button>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div style={{ display: 'grid', gap: '24px' }}>
             {goals.map((goal, idx) => {
               const percentage = getProgressPercentage(goal)
               const daysLeft = getDaysRemaining(goal.targetDate)
@@ -312,107 +484,151 @@ export default function SavingsGoals() {
               return (
                 <div
                   key={goal._id}
-                  className="card animate-slideIn group hover:border-purple-500/50 transition-all duration-300"
-                  style={{ animationDelay: `${idx * 0.05}s` }}
+                  style={{
+                    backgroundColor: 'rgba(255,255,255,0.02)',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    borderRadius: '16px',
+                    padding: '24px',
+                    transition: 'all 0.3s ease',
+                    animation: 'slideIn 0.3s ease-out',
+                    animationDelay: `${idx * 0.05}s`,
+                  }}
+                  onMouseEnter={(e) => {
+                    (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(255,255,255,0.15)'
+                    (e.currentTarget as HTMLDivElement).style.backgroundColor = 'rgba(255,255,255,0.03)'
+                  }}
+                  onMouseLeave={(e) => {
+                    (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(255,255,255,0.08)'
+                    (e.currentTarget as HTMLDivElement).style.backgroundColor = 'rgba(255,255,255,0.02)'
+                  }}
                 >
-                  {/* Header with Badge */}
-                  <div className="flex items-start justify-between mb-6 pb-6 border-b border-purple-500/10">
-                    <div className="flex-1">
-                      <h3 className="text-2xl font-bold text-white group-hover:text-purple-300 transition-colors">
-                        {goal.name}
-                      </h3>
-                      <p className="text-sm text-gray-400 mt-1">
+                  {/* Header with Achievement Badge */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px', paddingBottom: '24px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+                    <div>
+                      <h3 style={{ fontSize: '20px', fontWeight: 700, color: 'white', marginBottom: '4px' }}>{goal.name}</h3>
+                      <p style={{ fontSize: '12px', color: '#9ca3af' }}>
                         Created on {new Date(goal.createdAt || '').toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })}
                       </p>
                     </div>
-                    <div className={`achievement-badge flex items-center gap-2 px-4 py-2 rounded-full backdrop-blur-sm border transition-all ${
-                      isCompleted
-                        ? 'bg-yellow-500/10 border-yellow-500/30 animate-pulse'
-                        : 'bg-purple-500/10 border-purple-500/30'
-                    }`}>
-                      <span className="text-2xl">{badge.icon}</span>
-                      <span className="text-sm font-semibold">{badge.label}</span>
+                    <div style={{
+                      backgroundImage: `linear-gradient(135deg, ${badge.color})`,
+                      border: `1px solid ${badge.borderColor}`,
+                      borderRadius: '20px',
+                      padding: '8px 16px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      animation: isCompleted ? 'pulse 2s infinite' : 'none',
+                    }}>
+                      <span style={{ fontSize: '16px' }}>{badge.icon}</span>
+                      <span style={{ fontSize: '12px', fontWeight: 600, color: 'white' }}>{badge.label}</span>
                     </div>
                   </div>
 
-                  {/* Progress Information */}
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                    <div className="flex flex-col">
-                      <span className="text-xs text-gray-500 uppercase tracking-wider">Target Amount</span>
-                      <span className="text-2xl font-bold text-purple-400">
+                  {/* Progress Information Grid */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+                    <div>
+                      <p style={{ fontSize: '11px', color: '#9ca3af', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.05em', marginBottom: '4px' }}>Target Amount</p>
+                      <p style={{ fontSize: '18px', fontWeight: 700, color: '#818cf8' }}>
                         ₹{goal.targetAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-                      </span>
+                      </p>
                     </div>
-                    <div className="flex flex-col">
-                      <span className="text-xs text-gray-500 uppercase tracking-wider">Current Savings</span>
-                      <span className="text-2xl font-bold text-green-400">
+                    <div>
+                      <p style={{ fontSize: '11px', color: '#9ca3af', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.05em', marginBottom: '4px' }}>Current Savings</p>
+                      <p style={{ fontSize: '18px', fontWeight: 700, color: '#4ade80' }}>
                         ₹{goal.currentAmount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-                      </span>
+                      </p>
                     </div>
-                    <div className="flex flex-col">
-                      <span className="text-xs text-gray-500 uppercase tracking-wider">Remaining</span>
-                      <span className={`text-2xl font-bold ${remaining <= 0 ? 'text-yellow-400' : 'text-cyan-400'}`}>
+                    <div>
+                      <p style={{ fontSize: '11px', color: '#9ca3af', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.05em', marginBottom: '4px' }}>Remaining</p>
+                      <p style={{ fontSize: '18px', fontWeight: 700, color: remaining <= 0 ? '#fbbf24' : '#06b6d4' }}>
                         ₹{remaining.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-                      </span>
+                      </p>
                     </div>
-                    <div className="flex flex-col">
-                      <span className="text-xs text-gray-500 uppercase tracking-wider">Days Left</span>
-                      <span className={`text-2xl font-bold ${daysLeft < 0 ? 'text-red-400' : daysLeft < 30 ? 'text-yellow-400' : 'text-blue-400'}`}>
+                    <div>
+                      <p style={{ fontSize: '11px', color: '#9ca3af', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.05em', marginBottom: '4px' }}>Days Left</p>
+                      <p style={{ fontSize: '18px', fontWeight: 700, color: daysLeft < 0 ? '#f87171' : daysLeft < 30 ? '#fbbf24' : '#3b82f6' }}>
                         {daysLeft < 0 ? 'Overdue' : `${daysLeft}d`}
-                      </span>
+                      </p>
                     </div>
                   </div>
 
                   {/* Progress Bar */}
-                  <div className="mb-6">
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-sm font-semibold text-gray-300">Progress</span>
-                      <span className="text-lg font-bold text-purple-400">{percentage}%</span>
+                  <div style={{ marginBottom: '24px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <span style={{ fontSize: '13px', fontWeight: 600, color: '#d1d5db' }}>Progress</span>
+                      <span style={{ fontSize: '14px', fontWeight: 700, color: '#06b6d4' }}>{percentage}%</span>
                     </div>
-                    <div className="w-full h-3 bg-gray-700 rounded-full overflow-hidden border border-purple-500/20">
+                    <div style={{ width: '100%', height: '8px', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: '4px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)' }}>
                       <div
-                        className={`h-full transition-all duration-500 ease-out rounded-full ${
-                          isCompleted
-                            ? 'bg-gradient-to-r from-yellow-500 via-orange-500 to-yellow-500 shadow-lg shadow-yellow-500/50'
-                            : 'bg-gradient-to-r from-purple-500 via-cyan-500 to-purple-500'
-                        }`}
                         style={{
+                          height: '100%',
                           width: `${percentage}%`,
-                          boxShadow: !isCompleted ? '0 0 20px rgba(124, 58, 237, 0.6)' : '0 0 20px rgba(234, 179, 8, 0.6)',
+                          backgroundImage: isCompleted
+                            ? 'linear-gradient(90deg, rgba(234, 179, 8, 0.8), rgba(217, 119, 6, 0.6))'
+                            : 'linear-gradient(90deg, rgba(99, 102, 241, 0.8), rgba(34, 211, 238, 0.6))',
+                          transition: 'width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                          borderRadius: '4px',
+                          boxShadow: isCompleted ? '0 0 15px rgba(234, 179, 8, 0.4)' : '0 0 15px rgba(99, 102, 241, 0.3)',
                         }}
                       />
                     </div>
                   </div>
 
-                  {/* Target Date */}
-                  <div className="mb-6 p-4 bg-purple-500/5 rounded-lg border border-purple-500/10">
-                    <p className="text-sm text-gray-400">
-                      📅 Target Date: <span className="text-white font-semibold">
+                  {/* Target Date Box */}
+                  <div style={{
+                    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                    border: '1px solid rgba(99, 102, 241, 0.2)',
+                    borderRadius: '8px',
+                    padding: '12px 16px',
+                    marginBottom: '24px',
+                  }}>
+                    <p style={{ fontSize: '13px', color: '#d1d5db' }}>
+                      📅 Target Date: <span style={{ color: '#818cf8', fontWeight: 600 }}>
                         {new Date(goal.targetDate).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })}
                       </span>
                     </p>
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="flex flex-col sm:flex-row gap-3">
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '12px' }}>
                     {!isCompleted && (
                       <>
                         {addFundsId === goal._id ? (
                           <form
                             onSubmit={(e) => handleAddFunds(e, goal._id)}
-                            className="flex gap-2 flex-1"
+                            style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: '8px' }}
                           >
                             <input
                               type="number"
                               placeholder="Amount (₹)"
                               value={addFundsAmount}
                               onChange={(e) => setAddFundsAmount(e.target.value)}
-                              className="input flex-1"
+                              style={{
+                                padding: '10px 12px',
+                                backgroundColor: 'rgba(255,255,255,0.05)',
+                                border: '1px solid rgba(255,255,255,0.1)',
+                                borderRadius: '8px',
+                                color: 'white',
+                                fontSize: '13px',
+                              }}
                               min="1"
                               required
                               autoFocus
                             />
-                            <button type="submit" className="btn btn-primary">
+                            <button
+                              type="submit"
+                              style={{
+                                padding: '10px 12px',
+                                backgroundImage: 'linear-gradient(135deg, rgba(16, 185, 129, 0.4), rgba(5, 150, 105, 0.3))',
+                                border: '1px solid rgba(16, 185, 129, 0.3)',
+                                borderRadius: '8px',
+                                color: '#6ee7b7',
+                                cursor: 'pointer',
+                                fontSize: '13px',
+                                fontWeight: 600,
+                              }}
+                            >
                               Add
                             </button>
                             <button
@@ -421,7 +637,16 @@ export default function SavingsGoals() {
                                 setAddFundsId(null)
                                 setAddFundsAmount('')
                               }}
-                              className="btn btn-secondary"
+                              style={{
+                                padding: '10px 12px',
+                                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                border: '1px solid rgba(239, 68, 68, 0.3)',
+                                borderRadius: '8px',
+                                color: '#fca5a5',
+                                cursor: 'pointer',
+                                fontSize: '13px',
+                                fontWeight: 600,
+                              }}
                             >
                               Cancel
                             </button>
@@ -429,21 +654,68 @@ export default function SavingsGoals() {
                         ) : (
                           <button
                             onClick={() => setAddFundsId(goal._id)}
-                            className="btn btn-primary flex-1 group/btn hover:scale-105 transition-transform"
+                            style={{
+                              padding: '10px 12px',
+                              backgroundImage: 'linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(59, 130, 246, 0.2))',
+                              border: '1px solid rgba(99, 102, 241, 0.3)',
+                              borderRadius: '8px',
+                              color: 'white',
+                              cursor: 'pointer',
+                              fontSize: '13px',
+                              fontWeight: 600,
+                              transition: 'all 0.3s',
+                            }}
+                            onMouseEnter={(e) => {
+                              (e.target as HTMLButtonElement).style.borderColor = 'rgba(99, 102, 241, 0.5)'
+                              (e.target as HTMLButtonElement).style.transform = 'translateY(-2px)'
+                            }}
+                            onMouseLeave={(e) => {
+                              (e.target as HTMLButtonElement).style.borderColor = 'rgba(99, 102, 241, 0.3)'
+                              (e.target as HTMLButtonElement).style.transform = 'translateY(0)'
+                            }}
                           >
-                            <span className="text-lg">💵</span> Add Funds
+                            💵 Add Funds
                           </button>
                         )}
                       </>
                     )}
                     {isCompleted && (
-                      <div className="flex-1 btn bg-gradient-to-r from-yellow-500/20 to-orange-500/20 border border-yellow-500/30 text-yellow-400 cursor-default text-center">
-                        <span className="text-lg">🎉</span> Goal Achieved!
+                      <div style={{
+                        backgroundImage: 'linear-gradient(135deg, rgba(234, 179, 8, 0.2), rgba(217, 119, 6, 0.1))',
+                        border: '1px solid rgba(234, 179, 8, 0.3)',
+                        borderRadius: '8px',
+                        padding: '10px 12px',
+                        textAlign: 'center',
+                        color: '#fbbf24',
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '4px',
+                      }}>
+                        <span>🎉</span> Goal Achieved!
                       </div>
                     )}
                     <button
                       onClick={() => handleDeleteGoal(goal._id)}
-                      className="btn bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 transition-colors"
+                      style={{
+                        padding: '10px 12px',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        border: '1px solid rgba(239, 68, 68, 0.3)',
+                        borderRadius: '8px',
+                        color: '#fca5a5',
+                        cursor: 'pointer',
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        transition: 'all 0.3s',
+                      }}
+                      onMouseEnter={(e) => {
+                        (e.target as HTMLButtonElement).style.backgroundColor = 'rgba(239, 68, 68, 0.2)'
+                      }}
+                      onMouseLeave={(e) => {
+                        (e.target as HTMLButtonElement).style.backgroundColor = 'rgba(239, 68, 68, 0.1)'
+                      }}
                     >
                       🗑️ Delete
                     </button>
@@ -454,24 +726,73 @@ export default function SavingsGoals() {
           </div>
         )}
 
-        {/* Footer Tips */}
+        {/* Pro Tips Section */}
         {goals.length > 0 && (
-          <div className="card bg-gradient-to-br from-cyan-900/20 to-blue-900/20 border-cyan-500/20 animate-fadeIn">
-            <div className="flex gap-4">
-              <span className="text-3xl">💡</span>
+          <div style={{
+            backgroundImage: 'linear-gradient(135deg, rgba(34, 211, 238, 0.15), rgba(59, 130, 246, 0.1))',
+            border: '1px solid rgba(34, 211, 238, 0.2)',
+            borderRadius: '16px',
+            padding: '24px',
+            animation: 'fadeIn 0.5s ease-out',
+            marginTop: '32px',
+          }}>
+            <div style={{ display: 'flex', gap: '16px' }}>
+              <span style={{ fontSize: '24px', flexShrink: 0 }}>💡</span>
               <div>
-                <h4 className="font-bold text-cyan-400 mb-2">Pro Tips for Achieving Your Goals</h4>
-                <ul className="text-sm text-gray-400 space-y-1">
+                <h4 style={{ fontWeight: 700, color: '#06b6d4', marginBottom: '12px' }}>Pro Tips for Achieving Your Goals</h4>
+                <ul style={{ fontSize: '13px', color: '#d1d5db', display: 'grid', gap: '8px' }}>
                   <li>✓ Set realistic goals with achievable timelines</li>
                   <li>✓ Break large goals into smaller milestones</li>
                   <li>✓ Review and adjust your goals regularly</li>
                   <li>✓ Celebrate small wins along the way</li>
+                  <li>✓ Use quick "Add Funds" button for consistent progress tracking</li>
                 </ul>
               </div>
             </div>
           </div>
         )}
       </main>
+
+      <style>{`
+        @keyframes slideIn {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes fadeIn {
+          from {
+            opacity: 0;
+          }
+          to {
+            opacity: 1;
+          }
+        }
+
+        @keyframes pulse {
+          0%, 100% {
+            opacity: 1;
+          }
+          50% {
+            opacity: 0.5;
+          }
+        }
+
+        input::placeholder {
+          color: rgba(107, 114, 128, 0.8);
+        }
+
+        input:focus {
+          outline: none;
+          border-color: rgba(99, 102, 241, 0.5);
+          box-shadow: 0 0 10px rgba(99, 102, 241, 0.2);
+        }
+      `}</style>
     </div>
   )
 }
