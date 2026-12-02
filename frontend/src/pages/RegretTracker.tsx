@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { regretAPI } from '../api/regret'
 import Sidebar from '../components/Sidebar'
-import { useAuthStore } from '../store/authStore'
 
 interface RegretEntry {
   _id: string
