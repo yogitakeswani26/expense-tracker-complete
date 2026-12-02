@@ -146,39 +146,40 @@ export default function BudgetsPage() {
         {/* Overview Cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px', marginBottom: '32px' }}>
           {[
-            { icon: '💰', label: 'Total Budget', value: totalBudget, color: 'from-blue-900/50' },
-            { icon: '📉', label: 'Total Spent', value: totalSpent, color: 'from-red-900/50' },
-            { icon: '💎', label: 'Remaining', value: totalBudget - totalSpent, color: 'from-green-900/50' },
-            { icon: '⚠️', label: 'Over Budget', value: overBudgetCount, color: 'from-orange-900/50', isCount: true },
+            { icon: '💰', label: 'Total Budget', value: totalBudget, gradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)' },
+            { icon: '📉', label: 'Total Spent', value: totalSpent, gradient: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)' },
+            { icon: '💎', label: 'Remaining', value: totalBudget - totalSpent, gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' },
+            { icon: '⚠️', label: 'Over Budget', value: overBudgetCount, gradient: 'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)', isCount: true },
           ].map((card, i) => (
             <div
               key={i}
               style={{
-                background: `linear-gradient(135deg, ${card.color} 0%, transparent 100%)`,
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                background: card.gradient,
+                border: '2px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: '16px',
-                padding: '20px',
+                padding: '24px',
                 backdropFilter: 'blur(10px)',
                 transition: 'all 0.3s ease',
-                cursor: 'pointer'
+                cursor: 'pointer',
+                boxShadow: '0 12px 40px rgba(0, 0, 0, 0.3)',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)'
-                e.currentTarget.style.transform = 'translateY(-4px)'
+                (e.currentTarget as HTMLElement).style.transform = 'translateY(-8px)'
+                (e.currentTarget.style as any).boxShadow = '0 24px 50px rgba(0, 0, 0, 0.4)'
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)'
-                e.currentTarget.style.transform = 'translateY(0)'
+                (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'
+                (e.currentTarget.style as any).boxShadow = '0 12px 40px rgba(0, 0, 0, 0.3)'
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                <span style={{ fontSize: '24px' }}>{card.icon}</span>
-                <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#86efac', backgroundColor: 'rgba(16, 185, 129, 0.2)', padding: '4px 8px', borderRadius: '4px' }}>
-                  {i === 2 ? '↑' : i === 3 ? '📊' : '+12%'}
+                <span style={{ fontSize: '28px' }}>{card.icon}</span>
+                <span style={{ fontSize: '11px', fontWeight: '700', color: 'rgba(255, 255, 255, 0.8)', background: 'rgba(255, 255, 255, 0.2)', padding: '4px 8px', borderRadius: '6px' }}>
+                  {i === 2 ? '↑ 15%' : i === 3 ? '📊' : '↑ 12%'}
                 </span>
               </div>
-              <p style={{ fontSize: '12px', color: '#d1d5db', fontWeight: '600', margin: '0 0 4px 0' }}>{card.label}</p>
-              <h3 style={{ fontSize: '24px', fontWeight: 'bold', color: 'white', margin: 0 }}>
+              <p style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.8)', fontWeight: '600', margin: '0 0 8px 0' }}>{card.label}</p>
+              <h3 style={{ fontSize: '28px', fontWeight: '900', color: 'white', margin: 0 }}>
                 {card.isCount ? card.value : `₹${card.value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
               </h3>
             </div>
@@ -189,25 +190,25 @@ export default function BudgetsPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '32px' }}>
           <input
             type="text"
-            placeholder="Search by category..."
+            placeholder="🔍 Search by category..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
               padding: '12px 16px',
-              backgroundColor: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '8px',
+              backgroundColor: 'rgba(255, 255, 255, 0.08)',
+              border: '2px solid rgba(139, 92, 246, 0.3)',
+              borderRadius: '10px',
               color: 'white',
               fontSize: '14px',
               transition: 'all 0.3s ease'
             }}
             onFocus={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)'
-              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)'
+              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
+              e.currentTarget.style.borderColor = 'rgba(139, 92, 246, 0.6)'
             }}
             onBlur={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)'
-              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)'
+              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
+              e.currentTarget.style.borderColor = 'rgba(139, 92, 246, 0.3)'
             }}
           />
           <select
@@ -215,12 +216,21 @@ export default function BudgetsPage() {
             onChange={(e) => setFilterPeriod(e.target.value as any)}
             style={{
               padding: '12px 16px',
-              backgroundColor: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '8px',
+              backgroundColor: 'rgba(255, 255, 255, 0.08)',
+              border: '2px solid rgba(139, 92, 246, 0.3)',
+              borderRadius: '10px',
               color: 'white',
               fontSize: '14px',
-              cursor: 'pointer'
+              cursor: 'pointer',
+              transition: 'all 0.3s ease'
+            }}
+            onFocus={(e) => {
+              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
+              e.currentTarget.style.borderColor = 'rgba(139, 92, 246, 0.6)'
+            }}
+            onBlur={(e) => {
+              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
+              e.currentTarget.style.borderColor = 'rgba(139, 92, 246, 0.3)'
             }}
           >
             <option value="all" style={{ backgroundColor: '#0f172a' }}>All Periods</option>
@@ -233,12 +243,21 @@ export default function BudgetsPage() {
             onChange={(e) => setFilterStatus(e.target.value as any)}
             style={{
               padding: '12px 16px',
-              backgroundColor: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '8px',
+              backgroundColor: 'rgba(255, 255, 255, 0.08)',
+              border: '2px solid rgba(139, 92, 246, 0.3)',
+              borderRadius: '10px',
               color: 'white',
               fontSize: '14px',
-              cursor: 'pointer'
+              cursor: 'pointer',
+              transition: 'all 0.3s ease'
+            }}
+            onFocus={(e) => {
+              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
+              e.currentTarget.style.borderColor = 'rgba(139, 92, 246, 0.6)'
+            }}
+            onBlur={(e) => {
+              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
+              e.currentTarget.style.borderColor = 'rgba(139, 92, 246, 0.3)'
             }}
           >
             <option value="all" style={{ backgroundColor: '#0f172a' }}>All Status</option>
@@ -250,23 +269,24 @@ export default function BudgetsPage() {
             onClick={() => setShowForm(!showForm)}
             style={{
               padding: '12px 20px',
-              backgroundColor: '#8b5cf6',
+              background: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
               border: 'none',
-              borderRadius: '8px',
+              borderRadius: '10px',
               color: 'white',
               fontWeight: '600',
               fontSize: '14px',
               cursor: 'pointer',
               transition: 'all 0.3s ease',
-              gridColumn: 'auto'
+              gridColumn: 'auto',
+              boxShadow: '0 8px 20px rgba(168, 85, 247, 0.3)',
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = '#a78bfa'
-              e.currentTarget.style.transform = 'translateY(-2px)'
+              (e.currentTarget as HTMLElement).style.transform = 'scale(1.05)'
+              (e.currentTarget.style as any).boxShadow = '0 12px 30px rgba(168, 85, 247, 0.4)'
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = '#8b5cf6'
-              e.currentTarget.style.transform = 'translateY(0)'
+              (e.currentTarget as HTMLElement).style.transform = 'scale(1)'
+              (e.currentTarget.style as any).boxShadow = '0 8px 20px rgba(168, 85, 247, 0.3)'
             }}
           >
             {showForm ? '✕ Cancel' : '➕ Add Budget'}
@@ -277,15 +297,16 @@ export default function BudgetsPage() {
         {showForm && (
           <div
             style={{
-              background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(109, 40, 217, 0.05) 100%)',
-              border: '1px solid rgba(139, 92, 246, 0.3)',
+              background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
+              border: '2px solid rgba(168, 85, 247, 0.2)',
               borderRadius: '16px',
               padding: '24px',
               marginBottom: '32px',
-              animation: 'slideIn 0.3s ease-out'
+              animation: 'slideIn 0.3s ease-out',
+              boxShadow: '0 12px 40px rgba(0, 0, 0, 0.2)',
             }}
           >
-            <h2 style={{ fontSize: '20px', fontWeight: 'bold', color: 'white', margin: 0, marginBottom: '20px' }}>Create New Budget</h2>
+            <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'white', margin: 0, marginBottom: '20px' }}>➕ Create New Budget</h2>
             <form onSubmit={handleSubmit}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '20px' }}>
                 <select
@@ -293,8 +314,8 @@ export default function BudgetsPage() {
                   onChange={(e) => setForm({ ...form, category: e.target.value })}
                   style={{
                     padding: '12px 16px',
-                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                    border: '2px solid rgba(168, 85, 247, 0.3)',
                     borderRadius: '8px',
                     color: 'white',
                     fontSize: '14px',
@@ -314,11 +335,20 @@ export default function BudgetsPage() {
                   onChange={(e) => setForm({ ...form, limit: e.target.value })}
                   style={{
                     padding: '12px 16px',
-                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                    border: '2px solid rgba(168, 85, 247, 0.3)',
                     borderRadius: '8px',
                     color: 'white',
-                    fontSize: '14px'
+                    fontSize: '14px',
+                    transition: 'all 0.3s ease'
+                  }}
+                  onFocus={(e) => {
+                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
+                    e.currentTarget.style.borderColor = 'rgba(168, 85, 247, 0.6)'
+                  }}
+                  onBlur={(e) => {
+                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
+                    e.currentTarget.style.borderColor = 'rgba(168, 85, 247, 0.3)'
                   }}
                   required
                 />
@@ -327,12 +357,21 @@ export default function BudgetsPage() {
                   onChange={(e) => setForm({ ...form, period: e.target.value })}
                   style={{
                     padding: '12px 16px',
-                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                    border: '2px solid rgba(168, 85, 247, 0.3)',
                     borderRadius: '8px',
                     color: 'white',
                     fontSize: '14px',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    transition: 'all 0.3s ease'
+                  }}
+                  onFocus={(e) => {
+                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
+                    e.currentTarget.style.borderColor = 'rgba(168, 85, 247, 0.6)'
+                  }}
+                  onBlur={(e) => {
+                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
+                    e.currentTarget.style.borderColor = 'rgba(168, 85, 247, 0.3)'
                   }}
                 >
                   <option value="weekly" style={{ backgroundColor: '#0f172a' }}>Weekly</option>
@@ -346,11 +385,20 @@ export default function BudgetsPage() {
                   onChange={(e) => setForm({ ...form, alertThreshold: parseInt(e.target.value) })}
                   style={{
                     padding: '12px 16px',
-                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                    border: '2px solid rgba(168, 85, 247, 0.3)',
                     borderRadius: '8px',
                     color: 'white',
-                    fontSize: '14px'
+                    fontSize: '14px',
+                    transition: 'all 0.3s ease'
+                  }}
+                  onFocus={(e) => {
+                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
+                    e.currentTarget.style.borderColor = 'rgba(168, 85, 247, 0.6)'
+                  }}
+                  onBlur={(e) => {
+                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
+                    e.currentTarget.style.borderColor = 'rgba(168, 85, 247, 0.3)'
                   }}
                 />
               </div>
@@ -360,23 +408,26 @@ export default function BudgetsPage() {
                   style={{
                     flex: 1,
                     padding: '12px 20px',
-                    backgroundColor: '#8b5cf6',
+                    background: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
                     border: 'none',
                     borderRadius: '8px',
                     color: 'white',
                     fontWeight: '600',
                     fontSize: '14px',
                     cursor: 'pointer',
-                    transition: 'all 0.3s ease'
+                    transition: 'all 0.3s ease',
+                    boxShadow: '0 8px 20px rgba(168, 85, 247, 0.3)',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = '#a78bfa'
+                    (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'
+                    (e.currentTarget.style as any).boxShadow = '0 12px 30px rgba(168, 85, 247, 0.4)'
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = '#8b5cf6'
+                    (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'
+                    (e.currentTarget.style as any).boxShadow = '0 8px 20px rgba(168, 85, 247, 0.3)'
                   }}
                 >
-                  Create Budget
+                  💾 Create Budget
                 </button>
                 <button
                   type="button"
@@ -385,7 +436,7 @@ export default function BudgetsPage() {
                     flex: 1,
                     padding: '12px 20px',
                     backgroundColor: 'rgba(255, 255, 255, 0.1)',
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                    border: '2px solid rgba(255, 255, 255, 0.2)',
                     borderRadius: '8px',
                     color: 'white',
                     fontWeight: '600',
@@ -395,12 +446,14 @@ export default function BudgetsPage() {
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.15)'
+                    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.3)'
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)'
+                    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)'
                   }}
                 >
-                  Cancel
+                  ✕ Cancel
                 </button>
               </div>
             </form>
