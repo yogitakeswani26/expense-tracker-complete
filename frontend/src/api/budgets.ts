@@ -1,15 +1,16 @@
 import { API_BASE_URL } from './client'
-import { getToken } from '../store/authStore'
+import { getToken, useAuthStore } from '../store/authStore'
 
 export const budgetsAPI = {
   async create(data: any) {
+    const { familyId } = useAuthStore.getState()
     const response = await fetch(`${API_BASE_URL}/budgets`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${getToken()}`,
       },
-      body: JSON.stringify(data),
+      body: JSON.stringify({ ...data, familyId }),
     })
     if (!response.ok) throw new Error('Failed to create budget')
     return response.json()
@@ -24,13 +25,14 @@ export const budgetsAPI = {
   },
 
   async update(id: string, data: any) {
+    const { familyId } = useAuthStore.getState()
     const response = await fetch(`${API_BASE_URL}/budgets/${id}`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${getToken()}`,
       },
-      body: JSON.stringify(data),
+      body: JSON.stringify({ ...data, familyId }),
     })
     if (!response.ok) throw new Error('Failed to update budget')
     return response.json()

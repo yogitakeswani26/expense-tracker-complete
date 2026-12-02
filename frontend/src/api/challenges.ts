@@ -1,8 +1,10 @@
 import client from './client'
+import { useAuthStore } from '../store/authStore'
 
 export const challengesAPI = {
   async start(type: string, duration: number) {
-    const response = await client.post('/challenges/start', { type, duration })
+    const { familyId } = useAuthStore.getState()
+    const response = await client.post('/challenges/start', { type, duration, familyId })
     return response.data
   },
 
