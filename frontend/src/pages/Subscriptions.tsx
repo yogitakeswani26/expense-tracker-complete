@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import { subscriptionsAPI } from '../api/subscriptions'
 import { useAuthStore } from '../store/authStore'
-import { PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts'
+import { PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 
 interface Subscription {
   _id: string
@@ -204,13 +204,13 @@ export default function SubscriptionsPage() {
             { icon: '💰', label: 'Savings Potential', value: savingsPotential, gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' },
           ].map((card, i) => (
             <div key={i} style={{ background: card.gradient, border: '2px solid rgba(255,255,255,0.2)', borderRadius: '16px', padding: '24px', backdropFilter: 'blur(10px)', transition: 'all 0.3s ease', cursor: 'pointer', boxShadow: '0 12px 40px rgba(0,0,0,0.3)' }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.transform = 'translateY(-8px)'
-                (e.currentTarget as HTMLElement).style.boxShadow = '0 24px 50px rgba(0,0,0,0.4)'
+              onMouseEnter={(e: any) => {
+                e.currentTarget.style.transform = 'translateY(-8px)'
+                e.currentTarget.style.boxShadow = '0 24px 50px rgba(0,0,0,0.4)'
               }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'
-                (e.currentTarget as HTMLElement).style.boxShadow = '0 12px 40px rgba(0,0,0,0.3)'
+              onMouseLeave={(e: any) => {
+                e.currentTarget.style.transform = 'translateY(0)'
+                e.currentTarget.style.boxShadow = '0 12px 40px rgba(0,0,0,0.3)'
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
@@ -244,13 +244,13 @@ export default function SubscriptionsPage() {
             transition: 'all 0.3s ease',
             boxShadow: '0 12px 40px rgba(168, 85, 247, 0.3)',
           }}
-          onMouseEnter={(e) => {
-            (e.currentTarget as HTMLElement).style.transform = 'scale(1.02)'
-            (e.currentTarget.style as any).boxShadow = '0 20px 50px rgba(168, 85, 247, 0.4)'
+          onMouseEnter={(e: any) => {
+            e.currentTarget.style.transform = 'scale(1.02)'
+            e.currentTarget.style.boxShadow = '0 20px 50px rgba(168, 85, 247, 0.4)'
           }}
-          onMouseLeave={(e) => {
-            (e.currentTarget as HTMLElement).style.transform = 'scale(1)'
-            (e.currentTarget.style as any).boxShadow = '0 12px 40px rgba(168, 85, 247, 0.3)'
+          onMouseLeave={(e: any) => {
+            e.currentTarget.style.transform = 'scale(1)'
+            e.currentTarget.style.boxShadow = '0 12px 40px rgba(168, 85, 247, 0.3)'
           }}
         >
           {showForm ? '✕ Close Form' : '➕ Add New Subscription'}

@@ -100,7 +100,7 @@ export default function SavingsGoals() {
     }
   }
 
-  const handleDeleteGoal = async (id: string) => {
+  const handleDeleteGoal = async (_id: string) => {
     if (confirm('Are you sure you want to delete this goal?')) {
       try {
         setError('')
@@ -172,13 +172,13 @@ export default function SavingsGoals() {
           <button
             onClick={() => navigate('/dashboard')}
             style={{ padding: '10px 16px', backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: 'white', cursor: 'pointer', fontSize: '14px', fontWeight: 600, transition: 'all 0.3s' }}
-            onMouseEnter={(e) => {
-              (e.target as HTMLButtonElement).style.backgroundColor = 'rgba(255,255,255,0.1)'
-              (e.target as HTMLButtonElement).style.borderColor = 'rgba(255,255,255,0.2)'
+            onMouseEnter={(e: any) => {
+              e.target.style.backgroundColor = 'rgba(255,255,255,0.1)'
+              e.target.style.borderColor = 'rgba(255,255,255,0.2)'
             }}
-            onMouseLeave={(e) => {
-              (e.target as HTMLButtonElement).style.backgroundColor = 'rgba(255,255,255,0.05)'
-              (e.target as HTMLButtonElement).style.borderColor = 'rgba(255,255,255,0.1)'
+            onMouseLeave={(e: any) => {
+              e.target.style.backgroundColor = 'rgba(255,255,255,0.05)'
+              e.target.style.borderColor = 'rgba(255,255,255,0.1)'
             }}
           >
             ← Back to Dashboard
@@ -215,13 +215,13 @@ export default function SavingsGoals() {
                   cursor: 'default',
                   animationDelay: `${idx * 0.1}s`,
                 }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(255, 255, 255, 0.2)'
-                  (e.currentTarget as HTMLDivElement).style.transform = 'translateY(-4px)'
+                onMouseEnter={(e: any) => {
+                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)'
+                  e.currentTarget.style.transform = 'translateY(-4px)'
                 }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(255, 255, 255, 0.1)'
-                  (e.currentTarget as HTMLDivElement).style.transform = 'translateY(0)'
+                onMouseLeave={(e: any) => {
+                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)'
+                  e.currentTarget.style.transform = 'translateY(0)'
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
@@ -249,13 +249,13 @@ export default function SavingsGoals() {
               fontWeight: 600,
               transition: 'all 0.3s',
             }}
-            onMouseEnter={(e) => {
-              (e.target as HTMLButtonElement).style.borderColor = 'rgba(99, 102, 241, 0.5)'
-              (e.target as HTMLButtonElement).style.backgroundColor = 'rgba(99, 102, 241, 0.2)'
+            onMouseEnter={(e: any) => {
+              e.target.style.borderColor = 'rgba(99, 102, 241, 0.5)'
+              e.target.style.backgroundColor = 'rgba(99, 102, 241, 0.2)'
             }}
-            onMouseLeave={(e) => {
-              (e.target as HTMLButtonElement).style.borderColor = 'rgba(99, 102, 241, 0.3)'
-              (e.target as HTMLButtonElement).style.backgroundColor = 'rgba(99, 102, 241, 0.1)'
+            onMouseLeave={(e: any) => {
+              e.target.style.borderColor = 'rgba(99, 102, 241, 0.3)'
+              e.target.style.backgroundColor = 'rgba(99, 102, 241, 0.1)'
             }}
           >
             + Add New Goal
@@ -377,13 +377,13 @@ export default function SavingsGoals() {
                 fontWeight: 600,
                 transition: 'all 0.3s',
               }}
-              onMouseEnter={(e) => {
-                (e.target as HTMLButtonElement).style.borderColor = 'rgba(99, 102, 241, 0.6)'
-                (e.target as HTMLButtonElement).style.boxShadow = '0 0 20px rgba(99, 102, 241, 0.3)'
+              onMouseEnter={(e: any) => {
+                e.target.style.borderColor = 'rgba(99, 102, 241, 0.6)'
+                e.target.style.boxShadow = '0 0 20px rgba(99, 102, 241, 0.3)'
               }}
-              onMouseLeave={(e) => {
-                (e.target as HTMLButtonElement).style.borderColor = 'rgba(99, 102, 241, 0.3)'
-                (e.target as HTMLButtonElement).style.boxShadow = 'none'
+              onMouseLeave={(e: any) => {
+                e.target.style.borderColor = 'rgba(99, 102, 241, 0.3)'
+                e.target.style.boxShadow = 'none'
               }}
             >
               Create Goal
@@ -496,13 +496,13 @@ export default function SavingsGoals() {
                     animation: 'slideIn 0.3s ease-out',
                     animationDelay: `${idx * 0.05}s`,
                   }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(255,255,255,0.15)'
-                    (e.currentTarget as HTMLDivElement).style.backgroundColor = 'rgba(255,255,255,0.03)'
+                  onMouseEnter={(e: any) => {
+                    e.currentTarget.style.borderColor = 'rgba(255,255,255,0.15)'
+                    e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.03)'
                   }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLDivElement).style.borderColor = 'rgba(255,255,255,0.08)'
-                    (e.currentTarget as HTMLDivElement).style.backgroundColor = 'rgba(255,255,255,0.02)'
+                  onMouseLeave={(e: any) => {
+                    e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'
+                    e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.02)'
                   }}
                 >
                   {/* Header with Achievement Badge */}
@@ -668,13 +668,13 @@ export default function SavingsGoals() {
                               fontWeight: 600,
                               transition: 'all 0.3s',
                             }}
-                            onMouseEnter={(e) => {
-                              (e.target as HTMLButtonElement).style.borderColor = 'rgba(99, 102, 241, 0.5)'
-                              (e.target as HTMLButtonElement).style.transform = 'translateY(-2px)'
+                            onMouseEnter={(e: any) => {
+                              e.target.style.borderColor = 'rgba(99, 102, 241, 0.5)'
+                              e.target.style.transform = 'translateY(-2px)'
                             }}
-                            onMouseLeave={(e) => {
-                              (e.target as HTMLButtonElement).style.borderColor = 'rgba(99, 102, 241, 0.3)'
-                              (e.target as HTMLButtonElement).style.transform = 'translateY(0)'
+                            onMouseLeave={(e: any) => {
+                              e.target.style.borderColor = 'rgba(99, 102, 241, 0.3)'
+                              e.target.style.transform = 'translateY(0)'
                             }}
                           >
                             💵 Add Funds
