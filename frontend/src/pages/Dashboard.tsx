@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import { analyticsAPI } from '../api/analytics'
-import { expensesAPI } from '../api/expenses'
 import { useAuthStore } from '../store/authStore'
 
 export default function Dashboard() {
