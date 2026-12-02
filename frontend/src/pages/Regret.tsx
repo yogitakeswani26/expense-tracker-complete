@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { regretAPI } from '../api/challenges'
+import { regretAPI } from '../api/regret'
 
 export default function Regret() {
   const [regrets, setRegrets] = useState<any[]>([])

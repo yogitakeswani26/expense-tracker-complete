@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { healthAPI } from '../api/challenges'
+import { healthAPI } from '../api/health'
 
 export default function Health() {
   const [score, setScore] = useState<any>(null)

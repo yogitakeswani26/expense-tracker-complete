@@ -6,8 +6,10 @@ import { expensesAPI } from '../api/expenses'
 import { useAuthStore } from '../store/authStore'
 
 interface RecentTransaction {
-  id: string
-  description: string
+  _id?: string
+  id?: string
+  description?: string
+  name?: string
   amount: number
   category: string
   type: 'income' | 'expense'
@@ -37,7 +39,14 @@ export default function Dashboard() {
       setOverview(resOverview.overview)
 
       // Get last 5 transactions
-      const recent = (resTransactions || []).slice(0, 5) as RecentTransaction[]
+      const recent = (resTransactions || []).slice(0, 5).map((tx: any) => ({
+        id: tx._id || tx.id,
+        description: tx.description || tx.name || 'Transaction',
+        amount: tx.amount || 0,
+        category: tx.category || 'Uncategorized',
+        type: tx.type || 'expense',
+        date: tx.date || new Date().toISOString()
+      })) as RecentTransaction[]
       setTransactions(recent)
     } catch (err) {
       console.error('Dashboard load error:', err)

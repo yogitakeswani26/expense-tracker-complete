@@ -1,33 +1,23 @@
-import { API_BASE_URL } from './client'
-import { getToken } from '../store/authStore'
+import client from './client'
 
 export const goalsAPI = {
   async create(data: any) {
-    const response = await fetch(`${API_BASE_URL}/goals`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
-      body: JSON.stringify(data),
-    })
-    return response.json()
+    const response = await client.post('/goals', data)
+    return response.data
   },
+
   async getAll() {
-    const response = await fetch(`${API_BASE_URL}/goals`, {
-      headers: { Authorization: `Bearer ${getToken()}` },
-    })
-    return response.json()
+    const response = await client.get('/goals')
+    return response.data
   },
+
   async addAmount(id: string, amount: number) {
-    const response = await fetch(`${API_BASE_URL}/goals/${id}/add`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
-      body: JSON.stringify({ amount }),
-    })
-    return response.json()
+    const response = await client.post(`/goals/${id}/add`, { amount })
+    return response.data
   },
+
   async getProgress(id: string) {
-    const response = await fetch(`${API_BASE_URL}/goals/${id}/progress`, {
-      headers: { Authorization: `Bearer ${getToken()}` },
-    })
-    return response.json()
+    const response = await client.get(`/goals/${id}/progress`)
+    return response.data
   },
 }

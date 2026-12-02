@@ -11,14 +11,14 @@ export default function Sidebar() {
     { icon: '💸', label: 'Transactions', path: '/analytics' },
     { icon: '💵', label: 'Income', path: '/income' },
     { icon: '📋', label: 'Budgets', path: '/budgets' },
-    { icon: '🎯', label: 'Savings Goals', path: '/goals' },
+    { icon: '🎯', label: 'Savings Goals', path: '/savings-goals' },
     { icon: '📺', label: 'Subscriptions', path: '/subscriptions' },
     { icon: '🏆', label: 'Challenges', path: '/challenges' },
     { icon: '😊', label: 'Mood Tracker', path: '/mood' },
     { icon: '📔', label: 'Money Diary', path: '/diary' },
     { icon: '🛍️', label: 'No-Buy List', path: '/nobuy' },
     { icon: '😔', label: 'Regret Tracker', path: '/regret' },
-    { icon: '💚', label: 'Health Score', path: '/health' },
+    { icon: '💚', label: 'Health Score', path: '/health-score' },
   ]
 
   return (

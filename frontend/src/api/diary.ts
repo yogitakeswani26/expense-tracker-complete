@@ -1,27 +1,27 @@
 import client from './client'
 
 export const diaryAPI = {
-  addEntry: async (title: string, content: string) => {
-    const response = await client.post('/diary', { title, content, date: new Date().toISOString() })
+  async addEntry(title: string, content: string, mood?: string, amount?: number) {
+    const response = await client.post('/diary', { title, content, mood, amount })
     return response.data
   },
 
-  getEntries: async (limit: number = 50) => {
-    const response = await client.get('/diary', { params: { limit } })
-    return response.data.entries || []
+  async getEntries(days: number = 30) {
+    const response = await client.get('/diary', { params: { days } })
+    return response.data
   },
 
-  getTodayEntry: async () => {
+  async getTodayEntry() {
     const response = await client.get('/diary/today')
-    return response.data.entry
+    return response.data
   },
 
-  updateEntry: async (id: string, title: string, content: string) => {
+  async updateEntry(id: string, title: string, content: string) {
     const response = await client.patch(`/diary/${id}`, { title, content })
     return response.data
   },
 
-  deleteEntry: async (id: string) => {
+  async deleteEntry(id: string) {
     const response = await client.delete(`/diary/${id}`)
     return response.data
   },

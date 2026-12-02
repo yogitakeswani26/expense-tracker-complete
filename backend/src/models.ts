@@ -572,17 +572,20 @@ export const RegretEntry = mongoose.model<IRegretEntry>('RegretEntry', regretSch
 export interface IMoneyDiary extends Document {
   userId: mongoose.Types.ObjectId;
   date: Date;
-  entry: string;
-  mood: string;
+  title: string;
+  content: string;
+  mood?: string;
   amount?: Decimal;
   createdAt: Date;
+  updatedAt: Date;
 }
 
 const moneyDiarySchema = new Schema<IMoneyDiary>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     date: { type: Date, default: Date.now, index: true },
-    entry: { type: String, required: true },
+    title: { type: String, required: true },
+    content: { type: String, required: true },
     mood: String,
     amount: Schema.Types.Decimal128,
   },

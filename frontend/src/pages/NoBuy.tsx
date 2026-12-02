@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { noBuyAPI } from '../api/challenges'
+import { nobuyAPI } from '../api/nobuy'
 
 export default function NoBuy() {
   const [items, setItems] = useState<any[]>([])
@@ -12,7 +12,7 @@ export default function NoBuy() {
 
   const loadItems = async () => {
     try {
-      const res = await noBuyAPI.getAll()
+      const res = await nobuyAPI.getAll()
       setItems(res.items || [])
       setSaved(res.moneySaved || 0)
     } catch (err) {
@@ -23,7 +23,7 @@ export default function NoBuy() {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await noBuyAPI.add(form.name, parseFloat(form.price), form.category, form.priority)
+      await nobuyAPI.add(form.name, parseFloat(form.price), form.category, form.priority)
       setForm({ name: '', price: '', category: 'shopping', priority: 'medium' })
       await loadItems()
     } catch (err) {
@@ -33,7 +33,7 @@ export default function NoBuy() {
 
   const handleRemove = async (id: string) => {
     try {
-      await noBuyAPI.remove(id)
+      await nobuyAPI.remove(id)
       await loadItems()
     } catch (err) {
       console.error(err)

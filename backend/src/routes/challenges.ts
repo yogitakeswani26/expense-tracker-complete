@@ -21,6 +21,23 @@ router.get('/stats', asyncHandler(async (req: AuthRequest, res) => {
   res.json({ success: true, stats })
 }))
 
+router.get('/history', asyncHandler(async (req: AuthRequest, res) => {
+  const limit = parseInt(req.query.limit as string) || 10
+  const challenges = await ChallengeService.getChallengeHistory(req.userId!, limit)
+  res.json({ success: true, challenges })
+}))
+
+router.get('/leaderboard', asyncHandler(async (req: AuthRequest, res) => {
+  const type = req.query.type as string | undefined
+  const leaderboard = await ChallengeService.getLeaderboard(type)
+  res.json({ success: true, leaderboard })
+}))
+
+router.get('/streak', asyncHandler(async (req: AuthRequest, res) => {
+  const streak = await ChallengeService.getUserStreak(req.userId!)
+  res.json({ success: true, streak })
+}))
+
 router.post('/:id/update', asyncHandler(async (req: AuthRequest, res) => {
   const result = await ChallengeService.updateChallengeDays(req.userId!, req.params.id)
   res.json({ success: true, ...result })
