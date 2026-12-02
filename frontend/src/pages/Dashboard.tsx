@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import { analyticsAPI } from '../api/analytics'
 import { useAuthStore } from '../store/authStore'
+import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 
 export default function Dashboard() {
   const navigate = useNavigate()
@@ -27,14 +28,36 @@ export default function Dashboard() {
     }
   }
 
-  if (loading) return <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f0f1e' }}><Sidebar /><div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 32, height: 32, borderRadius: '50%', border: '2px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div></div></div>
+  if (loading) return <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}><Sidebar /><div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div></div></div>
 
   const fname = user?.name?.split(' ')[0] || 'User'
   const income = data?.totalIncome || 0
   const expense = data?.totalExpense || 0
   const balance = income - expense
   const saveRate = income > 0 ? Math.round((balance / income) * 100) : 0
-  const availSave = income - expense
+
+  // Mini chart data
+  const sparkData = [
+    { value: 20 }, { value: 35 }, { value: 25 }, { value: 40 }, { value: 30 }
+  ]
+
+  // Income vs Expenses chart
+  const incomeExpenseData = [
+    { month: 'Jul', income: 50000, expenses: 35000 },
+    { month: 'Aug', income: 55000, expenses: 38000 },
+    { month: 'Sep', income: 52000, expenses: 36000 },
+    { month: 'Oct', income: 60000, expenses: 40000 },
+    { month: 'Nov', income: 58000, expenses: 42000 },
+  ]
+
+  // Category breakdown
+  const categoryData = [
+    { name: 'Food', value: 32, color: '#ff6b6b' },
+    { name: 'Travel', value: 24, color: '#ffa500' },
+    { name: 'Shopping', value: 18, color: '#ff69b4' },
+    { name: 'Bills', value: 14, color: '#4169e1' },
+    { name: 'Others', value: 12, color: '#9370db' },
+  ]
 
   const moods = [
     { emoji: '😊', label: 'Happy', pct: 35 },
@@ -44,109 +67,275 @@ export default function Dashboard() {
   ]
 
   const transactions = [
-    { name: 'Domino\'s Pizza', category: 'Food', amount: -450, type: 'expense' },
+    { name: "Domino's Pizza", category: 'Food', amount: 450, type: 'expense' },
     { name: 'Salary Credit', category: 'Income', amount: 50000, type: 'income' },
-    { name: 'Amazon Shopping', category: 'Shopping', amount: -1299, type: 'expense' },
+    { name: 'Amazon Shopping', category: 'Shopping', amount: 1299, type: 'expense' },
+  ]
+
+  const statCards = [
+    {
+      icon: '💰',
+      label: 'Total Balance',
+      value: balance,
+      trend: '+12%',
+      gradient: 'from-blue-500 to-blue-700',
+      borderColor: 'border-blue-400/50'
+    },
+    {
+      icon: '📈',
+      label: 'Total Income',
+      value: income,
+      trend: '+6%',
+      gradient: 'from-green-500 to-green-700',
+      borderColor: 'border-green-400/50'
+    },
+    {
+      icon: '📉',
+      label: 'Total Expenses',
+      value: expense,
+      trend: '+5%',
+      gradient: 'from-red-500 to-red-700',
+      borderColor: 'border-red-400/50'
+    },
+    {
+      icon: '💎',
+      label: 'Available to Save',
+      value: balance,
+      trend: '60%',
+      gradient: 'from-cyan-500 to-cyan-700',
+      borderColor: 'border-cyan-400/50'
+    },
+  ]
+
+  const featureButtons = [
+    { icon: '📔', label: 'Daily Money\nDiary', path: '/diary', bgGradient: 'from-purple-600 to-purple-800' },
+    { icon: '📊', label: 'Expense\nSimulator', path: '/analytics', bgGradient: 'from-green-600 to-green-800' },
+    { icon: '🛍️', label: 'No-Buy List\nAvoid unnecessary', path: '/nobuy', bgGradient: 'from-red-600 to-red-800' },
+    { icon: '😔', label: 'Regret Spending\nTracker', path: '/regret', bgGradient: 'from-orange-600 to-orange-800' },
+    { icon: '📅', label: 'Financial\nCalendar', path: '/budgets', bgGradient: 'from-blue-600 to-blue-800' },
+    { icon: '🛒', label: 'Purchase\nHelper', path: '/budgets', bgGradient: 'from-teal-600 to-teal-800' },
   ]
 
   return (
-    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a', overflow: 'hidden' }}>
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
       <Sidebar />
       <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
-        <div style={{ padding: '32px', maxWidth: '1400px' }}>
+        <div style={{ padding: '32px', maxWidth: '1600px', margin: '0 auto' }}>
 
-          {/* Header with Search */}
-          <div className="flex justify-between items-center mb-8">
-            <div>
-              <h1 className="text-4xl font-black text-white">Good Morning, {fname}! 👋</h1>
-              <p className="text-gray-400 mt-1">Here's your financial snapshot for this month</p>
+          {/* HEADER SECTION */}
+          <div style={{ marginBottom: '40px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
+              <div>
+                <h1 style={{ fontSize: '48px', fontWeight: '900', color: 'white', margin: 0, marginBottom: '8px' }}>
+                  Good Morning, {fname}! 👋
+                </h1>
+                <p style={{ fontSize: '16px', color: '#9ca3af', margin: 0 }}>
+                  Here's your financial snapshot for this month
+                </p>
+              </div>
+              <input
+                type="text"
+                placeholder="Search transactions... (e.g. 'pizza', '500')"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                style={{
+                  padding: '12px 16px',
+                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                  border: '2px solid rgba(255, 255, 255, 0.15)',
+                  borderRadius: '12px',
+                  color: 'white',
+                  fontSize: '14px',
+                  width: '300px',
+                  outline: 'none',
+                  transition: 'all 0.3s ease'
+                }}
+              />
             </div>
-            <input
-              type="text"
-              placeholder="Search transactions... (e.g. 'pizza', '500')"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-500 w-80"
-            />
           </div>
 
-          {/* Overview Cards - 5 metrics with professional styling */}
-          <div className="grid grid-cols-5 gap-4 mb-8">
-            {[
-              { icon: '💰', label: 'Total Balance', value: balance, trend: '+12%', color: 'from-blue-900/50' },
-              { icon: '📈', label: 'Total Income', value: income, trend: '+6%', color: 'from-green-900/50' },
-              { icon: '📉', label: 'Total Expenses', value: expense, trend: '+5%', color: 'from-red-900/50' },
-              { icon: '💎', label: 'Available to Save', value: availSave, trend: '60%', color: 'from-cyan-900/50' },
-              { icon: '🎯', label: 'Savings Rate', value: saveRate, trend: `${saveRate}%`, color: 'from-purple-900/50', isPercent: true },
-            ].map((card, i) => (
-              <div key={i} className={`bg-gradient-to-br ${card.color} to-transparent border border-white/10 rounded-2xl p-5 backdrop-blur-sm hover:border-white/20 transition-all`}>
-                <div className="flex justify-between items-start mb-3">
-                  <span className="text-3xl">{card.icon}</span>
-                  <span className="text-xs font-bold text-green-300 bg-green-900/30 px-2 py-1 rounded">{card.trend}</span>
+          {/* STAT CARDS - PREMIUM STYLE */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '40px' }}>
+            {statCards.map((card, i) => (
+              <div
+                key={i}
+                style={{
+                  background: `linear-gradient(135deg, ${card.gradient} 0%, rgba(255, 255, 255, 0.05) 100%)`,
+                  border: `2px solid ${card.borderColor}`,
+                  borderRadius: '20px',
+                  padding: '24px',
+                  backdropFilter: 'blur(10px)',
+                  cursor: 'pointer',
+                  transition: 'all 0.3s ease',
+                  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-8px)'
+                  e.currentTarget.style.boxShadow = '0 16px 48px rgba(0, 0, 0, 0.4)'
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)'
+                  e.currentTarget.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.3)'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+                  <span style={{ fontSize: '32px' }}>{card.icon}</span>
+                  <span style={{ fontSize: '12px', fontWeight: '700', color: '#86efac', background: 'rgba(34, 197, 94, 0.3)', padding: '6px 10px', borderRadius: '6px' }}>
+                    {card.trend}
+                  </span>
                 </div>
-                <p className="text-gray-400 text-xs font-semibold mb-1">{card.label}</p>
-                <h3 className="text-2xl font-black text-white">
-                  {card.isPercent ? `${card.value}%` : `₹${card.value.toLocaleString('en-IN')}`}
+                <p style={{ fontSize: '12px', color: '#d1d5db', fontWeight: '600', marginBottom: '4px', margin: 0 }}>
+                  {card.label}
+                </p>
+                <h3 style={{ fontSize: '28px', fontWeight: '900', color: 'white', margin: 0, marginBottom: '12px' }}>
+                  ₹{(card.value).toLocaleString('en-IN')}
                 </h3>
+                {/* Sparkline */}
+                <ResponsiveContainer width="100%" height={40}>
+                  <LineChart data={sparkData}>
+                    <Line type="monotone" dataKey="value" stroke={card.gradient.includes('green') ? '#10b981' : card.gradient.includes('red') ? '#ef4444' : card.gradient.includes('cyan') ? '#06b6d4' : '#3b82f6'} dot={false} isAnimationActive={true} />
+                  </LineChart>
+                </ResponsiveContainer>
               </div>
             ))}
           </div>
 
-          {/* Middle Section - Widgets */}
-          <div className="grid grid-cols-4 gap-5 mb-8">
-            {/* Savings Goal */}
-            <div className="bg-gradient-to-br from-indigo-900/40 to-indigo-800/10 border border-indigo-500/30 rounded-2xl p-5">
-              <h3 className="text-white font-bold mb-3 flex items-center gap-2">📌 Your Savings Goal</h3>
-              <p className="text-white font-black text-2xl mb-2">Save for Macbook Air</p>
-              <p className="text-gray-300 text-sm mb-3">₹80,000</p>
-              <div className="bg-white/10 rounded-full h-2 mb-2 overflow-hidden">
-                <div style={{ width: '62%', height: '100%', backgroundColor: '#06b6d4' }}></div>
-              </div>
-              <p className="text-xs text-gray-400">₹49,500 saved • ₹30,500 remaining</p>
+          {/* CHARTS ROW */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '24px', marginBottom: '40px' }}>
+            {/* Bar Chart */}
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
+              border: '2px solid rgba(139, 92, 246, 0.2)',
+              borderRadius: '20px',
+              padding: '24px',
+              backdropFilter: 'blur(10px)',
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)'
+            }}>
+              <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: 'white', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                📊 Income vs Expenses
+              </h3>
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={incomeExpenseData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.1)" />
+                  <XAxis dataKey="month" stroke="#9ca3af" />
+                  <YAxis stroke="#9ca3af" />
+                  <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #4b5563', borderRadius: '8px', color: 'white' }} />
+                  <Bar dataKey="income" fill="#10b981" radius={[8, 8, 0, 0]} />
+                  <Bar dataKey="expenses" fill="#8b5cf6" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
 
-            {/* Financial Health Score */}
-            <div className="bg-gradient-to-br from-green-900/40 to-green-800/10 border border-green-500/30 rounded-2xl p-5">
-              <h3 className="text-white font-bold mb-4 flex items-center gap-2">💚 Financial Health Score</h3>
-              <div className="flex flex-col items-center">
-                <div className="relative w-24 h-24 mb-3">
-                  <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="6"/>
-                    <circle cx="50" cy="50" r="45" fill="none" stroke="#10b981" strokeWidth="6" strokeDasharray="195 282" strokeLinecap="round"/>
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <p className="text-2xl font-black text-white">82</p>
-                  </div>
+            {/* Pie Chart */}
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(249, 115, 22, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
+              border: '2px solid rgba(249, 115, 22, 0.2)',
+              borderRadius: '20px',
+              padding: '24px',
+              backdropFilter: 'blur(10px)',
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center'
+            }}>
+              <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: 'white', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                🍰 Category-wise Spending
+              </h3>
+              <ResponsiveContainer width="100%" height={260}>
+                <PieChart>
+                  <Pie data={categoryData} cx="50%" cy="50%" labelLine={false} outerRadius={80} fill="#8884d8" dataKey="value">
+                    {categoryData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #4b5563', borderRadius: '8px', color: 'white' }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* MIDDLE WIDGETS */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '40px' }}>
+            {/* Your Savings Goal */}
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, rgba(255, 255, 255, 0.02) 100%)',
+              border: '2px solid rgba(99, 102, 241, 0.3)',
+              borderRadius: '16px',
+              padding: '20px',
+              backdropFilter: 'blur(10px)'
+            }}>
+              <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0' }}>📌 Your Savings Goal</h4>
+              <p style={{ fontSize: '18px', fontWeight: '900', color: 'white', margin: '0 0 8px 0' }}>Save for Macbook Air</p>
+              <p style={{ fontSize: '24px', fontWeight: '900', color: '#6366f1', margin: '0 0 12px 0' }}>₹80,000</p>
+              <div style={{ background: 'rgba(255, 255, 255, 0.1)', borderRadius: '8px', height: '8px', marginBottom: '8px', overflow: 'hidden' }}>
+                <div style={{ width: '62%', height: '100%', background: 'linear-gradient(90deg, #06b6d4, #3b82f6)', borderRadius: '8px' }}></div>
+              </div>
+              <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>₹49,500 saved • ₹30,500 remaining</p>
+            </div>
+
+            {/* Financial Health */}
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(255, 255, 255, 0.02) 100%)',
+              border: '2px solid rgba(16, 185, 129, 0.3)',
+              borderRadius: '16px',
+              padding: '20px',
+              backdropFilter: 'blur(10px)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems: 'center'
+            }}>
+              <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0' }}>💚 Financial Health Score</h4>
+              <div style={{ position: 'relative', width: '100px', height: '100px', marginBottom: '8px' }}>
+                <svg style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }} viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255, 255, 255, 0.1)" strokeWidth="6" />
+                  <circle cx="50" cy="50" r="45" fill="none" stroke="#10b981" strokeWidth="6" strokeDasharray="195 282" strokeLinecap="round" />
+                </svg>
+                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <p style={{ fontSize: '24px', fontWeight: '900', color: 'white', margin: 0 }}>82</p>
                 </div>
-                <p className="text-white font-bold text-sm">Great! 🎉</p>
-                <p className="text-xs text-gray-400 mt-1">You're doing well with your finances</p>
               </div>
+              <p style={{ fontSize: '12px', color: '#86efac', fontWeight: '600', margin: 0 }}>Great! 🎉</p>
             </div>
 
-            {/* Money Mood Tracker */}
-            <div className="bg-gradient-to-br from-yellow-900/40 to-yellow-800/10 border border-yellow-500/30 rounded-2xl p-5">
-              <h3 className="text-white font-bold mb-4 flex items-center gap-2">😊 Money Mood Tracker</h3>
-              <div className="grid grid-cols-2 gap-3">
+            {/* Mood Tracker */}
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(234, 179, 8, 0.2) 0%, rgba(255, 255, 255, 0.02) 100%)',
+              border: '2px solid rgba(234, 179, 8, 0.3)',
+              borderRadius: '16px',
+              padding: '20px',
+              backdropFilter: 'blur(10px)'
+            }}>
+              <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0' }}>😊 Money Mood Tracker</h4>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
                 {moods.map((m, i) => (
-                  <button key={i} className="text-center p-3 bg-white/5 hover:bg-white/10 rounded-lg transition-all">
-                    <p className="text-2xl mb-1">{m.emoji}</p>
-                    <p className="text-xs text-white font-semibold">{m.label}</p>
-                    <p className="text-xs text-gray-400">{m.pct}%</p>
-                  </button>
+                  <div key={i} style={{ padding: '8px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px', textAlign: 'center' }}>
+                    <p style={{ fontSize: '20px', margin: '0 0 4px 0' }}>{m.emoji}</p>
+                    <p style={{ fontSize: '10px', color: '#d1d5db', fontWeight: '600', margin: 0 }}>{m.label}</p>
+                    <p style={{ fontSize: '10px', color: '#9ca3af', margin: 0 }}>{m.pct}%</p>
+                  </div>
                 ))}
               </div>
-              <p className="text-xs text-gray-400 mt-3">You're mostly happy while spending 😊</p>
+              <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>You're mostly happy while spending 😊</p>
             </div>
 
             {/* Recent Transactions */}
-            <div className="bg-gradient-to-br from-purple-900/40 to-purple-800/10 border border-purple-500/30 rounded-2xl p-5">
-              <h3 className="text-white font-bold mb-3 flex justify-between">💜 Recent Transactions <span className="text-xs text-purple-300">View All →</span></h3>
-              <div className="space-y-2">
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.2) 0%, rgba(255, 255, 255, 0.02) 100%)',
+              border: '2px solid rgba(168, 85, 247, 0.3)',
+              borderRadius: '16px',
+              padding: '20px',
+              backdropFilter: 'blur(10px)'
+            }}>
+              <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0', display: 'flex', justifyContent: 'space-between' }}>
+                💜 Recent Transactions
+                <span style={{ fontSize: '12px', color: '#c084fc' }}>View All →</span>
+              </h4>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {transactions.map((tx, i) => (
-                  <div key={i} className="flex justify-between items-center p-2 bg-white/5 rounded">
-                    <span className="text-sm text-white">{tx.name}</span>
-                    <span className={`font-bold text-sm ${tx.type === 'income' ? 'text-green-300' : 'text-red-300'}`}>
-                      {tx.type === 'income' ? '+' : '−'}₹{Math.abs(tx.amount)}
+                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px' }}>
+                    <span style={{ fontSize: '12px', color: 'white' }}>{tx.name}</span>
+                    <span style={{ fontSize: '12px', fontWeight: '900', color: tx.type === 'income' ? '#86efac' : '#fca5a5' }}>
+                      {tx.type === 'income' ? '+' : '−'}₹{tx.amount}
                     </span>
                   </div>
                 ))}
@@ -154,56 +343,113 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Quick Action Buttons */}
-          <div className="grid grid-cols-6 gap-3 mb-8">
-            {[
-              { icon: '📔', label: 'Daily Money Diary', path: '/diary' },
-              { icon: '📊', label: 'Expense Simulator', path: '/analytics' },
-              { icon: '🛍️', label: 'No-Buy List', path: '/nobuy' },
-              { icon: '😔', label: 'Regret Spending Tracker', path: '/regret' },
-              { icon: '📅', label: 'Financial Calendar', path: '/budgets' },
-              { icon: '🛒', label: 'Purchase Helper', path: '/budgets' },
-            ].map((btn, i) => (
-              <button key={i} onClick={() => navigate(btn.path)} className="p-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-center transition-all hover:shadow-lg">
-                <p className="text-3xl mb-2">{btn.icon}</p>
-                <p className="text-xs text-white font-semibold">{btn.label}</p>
+          {/* FEATURE BUTTONS - COLORFUL GRID */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '16px', marginBottom: '40px' }}>
+            {featureButtons.map((btn, i) => (
+              <button
+                key={i}
+                onClick={() => navigate(btn.path)}
+                style={{
+                  background: `linear-gradient(135deg, ${btn.bgGradient})`,
+                  border: 'none',
+                  borderRadius: '16px',
+                  padding: '24px 16px',
+                  textAlign: 'center',
+                  cursor: 'pointer',
+                  transition: 'all 0.3s ease',
+                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
+                  backdropFilter: 'blur(10px)'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-8px)'
+                  e.currentTarget.style.boxShadow = '0 16px 40px rgba(0, 0, 0, 0.4)'
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)'
+                  e.currentTarget.style.boxShadow = '0 8px 24px rgba(0, 0, 0, 0.3)'
+                }}
+              >
+                <p style={{ fontSize: '32px', margin: '0 0 8px 0' }}>{btn.icon}</p>
+                <p style={{ fontSize: '12px', fontWeight: '700', color: 'white', margin: 0, lineHeight: '1.4', whiteSpace: 'pre-line' }}>
+                  {btn.label}
+                </p>
               </button>
             ))}
           </div>
 
-          {/* Smart Alerts & Year's Recap */}
-          <div className="grid grid-cols-2 gap-5 mb-10">
-            <div className="bg-gradient-to-br from-orange-900/40 to-orange-800/10 border border-orange-500/30 rounded-2xl p-5">
-              <h3 className="text-white font-bold mb-4 flex justify-between">🔔 Smart Alerts <span className="text-xs text-orange-300">View All →</span></h3>
-              <div className="space-y-3">
-                <div className="p-3 bg-orange-900/30 rounded border border-orange-500/20">
-                  <p className="text-xs text-orange-200 font-bold">⚠️ You've used 90% of your Food budget this month!</p>
+          {/* ALERTS & RECAP */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+            {/* Smart Alerts */}
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(249, 115, 22, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
+              border: '2px solid rgba(249, 115, 22, 0.2)',
+              borderRadius: '20px',
+              padding: '24px',
+              backdropFilter: 'blur(10px)',
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)'
+            }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 'bold', color: 'white', margin: '0 0 16px 0', display: 'flex', justifyContent: 'space-between' }}>
+                🔔 Smart Alerts
+                <span style={{ fontSize: '12px', color: '#fed7aa' }}>View All →</span>
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ padding: '12px', background: 'rgba(249, 115, 22, 0.2)', borderRadius: '12px', border: '1px solid rgba(249, 115, 22, 0.3)' }}>
+                  <p style={{ fontSize: '12px', color: '#fed7aa', fontWeight: '600', margin: 0 }}>⚠️ You've used 90% of your Food budget this month!</p>
                 </div>
-                <div className="p-3 bg-green-900/30 rounded border border-green-500/20">
-                  <p className="text-xs text-green-200 font-bold">✅ Monthly savings goal is on track 📈</p>
+                <div style={{ padding: '12px', background: 'rgba(34, 197, 94, 0.2)', borderRadius: '12px', border: '1px solid rgba(34, 197, 94, 0.3)' }}>
+                  <p style={{ fontSize: '12px', color: '#86efac', fontWeight: '600', margin: 0 }}>✅ Monthly savings goal is on track 📈</p>
                 </div>
-                <div className="p-3 bg-blue-900/30 rounded border border-blue-500/20">
-                  <p className="text-xs text-blue-200 font-bold">💡 Great! You spent 20% less than last month</p>
+                <div style={{ padding: '12px', background: 'rgba(59, 130, 246, 0.2)', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.3)' }}>
+                  <p style={{ fontSize: '12px', color: '#93c5fd', fontWeight: '600', margin: 0 }}>💡 Great! You spent 20% less than last month</p>
                 </div>
               </div>
             </div>
 
-            <div className="bg-gradient-to-br from-purple-900/40 to-purple-800/10 border border-purple-500/30 rounded-2xl p-5">
-              <h3 className="text-white font-bold mb-4 flex items-center gap-2">🎁 This Year's Recap</h3>
-              <div className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <p className="text-gray-300 text-sm">Total Spend</p>
-                  <p className="text-white font-bold">₹1,62,000</p>
+            {/* Year's Recap */}
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
+              border: '2px solid rgba(168, 85, 247, 0.2)',
+              borderRadius: '20px',
+              padding: '24px',
+              backdropFilter: 'blur(10px)',
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)'
+            }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 'bold', color: 'white', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                🎁 This Year's Recap
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <p style={{ color: '#d1d5db', fontSize: '14px', margin: 0 }}>Total Spend</p>
+                  <p style={{ color: 'white', fontWeight: 'bold', fontSize: '14px', margin: 0 }}>₹1,62,000</p>
                 </div>
-                <div className="flex justify-between items-center">
-                  <p className="text-gray-300 text-sm">Total Saved</p>
-                  <p className="text-green-300 font-bold">₹2,18,000</p>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <p style={{ color: '#d1d5db', fontSize: '14px', margin: 0 }}>Total Saved</p>
+                  <p style={{ color: '#86efac', fontWeight: 'bold', fontSize: '14px', margin: 0 }}>₹2,18,000</p>
                 </div>
-                <div className="flex justify-between items-center">
-                  <p className="text-gray-300 text-sm">Best Month</p>
-                  <p className="text-cyan-300 font-bold">December</p>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <p style={{ color: '#d1d5db', fontSize: '14px', margin: 0 }}>Best Month</p>
+                  <p style={{ color: '#06b6d4', fontWeight: 'bold', fontSize: '14px', margin: 0 }}>December</p>
                 </div>
-                <button className="w-full mt-3 p-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold rounded transition-all">
+                <button style={{
+                  width: '100%',
+                  marginTop: '8px',
+                  padding: '12px',
+                  background: 'linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)',
+                  border: 'none',
+                  borderRadius: '10px',
+                  color: 'white',
+                  fontWeight: 'bold',
+                  fontSize: '14px',
+                  cursor: 'pointer',
+                  transition: 'all 0.3s ease'
+                }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform = 'scale(1.02)'
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = 'scale(1)'
+                  }}
+                >
                   View Money Wrapped → 🎉
                 </button>
               </div>
