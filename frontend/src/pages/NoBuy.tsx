@@ -42,7 +42,10 @@ export default function NoBuy() {
   }
 
   return (
-    <div className="card animate-fadeIn">
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+      <Sidebar />
+      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+        <div className="card animate-fadeIn">
       <h2 className="text-2xl font-bold mb-6">🛍️ No-Buy List</h2>
 
       <div className="stat-card mb-6">
@@ -71,7 +74,9 @@ export default function NoBuy() {
             <button onClick={() => handleRemove(item._id)} className="btn btn-secondary btn-sm">Remove</button>
           </div>
         ))}
+        </div>
       </div>
+    </div>
     </div>
   )
 }
