@@ -2,16 +2,23 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import { analyticsAPI } from '../api/analytics'
-import { subscriptionsAPI } from '../api/subscriptions'
-import { goalsAPI } from '../api/goals'
-import { challengesAPI } from '../api/challenges'
-import { healthAPI } from '../api/challenges'
+import { expensesAPI } from '../api/expenses'
 import { useAuthStore } from '../store/authStore'
+
+interface RecentTransaction {
+  id: string
+  description: string
+  amount: number
+  category: string
+  type: 'income' | 'expense'
+  date: string
+}
 
 export default function Dashboard() {
   const navigate = useNavigate()
   const { isAuthenticated, user } = useAuthStore()
   const [overview, setOverview] = useState<any>(null)
+  const [transactions, setTransactions] = useState<RecentTransaction[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -22,10 +29,18 @@ export default function Dashboard() {
   const loadData = async () => {
     setLoading(true)
     try {
-      const resOverview = await analyticsAPI.getOverview()
+      const [resOverview, resTransactions] = await Promise.all([
+        analyticsAPI.getOverview().catch(() => ({ overview: { totalIncome: 0, totalExpense: 0 } })),
+        expensesAPI.getAll().catch(() => [])
+      ])
+
       setOverview(resOverview.overview)
+
+      // Get last 5 transactions
+      const recent = (resTransactions || []).slice(0, 5) as RecentTransaction[]
+      setTransactions(recent)
     } catch (err) {
-      console.error(err)
+      console.error('Dashboard load error:', err)
     } finally {
       setLoading(false)
     }
@@ -36,13 +51,65 @@ export default function Dashboard() {
       <div className="flex min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
         <Sidebar />
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-gray-400 animate-pulse">Loading your finances...</div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500"></div>
         </div>
       </div>
     )
   }
 
   const userName = user?.name || 'User'
+  const balance = (overview?.totalIncome || 0) - (overview?.totalExpense || 0)
+  const savingsRate = overview?.totalIncome ? Math.round((balance / overview.totalIncome) * 100) : 0
+
+  const statCards = [
+    {
+      icon: '💰',
+      label: 'Total Balance',
+      value: `₹${balance.toLocaleString()}`,
+      change: '+12%',
+      trend: 'up',
+      color: 'from-purple-900/40 to-purple-800/20 border-purple-500/20 text-purple-400'
+    },
+    {
+      icon: '📈',
+      label: 'Total Income',
+      value: `₹${(overview?.totalIncome || 0).toLocaleString()}`,
+      change: '+8%',
+      trend: 'up',
+      color: 'from-green-900/40 to-green-800/20 border-green-500/20 text-green-400'
+    },
+    {
+      icon: '📉',
+      label: 'Total Expenses',
+      value: `₹${(overview?.totalExpense || 0).toLocaleString()}`,
+      change: '+5%',
+      trend: 'down',
+      color: 'from-red-900/40 to-red-800/20 border-red-500/20 text-red-400'
+    },
+    {
+      icon: '🎯',
+      label: 'Savings Rate',
+      value: `${savingsRate}%`,
+      change: 'of income',
+      trend: 'up',
+      color: 'from-blue-900/40 to-blue-800/20 border-blue-500/20 text-blue-400'
+    }
+  ]
+
+  const quickActions = [
+    { icon: '📔', label: 'Money Diary', path: '/diary' },
+    { icon: '🎯', label: 'Savings Goals', path: '/goals' },
+    { icon: '📊', label: 'Analytics', path: '/analytics' },
+    { icon: '😊', label: 'Mood Tracker', path: '/mood' },
+    { icon: '🏆', label: 'Challenges', path: '/challenges' },
+    { icon: '💚', label: 'Health Score', path: '/health' }
+  ]
+
+  const moreFeatures = [
+    { icon: '📺', title: 'Subscriptions', desc: 'Track recurring payments', path: '/subscriptions' },
+    { icon: '🛍️', title: 'No-Buy List', desc: 'Manage your wishlist', path: '/nobuy' },
+    { icon: '😔', title: 'Regret Tracker', desc: 'Learn from spending', path: '/regret' }
+  ]
 
   return (
     <div className="flex min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
@@ -50,82 +117,101 @@ export default function Dashboard() {
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-7xl mx-auto p-8">
 
-          {/* Header */}
-          <div className="mb-12">
-            <h1 className="text-5xl font-bold text-white mb-3">Good morning, {userName.split(' ')[0]}! 👋</h1>
-            <p className="text-xl text-gray-400">Track your finances, achieve your goals</p>
+          {/* Header Section */}
+          <div className="mb-12 animate-fadeIn">
+            <h1 className="text-5xl font-black text-white mb-2">Good morning, {userName.split(' ')[0]}! 👋</h1>
+            <p className="text-lg text-gray-400">Welcome back to your financial hub</p>
           </div>
 
-          {/* Top Stats - 4 Column Clean Layout */}
-          {overview && (
-            <div className="grid grid-cols-4 gap-6 mb-12">
-              <div className="bg-gradient-to-br from-purple-900/40 to-purple-800/20 border border-purple-500/20 rounded-2xl p-8 backdrop-blur-sm hover:border-purple-500/40 transition">
-                <div className="text-purple-400 text-sm font-semibold mb-3">TOTAL BALANCE</div>
-                <div className="text-4xl font-bold text-white mb-2">₹{overview.totalIncome.toLocaleString()}</div>
-                <div className="text-sm text-green-400">+12% from last month</div>
+          {/* Stats Cards Grid */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-12">
+            {statCards.map((card, idx) => (
+              <div
+                key={idx}
+                className={`bg-gradient-to-br ${card.color} border rounded-2xl p-6 backdrop-blur-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer group`}
+              >
+                <div className="flex justify-between items-start mb-4">
+                  <span className="text-3xl">{card.icon}</span>
+                  <span className={`text-xs font-bold px-2 py-1 rounded ${card.trend === 'up' ? 'text-green-300 bg-green-900/30' : 'text-red-300 bg-red-900/30'}`}>
+                    {card.change}
+                  </span>
+                </div>
+                <p className="text-gray-400 text-xs uppercase tracking-wider font-semibold mb-2">{card.label}</p>
+                <p className="text-3xl font-bold text-white group-hover:scale-105 transition-transform">{card.value}</p>
               </div>
+            ))}
+          </div>
 
-              <div className="bg-gradient-to-br from-green-900/40 to-green-800/20 border border-green-500/20 rounded-2xl p-8 backdrop-blur-sm hover:border-green-500/40 transition">
-                <div className="text-green-400 text-sm font-semibold mb-3">TOTAL INCOME</div>
-                <div className="text-4xl font-bold text-white mb-2">₹{overview.totalIncome.toLocaleString()}</div>
-                <div className="text-sm text-green-400">+8% from last month</div>
-              </div>
-
-              <div className="bg-gradient-to-br from-red-900/40 to-red-800/20 border border-red-500/20 rounded-2xl p-8 backdrop-blur-sm hover:border-red-500/40 transition">
-                <div className="text-red-400 text-sm font-semibold mb-3">TOTAL EXPENSES</div>
-                <div className="text-4xl font-bold text-white mb-2">₹{overview.totalExpense.toLocaleString()}</div>
-                <div className="text-sm text-red-400">+5% from last month</div>
-              </div>
-
-              <div className="bg-gradient-to-br from-blue-900/40 to-blue-800/20 border border-blue-500/20 rounded-2xl p-8 backdrop-blur-sm hover:border-blue-500/40 transition">
-                <div className="text-blue-400 text-sm font-semibold mb-3">AVAILABLE TO SAVE</div>
-                <div className="text-4xl font-bold text-white mb-2">₹{(overview.totalIncome - overview.totalExpense).toLocaleString()}</div>
-                <div className="text-sm text-blue-400">60% of your income</div>
-              </div>
+          {/* Quick Actions Section */}
+          <div className="mb-12 animate-slideIn">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-white">Quick Access</h2>
+              <span className="text-xs text-gray-500">6 shortcuts</span>
             </div>
-          )}
-
-          {/* Quick Navigation */}
-          <div className="mb-12">
-            <h2 className="text-2xl font-bold text-white mb-6">Quick Access</h2>
-            <div className="grid grid-cols-6 gap-4">
-              {[
-                { icon: '📔', label: 'Money Diary', path: '/diary' },
-                { icon: '🎯', label: 'Savings Goals', path: '/goals' },
-                { icon: '📊', label: 'Analytics', path: '/analytics' },
-                { icon: '😊', label: 'Mood Tracker', path: '/mood' },
-                { icon: '🏆', label: 'Challenges', path: '/challenges' },
-                { icon: '💚', label: 'Health Score', path: '/health' },
-              ].map(item => (
+            <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+              {quickActions.map((item, idx) => (
                 <button
-                  key={item.path}
+                  key={idx}
                   onClick={() => navigate(item.path)}
-                  className="bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl p-6 text-center transition group cursor-pointer"
+                  className="group relative bg-white/5 hover:bg-white/15 border border-white/10 hover:border-white/30 rounded-xl p-5 text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
                 >
-                  <div className="text-4xl mb-2">{item.icon}</div>
-                  <div className="text-sm font-medium text-white">{item.label}</div>
+                  <div className="absolute inset-0 bg-gradient-to-br from-purple-500/0 to-blue-500/0 group-hover:from-purple-500/10 group-hover:to-blue-500/10 rounded-xl transition-all"></div>
+                  <div className="relative z-10">
+                    <div className="text-4xl mb-3 group-hover:scale-125 transition-transform duration-300">{item.icon}</div>
+                    <div className="text-sm font-semibold text-white">{item.label}</div>
+                  </div>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Features Grid */}
-          <div>
-            <h2 className="text-2xl font-bold text-white mb-6">More Features</h2>
-            <div className="grid grid-cols-3 gap-6">
-              {[
-                { icon: '📺', title: 'Subscriptions', desc: 'Track recurring payments' },
-                { icon: '🛍️', title: 'No-Buy List', desc: 'Manage your wishlist' },
-                { icon: '😔', title: 'Regret Tracker', desc: 'Learn from spending' },
-              ].map((item, i) => (
-                <div key={i} className="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-8 transition">
-                  <div className="text-4xl mb-3">{item.icon}</div>
-                  <h3 className="text-lg font-bold text-white mb-2">{item.title}</h3>
-                  <p className="text-gray-400 text-sm">{item.desc}</p>
-                </div>
+          {/* Recent Transactions */}
+          {transactions.length > 0 && (
+            <div className="mb-12 animate-fadeIn">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-2xl font-bold text-white">Recent Activity</h2>
+                <button onClick={() => navigate('/transactions')} className="text-purple-400 hover:text-purple-300 text-sm font-semibold">View All →</button>
+              </div>
+              <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden backdrop-blur-sm">
+                {transactions.map((tx, idx) => (
+                  <div key={idx} className="flex justify-between items-center p-4 border-b border-white/5 hover:bg-white/5 transition-colors last:border-0">
+                    <div className="flex items-center gap-4 flex-1">
+                      <div className="text-2xl">{tx.type === 'income' ? '📥' : '📤'}</div>
+                      <div className="flex-1">
+                        <p className="text-white font-semibold">{tx.description}</p>
+                        <p className="text-gray-500 text-sm">{new Date(tx.date).toLocaleDateString()}</p>
+                      </div>
+                    </div>
+                    <span className={`font-bold text-lg ${tx.type === 'income' ? 'text-green-400' : 'text-red-400'}`}>
+                      {tx.type === 'income' ? '+' : '-'}₹{Math.abs(tx.amount).toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* More Features Grid */}
+          <div className="animate-slideIn">
+            <h2 className="text-2xl font-bold text-white mb-6">Premium Features</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {moreFeatures.map((feature, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => navigate(feature.path)}
+                  className="group bg-gradient-to-br from-white/10 to-white/5 hover:from-white/15 hover:to-white/10 border border-white/10 hover:border-white/30 rounded-2xl p-8 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+                >
+                  <div className="text-5xl mb-4 group-hover:scale-110 transition-transform">{feature.icon}</div>
+                  <h3 className="text-xl font-bold text-white mb-2 group-hover:text-purple-300 transition-colors">{feature.title}</h3>
+                  <p className="text-gray-400 text-sm mb-4">{feature.desc}</p>
+                  <span className="inline-block px-3 py-1 bg-purple-500/20 text-purple-300 text-xs font-semibold rounded-lg group-hover:bg-purple-500/30 transition-colors">Explore →</span>
+                </button>
               ))}
             </div>
           </div>
+
+          {/* Footer Spacing */}
+          <div className="mt-16"></div>
 
         </div>
       </div>
