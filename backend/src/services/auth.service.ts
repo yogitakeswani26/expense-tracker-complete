@@ -1,6 +1,6 @@
 import bcryptjs from 'bcryptjs'
 import jwt from 'jsonwebtoken'
-import { User } from '../models'
+import { User, Family } from '../models'
 import logger from '../utils/logger'
 
 const JWT_SECRET = process.env.JWT_SECRET || 'secret'
@@ -29,6 +29,24 @@ export class AuthService {
 
       await user.save()
 
+      // Create default family for user
+      const defaultFamily = new Family({
+        name: `${name}'s Family`,
+        owner: user._id,
+        members: [
+          {
+            userId: user._id,
+            role: 'owner',
+            joinedAt: new Date(),
+            nickname: name,
+          },
+        ],
+        currency: 'INR',
+        color: '#0d9488',
+      })
+
+      await defaultFamily.save()
+
       // Generate tokens
       const { accessToken, refreshToken } = this.generateTokens(user._id.toString())
 
@@ -39,6 +57,7 @@ export class AuthService {
           id: user._id,
           email: user.email,
           name: user.name,
+          familyId: defaultFamily._id,
         },
         accessToken,
         refreshToken,
@@ -63,6 +82,9 @@ export class AuthService {
         throw new Error('Invalid credentials')
       }
 
+      // Get user's default family
+      const family = await Family.findOne({ owner: user._id }).select('_id')
+
       // Generate tokens
       const { accessToken, refreshToken } = this.generateTokens(user._id.toString())
 
@@ -73,6 +95,7 @@ export class AuthService {
           id: user._id,
           email: user.email,
           name: user.name,
+          familyId: family?._id,
         },
         accessToken,
         refreshToken,

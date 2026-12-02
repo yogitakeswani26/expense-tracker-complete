@@ -4,8 +4,9 @@ import logger from '../utils/logger'
 import Decimal from 'decimal.js'
 
 export class ExpenseService {
-  static async createExpense(userId: string, data: CreateExpenseInput) {
+  static async createExpense(userId: string, data: CreateExpenseInput & { familyId?: string }) {
     const expense = new Expense({
+      familyId: data.familyId,
       createdBy: userId,
       amount: new Decimal(data.amount),
       category: data.category,

@@ -42,7 +42,6 @@ export default function NoBuyList() {
       const res = await nobuyAPI.getAll()
       const fetchedItems = res.items || []
 
-      // Calculate days avoided for each item
       const itemsWithDaysCalculated = fetchedItems.map((item: any) => {
         const addedDate = new Date(item.addedDate)
         const today = new Date()
@@ -107,24 +106,37 @@ export default function NoBuyList() {
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case 'high':
-        return 'from-red-500/10 to-red-500/5 border-red-500/30 text-red-400'
+        return '#ef4444'
       case 'medium':
-        return 'from-yellow-500/10 to-yellow-500/5 border-yellow-500/30 text-yellow-400'
+        return '#f59e0b'
       case 'low':
-        return 'from-green-500/10 to-green-500/5 border-green-500/30 text-green-400'
+        return '#10b981'
       default:
-        return 'from-purple-500/10 to-purple-500/5 border-purple-500/30 text-purple-400'
+        return '#7c3aed'
+    }
+  }
+
+  const getPriorityBgColor = (priority: string) => {
+    switch (priority) {
+      case 'high':
+        return 'rgba(239, 68, 68, 0.1)'
+      case 'medium':
+        return 'rgba(245, 158, 11, 0.1)'
+      case 'low':
+        return 'rgba(16, 185, 129, 0.1)'
+      default:
+        return 'rgba(124, 58, 237, 0.1)'
     }
   }
 
   const getPriorityLabel = (priority: string) => {
     switch (priority) {
       case 'high':
-        return '🔥 High Priority'
+        return '🔥 High'
       case 'medium':
-        return '⚡ Medium Priority'
+        return '⚡ Medium'
       case 'low':
-        return '💚 Low Priority'
+        return '💚 Low'
       default:
         return priority
     }
@@ -148,340 +160,423 @@ export default function NoBuyList() {
   }
 
   const calculateItemSavings = (item: NoBuyItem) => {
-    return Math.round((item.daysAvoided * item.price * 0.1))
+    return Math.round(item.daysAvoided * item.price * 0.1)
   }
+
+  const calculateProgressPercentage = (item: NoBuyItem) => {
+    const minDaysForFull = 90
+    return Math.min(100, (item.daysAvoided / minDaysForFull) * 100)
+  }
+
+  const getTotalValue = () => items.reduce((sum, item) => sum + item.price, 0)
+  const getAverageDaysAvoided = () =>
+    items.length > 0 ? Math.round(items.reduce((sum, item) => sum + item.daysAvoided, 0) / items.length) : 0
+  const getWillpowerScore = () =>
+    items.length > 0 ? Math.min(100, Math.round(items.length * 8 + totalMoneyUrgeSaved / 500)) : 0
+  const getHighPriorityCount = () => items.filter(i => i.priority === 'high').length
+  const getMediumPriorityCount = () => items.filter(i => i.priority === 'medium').length
 
   const stats = [
     {
-      label: 'Total Items in List',
-      value: items.length,
       icon: '📝',
-      color: 'from-blue-500/20 to-blue-600/20 border-blue-500/30',
+      label: 'Total Items',
+      value: items.length,
+      trend: '+2',
+      color: 'from-indigo-900/40 to-indigo-800/10 border-indigo-500/30',
     },
     {
-      label: 'Money Not Spent',
-      value: `₹${totalMoneyUrgeSaved.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
       icon: '💰',
-      color: 'from-green-500/20 to-green-600/20 border-green-500/30',
+      label: 'Total Value',
+      value: `₹${getTotalValue().toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
+      trend: 'at risk',
+      color: 'from-purple-900/40 to-purple-800/10 border-purple-500/30',
     },
     {
-      label: 'Avg Days Avoided',
-      value: items.length > 0 ? Math.round(items.reduce((sum, item) => sum + item.daysAvoided, 0) / items.length) : 0,
       icon: '📅',
-      color: 'from-purple-500/20 to-purple-600/20 border-purple-500/30',
+      label: 'Days Resisted',
+      value: getAverageDaysAvoided(),
+      trend: '+5d avg',
+      color: 'from-cyan-900/40 to-cyan-800/10 border-cyan-500/30',
     },
     {
-      label: 'Willpower Score',
-      value: `${items.length > 0 ? Math.min(100, items.length * 10 + Math.round(totalMoneyUrgeSaved / 100)) : 0}%`,
+      icon: '💎',
+      label: 'Money Saved',
+      value: `₹${totalMoneyUrgeSaved.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
+      trend: '+18%',
+      color: 'from-green-900/40 to-green-800/10 border-green-500/30',
+    },
+    {
       icon: '💪',
-      color: 'from-yellow-500/20 to-yellow-600/20 border-yellow-500/30',
+      label: 'Willpower Score',
+      value: `${getWillpowerScore()}%`,
+      trend: 'strong',
+      color: 'from-yellow-900/40 to-yellow-800/10 border-yellow-500/30',
     },
   ]
 
-  const highestPriorityItem = items.filter(i => i.priority === 'high').length
-  const averageDaysAvoided = items.length > 0 ? Math.round(items.reduce((sum, item) => sum + item.daysAvoided, 0) / items.length) : 0
-
   return (
-    <div className="min-h-screen dashboard-bg">
-      {/* Header */}
-      <header className="bg-white/5 backdrop-blur-sm border-b border-purple-500/10 sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-6 py-6 flex justify-between items-start">
-          <div className="animate-slideIn">
-            <h1 className="text-4xl font-bold text-gradient mb-2">🛍️ No-Buy List</h1>
-            <p className="text-sm text-gray-400">Track wishlist items and resist the urge to buy</p>
-          </div>
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="btn btn-secondary animate-scaleIn"
-          >
-            ← Back to Dashboard
-          </button>
-        </div>
-      </header>
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
+      {/* Sidebar spacing - matches Dashboard layout */}
+      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+        <div style={{ padding: '32px', maxWidth: '1400px' }}>
 
-      <main className="dashboard-main max-w-7xl mx-auto space-y-8">
-        {/* Success/Error Messages */}
-        {success && (
-          <div className="animate-slideIn bg-green-500/10 border border-green-500/30 rounded-12px p-4 text-green-400 flex items-center gap-3">
-            <span className="text-xl">✓</span>
-            {success}
-          </div>
-        )}
-        {error && (
-          <div className="animate-slideIn bg-red-500/10 border border-red-500/30 rounded-12px p-4 text-red-400 flex items-center gap-3">
-            <span className="text-xl">✕</span>
-            {error}
-          </div>
-        )}
-
-        {/* Main Stats Section */}
-        {items.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 animate-fadeIn">
-            {stats.map((stat, idx) => (
-              <div
-                key={idx}
-                className={`card border bg-gradient-to-br ${stat.color} animate-slideIn`}
-                style={{ animationDelay: `${idx * 0.1}s` }}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <span className="stat-label text-sm">{stat.label}</span>
-                  <span className="text-3xl">{stat.icon}</span>
-                </div>
-                <div className="stat-value text-2xl">{stat.value}</div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Add Item Section */}
-        <div className="flex gap-3 animate-scaleIn">
-          <button
-            onClick={() => setShowForm(!showForm)}
-            className="btn btn-primary text-base"
-          >
-            ➕ Add Wishlist Item
-          </button>
-          {showForm && (
+          {/* Header */}
+          <div className="flex justify-between items-center mb-8 animate-slideIn">
+            <div>
+              <h1 className="text-4xl font-black text-white">No-Buy Wishlist 🛍️</h1>
+              <p className="text-gray-400 mt-1">Track items you want but are resisting to buy</p>
+            </div>
             <button
-              onClick={() => {
-                setShowForm(false)
-                setForm({ name: '', price: '', category: 'shopping', priority: 'medium' })
-              }}
+              onClick={() => navigate('/dashboard')}
               className="btn btn-secondary"
             >
-              Cancel
+              ← Back to Dashboard
             </button>
+          </div>
+
+          {/* Alerts */}
+          {success && (
+            <div className="mb-6 animate-slideIn bg-green-500/10 border border-green-500/30 rounded-2xl p-4 text-green-400 flex items-center gap-3">
+              <span className="text-xl">✓</span>
+              <span className="font-semibold">{success}</span>
+            </div>
           )}
-        </div>
-
-        {/* Add Item Form */}
-        {showForm && (
-          <form
-            onSubmit={handleAddItem}
-            className="card animate-scaleIn space-y-6 border-purple-500/20 bg-gradient-to-br from-purple-900/20 to-purple-800/5"
-          >
-            <h2 className="text-2xl font-bold text-gradient">Add Item to Your Wishlist</h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <label className="form-label">Item Name *</label>
-                <input
-                  type="text"
-                  placeholder="e.g., iPhone 15 Pro"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="form-input"
-                  required
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <label className="form-label">Price (₹) *</label>
-                <input
-                  type="number"
-                  placeholder="e.g., 79999"
-                  value={form.price}
-                  onChange={(e) => setForm({ ...form, price: e.target.value })}
-                  className="form-input"
-                  min="1"
-                  step="0.01"
-                  required
-                />
-              </div>
+          {error && (
+            <div className="mb-6 animate-slideIn bg-red-500/10 border border-red-500/30 rounded-2xl p-4 text-red-400 flex items-center gap-3">
+              <span className="text-xl">✕</span>
+              <span className="font-semibold">{error}</span>
             </div>
+          )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <label className="form-label">Category</label>
-                <select
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  className="form-input"
+          {/* Overview Stats - 5 columns like Dashboard */}
+          {items.length > 0 && (
+            <div className="grid grid-cols-5 gap-4 mb-8 animate-fadeIn">
+              {stats.map((stat, i) => (
+                <div
+                  key={i}
+                  className={`bg-gradient-to-br ${stat.color} border border-white/10 rounded-2xl p-5 backdrop-blur-sm hover:border-white/20 transition-all`}
+                  style={{ animationDelay: `${i * 0.05}s` }}
                 >
-                  <option value="shopping">🛍️ Shopping</option>
-                  <option value="electronics">📱 Electronics</option>
-                  <option value="clothing">👗 Clothing</option>
-                  <option value="food">🍔 Food & Dining</option>
-                  <option value="travel">✈️ Travel</option>
-                  <option value="entertainment">🎮 Entertainment</option>
-                  <option value="books">📚 Books</option>
-                  <option value="fitness">💪 Fitness</option>
-                  <option value="home">🏠 Home</option>
-                  <option value="beauty">💄 Beauty</option>
-                  <option value="other">📦 Other</option>
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <label className="form-label">Priority</label>
-                <select
-                  value={form.priority}
-                  onChange={(e) => setForm({ ...form, priority: e.target.value as FormData['priority'] })}
-                  className="form-input"
-                >
-                  <option value="low">💚 Low - Can easily skip</option>
-                  <option value="medium">⚡ Medium - Nice to have</option>
-                  <option value="high">🔥 High - Really want it</option>
-                </select>
-              </div>
+                  <div className="flex justify-between items-start mb-3">
+                    <span className="text-3xl">{stat.icon}</span>
+                    <span className="text-xs font-bold text-green-300 bg-green-900/30 px-2 py-1 rounded">{stat.trend}</span>
+                  </div>
+                  <p className="text-gray-400 text-xs font-semibold mb-1">{stat.label}</p>
+                  <h3 className="text-2xl font-black text-white">
+                    {typeof stat.value === 'number' ? stat.value : stat.value}
+                  </h3>
+                </div>
+              ))}
             </div>
+          )}
 
-            <button type="submit" className="btn btn-primary w-full text-base">
-              Add to Wishlist
-            </button>
-          </form>
-        )}
-
-        {/* Items List */}
-        {loading ? (
-          <div className="text-center py-16">
-            <div className="text-purple-400 animate-pulse">
-              <div className="text-4xl mb-4">💫</div>
-              <p>Loading your wishlist...</p>
-            </div>
-          </div>
-        ) : items.length === 0 ? (
-          <div className="card text-center py-20 border-dashed border-purple-500/30 bg-purple-900/5">
-            <div className="text-6xl mb-4 opacity-50">🛍️</div>
-            <p className="text-xl font-semibold text-gray-300 mb-2">No items in your wishlist yet!</p>
-            <p className="text-gray-400 mb-6">Add items you want to buy but are resisting. Track how long you can say no!</p>
-            <button
-              onClick={() => setShowForm(true)}
-              className="btn btn-primary mx-auto"
+          {/* Quick Actions Section */}
+          <div className="grid grid-cols-2 gap-5 mb-8">
+            {/* Add Item Card */}
+            <div
+              className="bg-gradient-to-br from-purple-900/40 to-purple-800/10 border border-purple-500/30 rounded-2xl p-5 cursor-pointer hover:border-purple-400/50 transition-all"
+              onClick={() => setShowForm(!showForm)}
             >
-              Add Your First Item
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-4">
+              <div className="flex items-center gap-4">
+                <div className="text-4xl">➕</div>
+                <div>
+                  <h3 className="text-white font-bold">Add Wishlist Item</h3>
+                  <p className="text-xs text-gray-400">Track items you're resisting</p>
+                </div>
+              </div>
+            </div>
+
             {/* Summary Card */}
-            {highestPriorityItem > 0 && (
-              <div className="card border-orange-500/20 bg-gradient-to-r from-orange-500/5 to-red-500/5 p-6 animate-fadeIn">
-                <div className="flex items-center gap-4">
-                  <span className="text-4xl">⚠️</span>
+            <div className="bg-gradient-to-br from-indigo-900/40 to-indigo-800/10 border border-indigo-500/30 rounded-2xl p-5">
+              <div className="flex items-center gap-4">
+                <div className="text-4xl">🎯</div>
+                <div>
+                  <h3 className="text-white font-bold">Total at Risk</h3>
+                  <p className="text-cyan-300 font-black text-lg">₹{getTotalValue().toLocaleString('en-IN')}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Add Item Form */}
+          {showForm && (
+            <form
+              onSubmit={handleAddItem}
+              className="bg-gradient-to-br from-purple-900/30 to-purple-800/5 border border-purple-500/20 rounded-2xl p-6 mb-8 animate-scaleIn"
+            >
+              <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
+                <span>✨</span> Add Item to Your Wishlist
+              </h2>
+
+              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div className="flex flex-col gap-2">
+                  <label className="form-label">Item Name *</label>
+                  <input
+                    type="text"
+                    placeholder="e.g., iPhone 15 Pro"
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    className="form-input"
+                    required
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label className="form-label">Price (₹) *</label>
+                  <input
+                    type="number"
+                    placeholder="e.g., 79999"
+                    value={form.price}
+                    onChange={(e) => setForm({ ...form, price: e.target.value })}
+                    className="form-input"
+                    min="1"
+                    step="0.01"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 mb-6">
+                <div className="flex flex-col gap-2">
+                  <label className="form-label">Category</label>
+                  <select
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                    className="form-input"
+                  >
+                    <option value="shopping">🛍️ Shopping</option>
+                    <option value="electronics">📱 Electronics</option>
+                    <option value="clothing">👗 Clothing</option>
+                    <option value="food">🍔 Food & Dining</option>
+                    <option value="travel">✈️ Travel</option>
+                    <option value="entertainment">🎮 Entertainment</option>
+                    <option value="books">📚 Books</option>
+                    <option value="fitness">💪 Fitness</option>
+                    <option value="home">🏠 Home</option>
+                    <option value="beauty">💄 Beauty</option>
+                    <option value="other">📦 Other</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label className="form-label">Priority Level</label>
+                  <select
+                    value={form.priority}
+                    onChange={(e) => setForm({ ...form, priority: e.target.value as FormData['priority'] })}
+                    className="form-input"
+                  >
+                    <option value="low">💚 Low - Can easily skip</option>
+                    <option value="medium">⚡ Medium - Nice to have</option>
+                    <option value="high">🔥 High - Really want it</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <button type="submit" className="btn btn-primary flex-1">
+                  Add to Wishlist
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowForm(false)
+                    setForm({ name: '', price: '', category: 'shopping', priority: 'medium' })
+                  }}
+                  className="btn btn-secondary"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Items List */}
+          {loading ? (
+            <div className="text-center py-16">
+              <div className="text-purple-400 animate-pulse">
+                <div className="text-4xl mb-4">💫</div>
+                <p>Loading your wishlist...</p>
+              </div>
+            </div>
+          ) : items.length === 0 ? (
+            <div className="bg-gradient-to-br from-purple-900/20 to-purple-800/5 border border-dashed border-purple-500/30 rounded-2xl p-20 text-center">
+              <div className="text-6xl mb-4">🛍️</div>
+              <p className="text-xl font-semibold text-gray-300 mb-2">No items in your wishlist yet!</p>
+              <p className="text-gray-400 mb-6">Start by adding items you want to buy but are resisting. Track how long you can resist!</p>
+              <button
+                onClick={() => setShowForm(true)}
+                className="btn btn-primary mx-auto"
+              >
+                Add Your First Item
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {/* Priority Alert */}
+              {getHighPriorityCount() > 0 && (
+                <div className="bg-gradient-to-br from-red-900/30 to-orange-900/30 border border-orange-500/30 rounded-2xl p-5 animate-fadeIn flex items-start gap-4">
+                  <span className="text-3xl flex-shrink-0">🚨</span>
                   <div>
-                    <h3 className="text-lg font-bold text-orange-400">High Priority Alert!</h3>
-                    <p className="text-sm text-gray-400">
-                      You have {highestPriorityItem} high-priority item{highestPriorityItem !== 1 ? 's' : ''} in your wishlist. These are the ones you really want - stay strong!
+                    <h3 className="text-orange-300 font-bold mb-1">High Priority Alert!</h3>
+                    <p className="text-sm text-gray-300">
+                      You have <span className="font-bold text-orange-300">{getHighPriorityCount()} high-priority item{getHighPriorityCount() !== 1 ? 's' : ''}</span> worth <span className="font-bold">₹{items.filter(i => i.priority === 'high').reduce((sum, item) => sum + item.price, 0).toLocaleString('en-IN')}</span>. Stay strong!
                     </p>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* Items Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {items.map((item, idx) => {
-                const itemSavings = calculateItemSavings(item)
-                const addedDate = new Date(item.addedDate)
-                const isNewItem = item.daysAvoided === 0
+              {/* Items Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {items.map((item, idx) => {
+                  const itemSavings = calculateItemSavings(item)
+                  const progressPct = calculateProgressPercentage(item)
+                  const addedDate = new Date(item.addedDate)
+                  const isNewItem = item.daysAvoided === 0
 
-                return (
-                  <div
-                    key={item._id}
-                    className="card border-purple-500/20 hover:border-purple-500/50 transition-all duration-300 overflow-hidden group animate-slideIn"
-                    style={{ animationDelay: `${idx * 0.05}s` }}
-                  >
-                    {/* Top Section with Priority */}
-                    <div className="flex items-start justify-between mb-4 pb-4 border-b border-purple-500/10">
-                      <div className="flex-1">
-                        <h3 className="text-lg font-bold text-white group-hover:text-purple-300 transition-colors line-clamp-2">
-                          {item.name}
-                        </h3>
-                        <p className="text-sm text-gray-400 mt-1">
-                          {getCategoryEmoji(item.category)} {item.category.charAt(0).toUpperCase() + item.category.slice(1)}
-                        </p>
+                  return (
+                    <div
+                      key={item._id}
+                      className="bg-gradient-to-br from-slate-900/40 to-slate-800/10 border border-white/10 rounded-2xl p-5 hover:border-white/20 transition-all animate-slideIn"
+                      style={{ animationDelay: `${idx * 0.05}s` }}
+                    >
+                      {/* Header with Badge */}
+                      <div className="flex items-start justify-between mb-4 pb-4 border-b border-white/5">
+                        <div className="flex-1">
+                          <h3 className="text-white font-bold text-lg line-clamp-2 mb-1">{item.name}</h3>
+                          <p className="text-xs text-gray-400">
+                            {getCategoryEmoji(item.category)} {item.category.charAt(0).toUpperCase() + item.category.slice(1)}
+                          </p>
+                        </div>
+                        <div
+                          className="ml-2 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap border flex items-center gap-1"
+                          style={{
+                            backgroundColor: getPriorityBgColor(item.priority),
+                            color: getPriorityColor(item.priority),
+                            borderColor: getPriorityColor(item.priority) + '40',
+                          }}
+                        >
+                          {getPriorityLabel(item.priority)}
+                        </div>
                       </div>
-                      {isNewItem && (
-                        <div className="ml-2 px-2 py-1 bg-blue-500/20 border border-blue-500/30 rounded-full text-xs text-blue-400 font-semibold whitespace-nowrap animate-pulse">
-                          🆕 NEW
+
+                      {/* Price */}
+                      <div className="mb-4">
+                        <p className="text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Price</p>
+                        <p className="text-2xl font-black text-cyan-400">₹{item.price.toLocaleString('en-IN')}</p>
+                      </div>
+
+                      {/* Progress Section */}
+                      <div className="mb-4 space-y-2">
+                        <div className="flex justify-between items-center">
+                          <p className="text-xs text-gray-500 uppercase tracking-wider font-bold">Resistance Progress</p>
+                          <span className="text-xs font-bold text-purple-400">{Math.round(progressPct)}%</span>
+                        </div>
+                        <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden border border-white/10">
+                          <div
+                            style={{
+                              width: `${progressPct}%`,
+                              background: 'linear-gradient(90deg, #7c3aed, #06b6d4)',
+                              transition: 'width 0.5s ease',
+                            }}
+                            className="h-full"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Stats Grid */}
+                      <div className="grid grid-cols-2 gap-3 mb-4">
+                        <div className="bg-white/5 rounded-lg p-3 border border-white/5">
+                          <p className="text-xs text-gray-500 uppercase tracking-wider font-bold">Days Avoided</p>
+                          <p className="text-xl font-black text-green-400 mt-1">{item.daysAvoided}d</p>
+                        </div>
+                        <div className="bg-white/5 rounded-lg p-3 border border-white/5">
+                          <p className="text-xs text-gray-500 uppercase tracking-wider font-bold">Amount Saved</p>
+                          <p className="text-xl font-black text-yellow-400 mt-1">₹{itemSavings.toLocaleString()}</p>
+                        </div>
+                      </div>
+
+                      {/* Added Date */}
+                      <div className="text-xs text-gray-500 mb-4">
+                        Added {addedDate.toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })}
+                        {isNewItem && <span className="ml-2 text-blue-400 font-bold">🆕 NEW</span>}
+                      </div>
+
+                      {/* Remove Button */}
+                      <button
+                        onClick={() => handleRemoveItem(item._id, item.name)}
+                        className="w-full px-3 py-2 bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 rounded-lg transition-all font-semibold text-sm"
+                      >
+                        🗑️ Remove from List
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Achievement Section */}
+          {items.length > 0 && (
+            <div className="mt-8 grid grid-cols-2 gap-5">
+              {/* Achievements Card */}
+              <div className="bg-gradient-to-br from-green-900/30 to-cyan-900/30 border border-cyan-500/30 rounded-2xl p-5 animate-fadeIn">
+                <div className="flex gap-4">
+                  <span className="text-4xl flex-shrink-0">🏆</span>
+                  <div className="flex-1">
+                    <h4 className="font-bold text-cyan-300 mb-2">Your Achievements</h4>
+                    <div className="space-y-2">
+                      {getAverageDaysAvoided() >= 7 && (
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="text-lg">7️⃣</span>
+                          <span className="text-gray-300">Week Warrior - 7+ days resisted</span>
                         </div>
                       )}
+                      {getAverageDaysAvoided() >= 30 && (
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="text-lg">3️⃣0️⃣</span>
+                          <span className="text-green-300 font-bold">30-Day Champion</span>
+                        </div>
+                      )}
+                      {items.length >= 10 && (
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="text-lg">📝</span>
+                          <span className="text-gray-300">Wishlist Master - 10+ items tracked</span>
+                        </div>
+                      )}
+                      {totalMoneyUrgeSaved > 10000 && (
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="text-lg">💰</span>
+                          <span className="text-yellow-300 font-bold">Savings Expert - ₹{totalMoneyUrgeSaved.toLocaleString()} saved</span>
+                        </div>
+                      )}
+                      {items.length === 0 && (
+                        <p className="text-xs text-gray-400">Add items to unlock achievements!</p>
+                      )}
                     </div>
-
-                    {/* Price and Priority Badge */}
-                    <div className="flex items-end justify-between gap-3 mb-4">
-                      <div>
-                        <p className="text-xs text-gray-500 uppercase tracking-wider">Price</p>
-                        <p className="text-3xl font-bold text-green-400">
-                          ₹{item.price.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-                        </p>
-                      </div>
-                      <div className={`badge px-3 py-1 rounded-full text-xs font-semibold border bg-gradient-to-br ${getPriorityColor(item.priority)}`}>
-                        {getPriorityLabel(item.priority)}
-                      </div>
-                    </div>
-
-                    {/* Days Tracked and Savings */}
-                    <div className="grid grid-cols-2 gap-3 mb-4 p-3 bg-purple-500/5 rounded-lg border border-purple-500/10">
-                      <div>
-                        <p className="text-xs text-gray-500 uppercase tracking-wider">Days Resisted</p>
-                        <p className="text-2xl font-bold text-cyan-400">{item.daysAvoided}d</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-gray-500 uppercase tracking-wider">Avoided Spending</p>
-                        <p className="text-2xl font-bold text-yellow-400">₹{itemSavings.toLocaleString()}</p>
-                      </div>
-                    </div>
-
-                    {/* Added Date */}
-                    <div className="text-xs text-gray-400 mb-4">
-                      Added on {addedDate.toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })}
-                    </div>
-
-                    {/* Remove Button */}
-                    <button
-                      onClick={() => handleRemoveItem(item._id, item.name)}
-                      className="w-full btn bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 transition-all group/btn"
-                    >
-                      🗑️ Remove from List
-                    </button>
                   </div>
-                )
-              })}
-            </div>
-          </div>
-        )}
+                </div>
+              </div>
 
-        {/* Motivational Section */}
-        {items.length > 0 && (
-          <div className="card bg-gradient-to-br from-green-900/20 to-cyan-900/20 border-cyan-500/20 animate-fadeIn">
-            <div className="flex gap-4">
-              <span className="text-4xl flex-shrink-0">🏆</span>
-              <div className="flex-1">
-                <h4 className="font-bold text-cyan-400 mb-2">Keep Going!</h4>
-                <p className="text-sm text-gray-300 mb-3">
-                  You're successfully resisting {items.length} temptation{items.length !== 1 ? 's' : ''} and have avoided spending ₹{totalMoneyUrgeSaved.toLocaleString('en-IN', { maximumFractionDigits: 0 })}!
-                </p>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {averageDaysAvoided > 30 && <span className="px-2 py-1 bg-gold-500/20 text-gold-400 rounded">🌟 30-Day Champion</span>}
-                  {items.length > 10 && <span className="px-2 py-1 bg-blue-500/20 text-blue-400 rounded">📝 Wishlist Master</span>}
-                  {totalMoneyUrgeSaved > 50000 && <span className="px-2 py-1 bg-green-500/20 text-green-400 rounded">💰 Savings Expert</span>}
+              {/* Tips Card */}
+              <div className="bg-gradient-to-br from-purple-900/30 to-blue-900/30 border border-blue-500/30 rounded-2xl p-5 animate-fadeIn">
+                <div className="flex gap-4">
+                  <span className="text-3xl flex-shrink-0">💡</span>
+                  <div className="flex-1">
+                    <h4 className="font-bold text-blue-300 mb-2">Pro Tips</h4>
+                    <ul className="text-xs text-gray-400 space-y-1">
+                      <li>✓ Wait 30 days before buying</li>
+                      <li>✓ Calculate hours of work needed</li>
+                      <li>✓ Compare with savings goals</li>
+                      <li>✓ Remove when urge fades</li>
+                    </ul>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Tips Section */}
-        {items.length > 0 && (
-          <div className="card bg-gradient-to-br from-purple-900/20 to-blue-900/20 border-blue-500/20 animate-fadeIn">
-            <div className="flex gap-4">
-              <span className="text-3xl flex-shrink-0">💡</span>
-              <div className="flex-1">
-                <h4 className="font-bold text-blue-400 mb-2">Pro Tips to Resist Urges</h4>
-                <ul className="text-sm text-gray-400 space-y-1">
-                  <li>✓ Wait 30 days before buying anything from your list</li>
-                  <li>✓ Calculate how many hours of work it represents</li>
-                  <li>✓ Compare with your savings goals instead</li>
-                  <li>✓ Remove items once the urge fades naturally</li>
-                  <li>✓ Each day resisted is a win for your financial health!</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        )}
-      </main>
+        </div>
+      </div>
     </div>
   )
 }

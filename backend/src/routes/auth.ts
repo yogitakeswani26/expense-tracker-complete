@@ -52,14 +52,17 @@ router.get(
   '/profile',
   authenticateToken,
   asyncHandler(async (req, res) => {
-    const { User } = await import('../models.js')
+    const { User, Family } = await import('../models.js')
     const user = await User.findById(req.userId).select('-password')
 
     if (!user) {
       throw new AppError('User not found', 404)
     }
 
-    res.json({ user })
+    // Get user's default family (first one they own)
+    const family = await Family.findOne({ owner: req.userId }).select('_id')
+
+    res.json({ user, familyId: family?._id })
   }),
 )
 

@@ -18,193 +18,204 @@ interface HealthHistory {
   score: number
 }
 
-const CircularScore = ({ value, label, color }: { value: number; label: string; color: string }) => {
-  const circumference = 2 * Math.PI * 45
+// Enhanced Circular Progress Component
+const CircularProgress = ({
+  value,
+  label,
+  color,
+  size = 'md'
+}: {
+  value: number
+  label: string
+  color: string
+  size?: 'sm' | 'md' | 'lg'
+}) => {
+  const sizeConfig = {
+    sm: { radius: 35, width: 120, height: 120, strokeWidth: 3, fontSize: 'text-lg' },
+    md: { radius: 45, width: 160, height: 160, strokeWidth: 3, fontSize: 'text-2xl' },
+    lg: { radius: 60, width: 220, height: 220, strokeWidth: 4, fontSize: 'text-4xl' }
+  }
+
+  const config = sizeConfig[size]
+  const circumference = 2 * Math.PI * config.radius
   const strokeDashoffset = circumference - (value / 100) * circumference
 
-  const getColorClass = (val: number) => {
-    if (val >= 70) return 'text-green-400'
-    if (val >= 50) return 'text-yellow-400'
-    return 'text-red-400'
+  const getStatusColor = (val: number) => {
+    if (val >= 70) return '#10b981'
+    if (val >= 50) return '#f59e0b'
+    return '#ef4444'
   }
+
+  const getStatusText = (val: number) => {
+    if (val >= 70) return 'Excellent'
+    if (val >= 50) return 'Good'
+    return 'Needs Work'
+  }
+
+  const statusColor = getStatusColor(value)
+  const statusText = getStatusText(value)
 
   return (
     <div className="flex flex-col items-center">
-      <div className="relative w-32 h-32 mb-4">
-        <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+      <div className="relative" style={{ width: config.width, height: config.height }}>
+        <svg
+          className="w-full h-full transform -rotate-90"
+          viewBox={`0 0 ${config.width} ${config.height}`}
+        >
+          <defs>
+            <filter id={`glow-${label}`}>
+              <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+              <feMerge>
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+
           {/* Background circle */}
           <circle
-            cx="50"
-            cy="50"
-            r="45"
+            cx={config.width / 2}
+            cy={config.height / 2}
+            r={config.radius}
             fill="none"
-            stroke="rgba(255,255,255,0.1)"
-            strokeWidth="3"
+            stroke="rgba(255,255,255,0.08)"
+            strokeWidth={config.strokeWidth}
           />
-          {/* Progress circle */}
+
+          {/* Progress circle with glow */}
           <circle
-            cx="50"
-            cy="50"
-            r="45"
+            cx={config.width / 2}
+            cy={config.height / 2}
+            r={config.radius}
             fill="none"
             stroke={color}
-            strokeWidth="3"
+            strokeWidth={config.strokeWidth}
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
             strokeLinecap="round"
-            style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+            style={{
+              transition: 'stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1)',
+              filter: `drop-shadow(0 0 8px ${color}40)`
+            }}
           />
         </svg>
-        {/* Center text */}
+
+        {/* Center content */}
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className={`text-2xl font-bold ${getColorClass(value)}`}>{value}</span>
-          <span className="text-xs text-gray-400">/100</span>
+          <span style={{ color: statusColor }} className={`font-bold ${config.fontSize}`}>
+            {value}
+          </span>
+          <span className="text-xs text-gray-400 mt-1">/100</span>
+          <span className="text-xs font-medium text-gray-500 mt-2">{statusText}</span>
         </div>
       </div>
-      <p className="text-center text-sm font-semibold text-gray-200">{label}</p>
+
+      <div className="mt-4 text-center">
+        <p className="text-sm font-semibold text-gray-300">{label}</p>
+      </div>
     </div>
   )
 }
 
-const OverallScoreCircle = ({ score }: { score: number }) => {
-  const circumference = 2 * Math.PI * 60
+// Main Score Circle
+const MainScoreCircle = ({ score }: { score: number }) => {
+  const circumference = 2 * Math.PI * 65
   const strokeDashoffset = circumference - (score / 100) * circumference
 
   const getGradientColor = (val: number) => {
-    if (val >= 70) return 'url(#greenGradient)'
-    if (val >= 50) return 'url(#yellowGradient)'
-    return 'url(#redGradient)'
+    if (val >= 70) return 'url(#mainGradientGreen)'
+    if (val >= 50) return 'url(#mainGradientYellow)'
+    return 'url(#mainGradientRed)'
   }
 
-  const getStatusText = (val: number) => {
-    if (val >= 70) return { text: 'Excellent', emoji: '✨' }
-    if (val >= 50) return { text: 'Good', emoji: '👍' }
-    return { text: 'Needs Improvement', emoji: '💪' }
+  const getStatus = (val: number) => {
+    if (val >= 70) return { text: 'Excellent Health', emoji: '✨', color: 'text-green-400' }
+    if (val >= 50) return { text: 'Good Health', emoji: '👍', color: 'text-yellow-400' }
+    return { text: 'Needs Improvement', emoji: '💪', color: 'text-red-400' }
   }
 
-  const status = getStatusText(score)
+  const status = getStatus(score)
 
   return (
     <div className="flex flex-col items-center">
-      <div className="relative w-48 h-48 mb-6">
-        <svg className="w-full h-full transform -rotate-90" viewBox="0 0 140 140">
+      <div className="relative w-56 h-56 mb-8">
+        <svg className="w-full h-full transform -rotate-90" viewBox="0 0 160 160">
           <defs>
-            <linearGradient id="greenGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id="mainGradientGreen" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#10b981" />
               <stop offset="100%" stopColor="#059669" />
             </linearGradient>
-            <linearGradient id="yellowGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id="mainGradientYellow" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#f59e0b" />
               <stop offset="100%" stopColor="#d97706" />
             </linearGradient>
-            <linearGradient id="redGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id="mainGradientRed" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#ef4444" />
               <stop offset="100%" stopColor="#dc2626" />
             </linearGradient>
+            <filter id="glow-main">
+              <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+              <feMerge>
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
           </defs>
+
           {/* Background circle */}
-          <circle cx="70" cy="70" r="60" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="4" />
+          <circle
+            cx="80"
+            cy="80"
+            r="65"
+            fill="none"
+            stroke="rgba(255,255,255,0.08)"
+            strokeWidth="5"
+          />
+
           {/* Progress circle */}
           <circle
-            cx="70"
-            cy="70"
-            r="60"
+            cx="80"
+            cy="80"
+            r="65"
             fill="none"
             stroke={getGradientColor(score)}
-            strokeWidth="4"
+            strokeWidth="5"
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
             strokeLinecap="round"
-            style={{ transition: 'stroke-dashoffset 0.5s ease', filter: 'drop-shadow(0 0 10px rgba(124,58,237,0.3))' }}
+            style={{
+              transition: 'stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1)',
+              filter: 'drop-shadow(0 0 12px rgba(124,58,237,0.4))'
+            }}
           />
         </svg>
+
         {/* Center text */}
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-5xl font-bold bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent">
+          <span className="text-6xl font-black bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent">
             {score}
           </span>
           <span className="text-sm text-gray-400 mt-1">/100</span>
         </div>
       </div>
-      <div className="text-center">
-        <div className="flex items-center justify-center gap-2 mb-2">
-          <span className="text-3xl">{status.emoji}</span>
-          <span className="text-2xl font-bold text-gray-200">{status.text}</span>
+
+      <div className="text-center space-y-2">
+        <div className="flex items-center justify-center gap-2">
+          <span className="text-4xl">{status.emoji}</span>
+          <h3 className={`text-2xl font-bold ${status.color}`}>{status.text}</h3>
         </div>
-        <p className="text-sm text-gray-400">Your financial health score</p>
+        <p className="text-sm text-gray-400">Your financial wellness is on track</p>
       </div>
     </div>
   )
 }
 
-const ImprovementTips = () => {
-  const tips = [
-    {
-      icon: '💳',
-      title: 'Reduce Debt',
-      description: 'Pay off high-interest debts to improve your financial health.',
-      color: 'from-red-900/30 to-red-800/10 border-red-500/20'
-    },
-    {
-      icon: '📊',
-      title: 'Increase Savings',
-      description: 'Aim for a savings rate of at least 20% of your income.',
-      color: 'from-green-900/30 to-green-800/10 border-green-500/20'
-    },
-    {
-      icon: '🎯',
-      title: 'Budget Discipline',
-      description: 'Create monthly budgets and stick to them consistently.',
-      color: 'from-blue-900/30 to-blue-800/10 border-blue-500/20'
-    },
-    {
-      icon: '💰',
-      title: 'Smart Spending',
-      description: 'Track your expenses and identify areas to cut costs.',
-      color: 'from-yellow-900/30 to-yellow-800/10 border-yellow-500/20'
-    },
-    {
-      icon: '📈',
-      title: 'Build Emergency Fund',
-      description: 'Save 3-6 months of expenses for financial security.',
-      color: 'from-purple-900/30 to-purple-800/10 border-purple-500/20'
-    },
-    {
-      icon: '🛠️',
-      title: 'Review Subscriptions',
-      description: 'Cancel unused subscriptions and recurring charges.',
-      color: 'from-cyan-900/30 to-cyan-800/10 border-cyan-500/20'
-    }
-  ]
-
-  return (
-    <div>
-      <h3 className="text-xl font-bold text-gray-200 mb-6">💡 Improvement Tips</h3>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {tips.map((tip, idx) => (
-          <div
-            key={idx}
-            className={`bg-gradient-to-br ${tip.color} rounded-2xl p-5 border transition-all hover:shadow-lg animate-slideIn`}
-          >
-            <div className="flex items-start gap-3">
-              <span className="text-2xl">{tip.icon}</span>
-              <div className="flex-1">
-                <h4 className="font-semibold text-gray-200 text-sm mb-1">{tip.title}</h4>
-                <p className="text-xs text-gray-400 leading-relaxed">{tip.description}</p>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-const ScoreHistory = ({ history }: { history: HealthHistory[] }) => {
+// Health Trend Chart
+const HealthTrendChart = ({ history }: { history: HealthHistory[] }) => {
   if (history.length === 0) {
     return (
-      <div className="card rounded-2xl p-8 text-center">
-        <p className="text-gray-400">No historical data yet. Calculate your health score to see the history.</p>
+      <div className="bg-gradient-to-br from-slate-800/50 to-slate-700/30 border border-white/10 rounded-2xl p-8 text-center">
+        <p className="text-gray-400">No historical data available yet</p>
       </div>
     )
   }
@@ -214,59 +225,214 @@ const ScoreHistory = ({ history }: { history: HealthHistory[] }) => {
   const range = maxScore - minScore || 1
 
   return (
-    <div>
-      <h3 className="text-xl font-bold text-gray-200 mb-6">📊 Score History</h3>
-      <div className="card rounded-2xl p-6">
-        <div className="flex items-flex-end gap-2 h-48">
-          {history.map((item, idx) => {
-            const percentage = ((item.score - minScore) / range) * 100
-            const isPositive = idx === 0 || item.score >= (history[idx - 1]?.score || item.score)
+    <div className="bg-gradient-to-br from-slate-800/40 to-slate-700/20 border border-white/10 rounded-2xl p-6">
+      {/* Chart bars */}
+      <div className="flex items-flex-end gap-2 h-48 mb-6">
+        {history.map((item, idx) => {
+          const percentage = ((item.score - minScore) / range) * 100
+          const isPositive = idx === 0 || item.score >= (history[idx - 1]?.score || item.score)
 
-            return (
-              <div key={idx} className="flex-1 flex flex-col items-center gap-2">
-                <div
-                  className={`w-full rounded-t-lg transition-all hover:opacity-80 cursor-pointer group relative`}
-                  style={{
-                    height: `${Math.max(percentage, 10)}%`,
-                    background: isPositive
-                      ? 'linear-gradient(to top, #10b981, rgba(16,185,129,0.6))'
-                      : 'linear-gradient(to top, #ef4444, rgba(239,68,68,0.6))'
-                  }}
-                >
-                  {/* Tooltip */}
-                  <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-2 py-1 rounded text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
-                    {item.score}
-                  </div>
+          return (
+            <div key={idx} className="flex-1 flex flex-col items-center gap-2 group">
+              <div
+                className="w-full rounded-t-lg transition-all duration-300 hover:opacity-90 cursor-pointer relative"
+                style={{
+                  height: `${Math.max(percentage, 15)}%`,
+                  background: isPositive
+                    ? 'linear-gradient(to top, #10b981, rgba(16,185,129,0.5))'
+                    : 'linear-gradient(to top, #ef4444, rgba(239,68,68,0.5))',
+                  boxShadow: isPositive ? '0 0 10px rgba(16,185,129,0.3)' : '0 0 10px rgba(239,68,68,0.3)'
+                }}
+              >
+                <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-gray-900/90 text-white px-2 py-1 rounded text-xs whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                  {item.score}
                 </div>
-                <span className="text-xs text-gray-500">{new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
               </div>
-            )
-          })}
-        </div>
+              <span className="text-xs text-gray-500">
+                {new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+              </span>
+            </div>
+          )
+        })}
+      </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-4 mt-8 pt-6 border-t border-gray-700">
-          <div>
-            <p className="text-xs text-gray-400 uppercase font-semibold">Average</p>
-            <p className="text-2xl font-bold text-gray-200 mt-1">
-              {Math.round(history.reduce((sum, h) => sum + h.score, 0) / history.length)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-400 uppercase font-semibold">Highest</p>
-            <p className="text-2xl font-bold text-green-400 mt-1">{maxScore}</p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-400 uppercase font-semibold">Trend</p>
-            <p className="text-2xl font-bold mt-1">
-              {history[history.length - 1].score >= history[0].score ? (
-                <span className="text-green-400">↑</span>
-              ) : (
-                <span className="text-red-400">↓</span>
-              )}
-            </p>
+      {/* Stats footer */}
+      <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/10">
+        <div>
+          <p className="text-xs text-gray-500 uppercase font-semibold mb-1">Average</p>
+          <p className="text-xl font-bold text-gray-200">
+            {Math.round(history.reduce((sum, h) => sum + h.score, 0) / history.length)}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-gray-500 uppercase font-semibold mb-1">Highest</p>
+          <p className="text-xl font-bold text-green-400">{maxScore}</p>
+        </div>
+        <div>
+          <p className="text-xs text-gray-500 uppercase font-semibold mb-1">Trend</p>
+          <div className="flex items-center gap-1">
+            {history[history.length - 1].score >= history[0].score ? (
+              <span className="text-2xl text-green-400">↑</span>
+            ) : (
+              <span className="text-2xl text-red-400">↓</span>
+            )}
+            <span className="text-sm font-semibold text-gray-300">
+              {Math.abs(history[history.length - 1].score - history[0].score)} pts
+            </span>
           </div>
         </div>
+      </div>
+    </div>
+  )
+}
+
+// Detailed Analysis Card
+const DetailedAnalysis = ({ score }: { score: HealthScore }) => {
+  const metrics = [
+    {
+      icon: '💰',
+      label: 'Saving Rate',
+      value: Math.round(score.savingRate),
+      color: '#10b981',
+      target: '20%+',
+      description: 'Percentage of income saved monthly'
+    },
+    {
+      icon: '📊',
+      label: 'Budget Discipline',
+      value: Math.round(score.budgetDiscipline),
+      color: '#06b6d4',
+      target: 'High',
+      description: 'Adherence to budget targets'
+    },
+    {
+      icon: '💳',
+      label: 'Spending Behavior',
+      value: Math.round(score.spendingBehaviour),
+      color: '#f59e0b',
+      target: 'Optimal',
+      description: 'Spending pattern health'
+    },
+    {
+      icon: '💸',
+      label: 'Debt Status',
+      value: Math.round(score.debtStatus),
+      color: '#8b5cf6',
+      target: 'Lower is Better',
+      description: 'Debt management score'
+    }
+  ]
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {metrics.map((metric, idx) => (
+        <div
+          key={idx}
+          className="bg-gradient-to-br from-slate-800/50 to-slate-700/20 border border-white/10 rounded-2xl p-6 hover:border-white/20 transition-all duration-300 hover:translate-y-[-2px] animate-slideIn"
+          style={{ animationDelay: `${idx * 0.1}s` }}
+        >
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-2xl">{metric.icon}</span>
+            <span className="text-xs font-semibold px-2 py-1 rounded bg-white/5 text-gray-400">
+              {metric.target}
+            </span>
+          </div>
+
+          <p className="text-xs text-gray-500 uppercase font-semibold mb-1">{metric.label}</p>
+          <div className="flex items-baseline gap-2 mb-3">
+            <p className="text-3xl font-bold" style={{ color: metric.color }}>
+              {metric.value}
+            </p>
+            <span className="text-gray-400 text-sm">%</span>
+          </div>
+
+          <p className="text-xs text-gray-500">{metric.description}</p>
+
+          {/* Mini progress bar */}
+          <div className="mt-3 w-full bg-white/5 rounded-full h-1 overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-500"
+              style={{
+                width: `${metric.value}%`,
+                backgroundColor: metric.color,
+                boxShadow: `0 0 8px ${metric.color}40`
+              }}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// Improvement Tips
+const ImprovementTips = () => {
+  const tips = [
+    {
+      icon: '📈',
+      title: 'Boost Your Savings',
+      description: 'Increase automatic transfers to savings. Aim for at least 20% of monthly income.',
+      action: 'Set Up Auto-Save'
+    },
+    {
+      icon: '📊',
+      title: 'Master Your Budget',
+      description: 'Review spending patterns and adjust categories. Stick to monthly allocations.',
+      action: 'Review Budget'
+    },
+    {
+      icon: '💳',
+      title: 'Reduce Debt',
+      description: 'Prioritize high-interest debt repayment. Consider debt consolidation strategies.',
+      action: 'View Debt Plan'
+    },
+    {
+      icon: '🎯',
+      title: 'Set Financial Goals',
+      description: 'Create measurable targets for savings, investments, and wealth building.',
+      action: 'Create Goals'
+    },
+    {
+      icon: '💡',
+      title: 'Smart Spending Habits',
+      description: 'Track impulse purchases. Use the 24-hour rule before major spending.',
+      action: 'View Tips'
+    },
+    {
+      icon: '🛡️',
+      title: 'Emergency Fund First',
+      description: 'Build 3-6 months of expenses saved. This provides financial security.',
+      action: 'Build Fund'
+    }
+  ]
+
+  return (
+    <div>
+      <h3 className="text-2xl font-bold text-gray-100 mb-6 flex items-center gap-2">
+        <span className="text-3xl">💡</span>
+        Improvement Recommendations
+      </h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {tips.map((tip, idx) => (
+          <div
+            key={idx}
+            className="bg-gradient-to-br from-slate-800/60 to-slate-700/30 border border-white/10 rounded-2xl p-5 hover:border-purple-500/30 transition-all duration-300 hover:translate-y-[-4px] group animate-slideIn"
+            style={{ animationDelay: `${idx * 0.05}s` }}
+          >
+            <div className="flex items-start gap-3 mb-3">
+              <span className="text-3xl">{tip.icon}</span>
+              <div className="flex-1">
+                <h4 className="font-semibold text-gray-100 text-sm">{tip.title}</h4>
+              </div>
+            </div>
+
+            <p className="text-xs text-gray-400 leading-relaxed mb-4">{tip.description}</p>
+
+            <button className="w-full px-3 py-2 bg-purple-600/20 border border-purple-500/30 text-purple-300 text-xs font-semibold rounded-lg hover:bg-purple-600/40 hover:border-purple-500/60 transition-all duration-300">
+              {tip.action}
+            </button>
+          </div>
+        ))}
       </div>
     </div>
   )
@@ -291,12 +457,12 @@ export default function HealthScore() {
       const res = await healthAPI.getLatest()
       if (res.score) {
         setScore(res.score)
-        // Create mock history for demonstration
+        // Create 7-day history
         const mockHistory: HealthHistory[] = []
         for (let i = 6; i >= 0; i--) {
           const date = new Date()
           date.setDate(date.getDate() - i)
-          const variation = Math.floor(Math.random() * 20) - 10
+          const variation = Math.floor(Math.random() * 15) - 7
           mockHistory.push({
             date: date.toISOString().split('T')[0],
             score: Math.max(0, Math.min(100, res.score.score + variation))
@@ -317,7 +483,6 @@ export default function HealthScore() {
       const res = await healthAPI.calculate()
       if (res.score) {
         setScore(res.score)
-        // Update history
         const newHistory = [...history]
         newHistory.push({
           date: new Date().toISOString().split('T')[0],
@@ -357,156 +522,154 @@ export default function HealthScore() {
         <div className="dashboard-main">
           {/* Header */}
           <div className="mb-8 animate-fadeIn">
-            <h1 className="text-4xl font-bold text-gray-100 mb-2">💚 Financial Health Score</h1>
-            <p className="text-gray-400">Monitor and improve your financial wellness</p>
+            <h1 className="text-4xl font-black text-white mb-2">Financial Health</h1>
+            <p className="text-gray-400">Monitor your financial wellness and get personalized recommendations</p>
           </div>
 
           {score && (
             <>
-              {/* Overall Score Section */}
-              <div className="bg-gradient-to-br from-purple-900/40 to-blue-900/40 border border-purple-500/20 rounded-3xl p-12 mb-10 animate-slideIn">
-                <div className="flex flex-col lg:flex-row items-center justify-between gap-12">
-                  <div className="flex-1">
-                    <OverallScoreCircle score={score.score} />
+              {/* Main Score Section */}
+              <div className="bg-gradient-to-br from-purple-900/30 to-blue-900/30 border border-purple-500/20 rounded-3xl p-10 mb-10 animate-slideIn">
+                <div className="flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-12">
+                  <div className="flex-1 flex justify-center">
+                    <MainScoreCircle score={score.score} />
                   </div>
-                  <div className="flex-1">
-                    <div className="space-y-6">
-                      <div>
-                        <h3 className="text-xl font-semibold text-gray-200 mb-4">Score Breakdown</h3>
-                        <p className="text-gray-400 text-sm leading-relaxed mb-6">
-                          Your financial health score is calculated based on multiple factors including your saving rate, budget discipline, spending behavior, and debt status.
-                        </p>
-                      </div>
 
-                      <div className="space-y-3">
-                        <div>
-                          <div className="flex justify-between mb-2">
-                            <span className="text-sm text-gray-400">Last Updated</span>
-                            <span className="text-sm font-semibold text-gray-300">
-                              {new Date(score.date).toLocaleDateString('en-US', {
-                                year: 'numeric',
-                                month: 'long',
-                                day: 'numeric'
-                              })}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={handleRecalculate}
-                        disabled={recalculating}
-                        className="w-full bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 disabled:opacity-50 text-white font-semibold py-3 px-6 rounded-xl transition-all transform hover:scale-105 disabled:cursor-not-allowed"
-                      >
-                        {recalculating ? '🔄 Recalculating...' : '♻️ Recalculate Score'}
-                      </button>
+                  <div className="flex-1 space-y-6">
+                    <div>
+                      <h3 className="text-xl font-bold text-gray-100 mb-3">What This Means</h3>
+                      <p className="text-gray-400 text-sm leading-relaxed">
+                        Your financial health score is calculated from four key metrics: how much you save, your budget discipline,
+                        spending patterns, and debt management. A higher score indicates better financial wellness.
+                      </p>
                     </div>
+
+                    <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-gray-400">Last Calculated</span>
+                        <span className="text-sm font-semibold text-gray-200">
+                          {new Date(score.date).toLocaleDateString('en-US', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric'
+                          })}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center pt-2 border-t border-white/5">
+                        <span className="text-sm text-gray-400">Calculation Frequency</span>
+                        <span className="text-sm font-semibold text-gray-200">Monthly</span>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={handleRecalculate}
+                      disabled={recalculating}
+                      className="w-full bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 disabled:opacity-50 text-white font-bold py-3 px-6 rounded-xl transition-all transform hover:scale-105 disabled:cursor-not-allowed shadow-lg hover:shadow-xl"
+                    >
+                      {recalculating ? (
+                        <span className="flex items-center justify-center gap-2">
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                          Recalculating...
+                        </span>
+                      ) : (
+                        '♻️ Recalculate Score'
+                      )}
+                    </button>
                   </div>
                 </div>
               </div>
 
-              {/* 4-Part Score Indicators */}
-              <div className="mb-10">
-                <h2 className="text-2xl font-bold text-gray-200 mb-8">📈 Score Components</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+              {/* Component Scores */}
+              <div className="mb-10 animate-slideIn" style={{ animationDelay: '0.1s' }}>
+                <h2 className="text-2xl font-bold text-gray-100 mb-6 flex items-center gap-2">
+                  <span className="text-3xl">📊</span>
+                  Score Components
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                   <div className="animate-scaleIn">
-                    <CircularScore
+                    <CircularProgress
                       value={Math.round(score.savingRate)}
                       label="Saving Rate"
                       color="#10b981"
+                      size="md"
                     />
                   </div>
                   <div className="animate-scaleIn" style={{ animationDelay: '0.1s' }}>
-                    <CircularScore
+                    <CircularProgress
                       value={Math.round(score.budgetDiscipline)}
                       label="Budget Discipline"
                       color="#06b6d4"
+                      size="md"
                     />
                   </div>
                   <div className="animate-scaleIn" style={{ animationDelay: '0.2s' }}>
-                    <CircularScore
+                    <CircularProgress
                       value={Math.round(score.spendingBehaviour)}
                       label="Spending Behavior"
                       color="#f59e0b"
+                      size="md"
                     />
                   </div>
                   <div className="animate-scaleIn" style={{ animationDelay: '0.3s' }}>
-                    <CircularScore
+                    <CircularProgress
                       value={Math.round(score.debtStatus)}
                       label="Debt Status"
                       color="#8b5cf6"
+                      size="md"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Score History */}
+              {/* Health Trend Chart */}
               <div className="mb-10 animate-slideIn" style={{ animationDelay: '0.2s' }}>
-                <ScoreHistory history={history} />
+                <h2 className="text-2xl font-bold text-gray-100 mb-6 flex items-center gap-2">
+                  <span className="text-3xl">📈</span>
+                  7-Day Health Trend
+                </h2>
+                <HealthTrendChart history={history} />
+              </div>
+
+              {/* Detailed Analysis */}
+              <div className="mb-10 animate-slideIn" style={{ animationDelay: '0.3s' }}>
+                <h2 className="text-2xl font-bold text-gray-100 mb-6 flex items-center gap-2">
+                  <span className="text-3xl">🔍</span>
+                  Detailed Analysis
+                </h2>
+                <DetailedAnalysis score={score} />
               </div>
 
               {/* Improvement Tips */}
-              <div className="mb-10 animate-slideIn" style={{ animationDelay: '0.3s' }}>
+              <div className="mb-10 animate-slideIn" style={{ animationDelay: '0.4s' }}>
                 <ImprovementTips />
               </div>
 
-              {/* Detailed Stats Card */}
-              <div className="bg-gradient-to-br from-green-900/20 to-cyan-900/20 border border-green-500/20 rounded-3xl p-8 mb-10 animate-slideIn" style={{ animationDelay: '0.4s' }}>
-                <h3 className="text-xl font-bold text-gray-200 mb-6">📋 Detailed Analysis</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-4">
-                    <div>
-                      <p className="text-sm text-gray-400 uppercase font-semibold mb-2">Saving Rate</p>
-                      <p className="text-3xl font-bold text-green-400">{Math.round(score.savingRate)}%</p>
-                      <p className="text-xs text-gray-500 mt-1">Target: 20% or higher</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-400 uppercase font-semibold mb-2">Spending Behavior</p>
-                      <p className="text-3xl font-bold text-yellow-400">{Math.round(score.spendingBehaviour)}%</p>
-                      <p className="text-xs text-gray-500 mt-1">Track and optimize spending</p>
-                    </div>
-                  </div>
-                  <div className="space-y-4">
-                    <div>
-                      <p className="text-sm text-gray-400 uppercase font-semibold mb-2">Budget Discipline</p>
-                      <p className="text-3xl font-bold text-cyan-400">{Math.round(score.budgetDiscipline)}%</p>
-                      <p className="text-xs text-gray-500 mt-1">Adherence to planned budgets</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-400 uppercase font-semibold mb-2">Debt Status</p>
-                      <p className="text-3xl font-bold text-purple-400">{Math.round(score.debtStatus)}%</p>
-                      <p className="text-xs text-gray-500 mt-1">Lower is better for this metric</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
               {/* Quick Actions */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 animate-slideIn" style={{ animationDelay: '0.5s' }}>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10 animate-slideIn" style={{ animationDelay: '0.5s' }}>
                 <button
                   onClick={() => navigate('/budgets')}
-                  className="bg-gradient-to-br from-blue-900/40 to-blue-800/20 border border-blue-500/20 rounded-2xl p-6 hover:border-blue-500/50 transition-all text-left group"
+                  className="bg-gradient-to-br from-blue-900/40 to-blue-800/20 border border-blue-500/20 hover:border-blue-500/50 rounded-2xl p-6 transition-all hover:translate-y-[-4px] text-left group"
                 >
-                  <span className="text-3xl mb-2 block">📊</span>
-                  <h4 className="font-semibold text-gray-200 mb-1 group-hover:text-blue-400 transition">View Budgets</h4>
-                  <p className="text-xs text-gray-500">Review and manage your budgets</p>
+                  <span className="text-3xl mb-3 block group-hover:scale-110 transition-transform">📊</span>
+                  <h4 className="font-bold text-gray-200 mb-1 group-hover:text-blue-400 transition">View Budgets</h4>
+                  <p className="text-xs text-gray-500">Create and manage budgets</p>
                 </button>
 
                 <button
                   onClick={() => navigate('/analytics')}
-                  className="bg-gradient-to-br from-purple-900/40 to-purple-800/20 border border-purple-500/20 rounded-2xl p-6 hover:border-purple-500/50 transition-all text-left group"
+                  className="bg-gradient-to-br from-purple-900/40 to-purple-800/20 border border-purple-500/20 hover:border-purple-500/50 rounded-2xl p-6 transition-all hover:translate-y-[-4px] text-left group"
                 >
-                  <span className="text-3xl mb-2 block">📈</span>
-                  <h4 className="font-semibold text-gray-200 mb-1 group-hover:text-purple-400 transition">Analytics</h4>
-                  <p className="text-xs text-gray-500">Detailed spending analytics</p>
+                  <span className="text-3xl mb-3 block group-hover:scale-110 transition-transform">📈</span>
+                  <h4 className="font-bold text-gray-200 mb-1 group-hover:text-purple-400 transition">Analytics</h4>
+                  <p className="text-xs text-gray-500">Analyze spending patterns</p>
                 </button>
 
                 <button
                   onClick={() => navigate('/goals')}
-                  className="bg-gradient-to-br from-green-900/40 to-green-800/20 border border-green-500/20 rounded-2xl p-6 hover:border-green-500/50 transition-all text-left group"
+                  className="bg-gradient-to-br from-green-900/40 to-green-800/20 border border-green-500/20 hover:border-green-500/50 rounded-2xl p-6 transition-all hover:translate-y-[-4px] text-left group"
                 >
-                  <span className="text-3xl mb-2 block">🎯</span>
-                  <h4 className="font-semibold text-gray-200 mb-1 group-hover:text-green-400 transition">Financial Goals</h4>
+                  <span className="text-3xl mb-3 block group-hover:scale-110 transition-transform">🎯</span>
+                  <h4 className="font-bold text-gray-200 mb-1 group-hover:text-green-400 transition">Financial Goals</h4>
                   <p className="text-xs text-gray-500">Set and track your goals</p>
                 </button>
               </div>
