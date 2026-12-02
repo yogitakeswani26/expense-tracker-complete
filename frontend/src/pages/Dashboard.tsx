@@ -34,7 +34,6 @@ export default function Dashboard() {
   const income = data?.totalIncome || 0
   const expense = data?.totalExpense || 0
   const balance = income - expense
-  const saveRate = income > 0 ? Math.round((balance / income) * 100) : 0
 
   // Mini chart data
   const sparkData = [
