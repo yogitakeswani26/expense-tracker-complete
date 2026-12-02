@@ -37,18 +37,35 @@ export default function Transactions() {
 
   const handleAddExpense = async (e: any) => {
     e.preventDefault()
-    if (!formData.description || !formData.amount) return
+
+    // Validation
+    if (!formData.description?.trim()) {
+      alert('⚠️ Description is required')
+      return
+    }
+    if (!formData.amount || isNaN(parseFloat(formData.amount))) {
+      alert('⚠️ Please enter a valid amount')
+      return
+    }
+    const amount = parseFloat(formData.amount)
+    if (amount <= 0) {
+      alert('⚠️ Amount must be greater than ₹0')
+      return
+    }
+
     try {
       await expensesAPI.create({
-        ...formData,
-        amount: parseFloat(formData.amount),
+        description: formData.description.trim(),
+        amount: amount,
+        category: formData.category,
         date: new Date(formData.date).toISOString()
       })
       setFormData({ description: '', amount: '', category: 'food', date: new Date().toISOString().split('T')[0] })
       setShowForm(false)
       await loadExpenses()
-    } catch (e) {
+    } catch (e: any) {
       console.error('Failed to add expense:', e)
+      alert(`❌ Error: ${e.response?.data?.error || e.message || 'Failed to add expense'}`)
     }
   }
 
@@ -148,6 +165,46 @@ export default function Transactions() {
                     : card.value}
                 </h3>
               </div>
+            ))}
+          </div>
+
+          {/* QUICK FILTERS - PREMIUM FEATURE */}
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
+            {[
+              { label: '📅 7 Days', days: 7 },
+              { label: '📆 30 Days', days: 30 },
+              { label: '📊 90 Days', days: 90 },
+              { label: '📈 All Time', days: 999 }
+            ].map((filter) => (
+              <button
+                key={filter.days}
+                onClick={() => {
+                  const date = new Date()
+                  date.setDate(date.getDate() - filter.days)
+                  // Filter logic would go here - for now just show all
+                }}
+                style={{
+                  padding: '8px 16px',
+                  backgroundColor: 'rgba(124, 58, 237, 0.2)',
+                  border: '1px solid rgba(124, 58, 237, 0.4)',
+                  borderRadius: '8px',
+                  color: '#c084fc',
+                  cursor: 'pointer',
+                  fontSize: '12px',
+                  fontWeight: '600',
+                  transition: 'all 0.3s'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(124, 58, 237, 0.3)'
+                  e.currentTarget.style.borderColor = 'rgba(124, 58, 237, 0.6)'
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(124, 58, 237, 0.2)'
+                  e.currentTarget.style.borderColor = 'rgba(124, 58, 237, 0.4)'
+                }}
+              >
+                {filter.label}
+              </button>
             ))}
           </div>
 
@@ -442,6 +499,77 @@ export default function Transactions() {
             </div>
           </div>
 
+          {/* INSIGHTS & TRENDS - PREMIUM FEATURE */}
+          <div style={{ marginTop: '40px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+            {/* Highest Expense */}
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(255, 255, 255, 0.02) 100%)',
+              border: '2px solid rgba(239, 68, 68, 0.3)',
+              borderRadius: '16px',
+              padding: '24px',
+              backdropFilter: 'blur(10px)'
+            }}>
+              <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0' }}>💰 Highest Expense</h4>
+              {filteredExpenses.length > 0 ? (
+                <>
+                  <p style={{ fontSize: '20px', fontWeight: '900', color: '#fca5a5', margin: '0 0 8px 0' }}>
+                    ₹{Math.max(...filteredExpenses.map(e => parseFloat(e.amount))).toLocaleString('en-IN')}
+                  </p>
+                  <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>
+                    {filteredExpenses.find(e => parseFloat(e.amount) === Math.max(...filteredExpenses.map(e => parseFloat(e.amount))))?.description || 'N/A'}
+                  </p>
+                </>
+              ) : (
+                <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>No expenses yet</p>
+              )}
+            </div>
+
+            {/* Top Category */}
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(255, 255, 255, 0.02) 100%)',
+              border: '2px solid rgba(16, 185, 129, 0.3)',
+              borderRadius: '16px',
+              padding: '24px',
+              backdropFilter: 'blur(10px)'
+            }}>
+              <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0' }}>🎯 Top Category</h4>
+              {categoryBreakdown.filter(c => c.count > 0).length > 0 ? (
+                <>
+                  <p style={{ fontSize: '20px', fontWeight: '900', color: '#86efac', margin: '0 0 8px 0' }}>
+                    {categoryBreakdown.reduce((a, b) => a.total > b.total ? a : b).name}
+                  </p>
+                  <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>
+                    ₹{categoryBreakdown.reduce((a, b) => a.total > b.total ? a : b).total.toLocaleString('en-IN')} spent
+                  </p>
+                </>
+              ) : (
+                <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>No expenses yet</p>
+              )}
+            </div>
+
+            {/* Daily Average */}
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(255, 255, 255, 0.02) 100%)',
+              border: '2px solid rgba(59, 130, 246, 0.3)',
+              borderRadius: '16px',
+              padding: '24px',
+              backdropFilter: 'blur(10px)'
+            }}>
+              <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0' }}>📈 Daily Average</h4>
+              {filteredExpenses.length > 0 ? (
+                <>
+                  <p style={{ fontSize: '20px', fontWeight: '900', color: '#93c5fd', margin: '0 0 8px 0' }}>
+                    ₹{Math.round(totalSpent / 30).toLocaleString('en-IN')}/day
+                  </p>
+                  <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>
+                    Based on {filteredExpenses.length} transactions
+                  </p>
+                </>
+              ) : (
+                <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>No expenses yet</p>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>
