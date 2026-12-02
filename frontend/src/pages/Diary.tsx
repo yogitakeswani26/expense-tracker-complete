@@ -28,7 +28,7 @@ const CATEGORIES = ['Goals', 'Reflections', 'Spending', 'Savings', 'Budget', 'Ot
 
 export default function DiaryPage() {
   const navigate = useNavigate()
-  const { isAuthenticated, user } = useAuthStore()
+  const { isAuthenticated } = useAuthStore()
 
   // Form states
   const [entries, setEntries] = useState<DiaryEntry[]>([])
@@ -205,36 +205,46 @@ export default function DiaryPage() {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: 'linear-gradient(to bottom right, #0f172a, #0a0e27, #0f172a)' }}>
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
       <Sidebar />
 
-      <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
         <div style={{ padding: '32px', maxWidth: '1400px', margin: '0 auto' }}>
           {/* Header Section */}
-          <div className="mb-8 animate-fadeIn">
-            <div className="flex justify-between items-start mb-6">
+          <div style={{ marginBottom: '32px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
               <div>
-                <h1 className="text-5xl font-black text-white mb-2">💰 Money Diary</h1>
-                <p className="text-gray-400">Track your financial thoughts, goals, and reflections</p>
+                <h1 style={{ fontSize: '48px', fontWeight: 'bold', color: '#ffffff', marginBottom: '8px' }}>💰 Money Diary</h1>
+                <p style={{ color: '#9ca3af' }}>Track your financial thoughts, goals, and reflections</p>
               </div>
-              <div className="flex gap-2">
+              <div style={{ display: 'flex', gap: '8px' }}>
                 <button
                   onClick={() => setViewMode('list')}
-                  className={`px-4 py-2 rounded-lg font-semibold transition-all ${
-                    viewMode === 'list'
-                      ? 'bg-purple-600 text-white'
-                      : 'bg-slate-700 text-gray-300 hover:bg-slate-600'
-                  }`}
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    fontWeight: '600',
+                    transition: 'all 0.2s',
+                    backgroundColor: viewMode === 'list' ? '#7c3aed' : '#475569',
+                    color: '#ffffff',
+                    border: 'none',
+                    cursor: 'pointer'
+                  }}
                 >
                   📋 List View
                 </button>
                 <button
                   onClick={() => setViewMode('calendar')}
-                  className={`px-4 py-2 rounded-lg font-semibold transition-all ${
-                    viewMode === 'calendar'
-                      ? 'bg-purple-600 text-white'
-                      : 'bg-slate-700 text-gray-300 hover:bg-slate-600'
-                  }`}
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    fontWeight: '600',
+                    transition: 'all 0.2s',
+                    backgroundColor: viewMode === 'calendar' ? '#7c3aed' : '#475569',
+                    color: '#ffffff',
+                    border: 'none',
+                    cursor: 'pointer'
+                  }}
                 >
                   📅 Calendar
                 </button>
@@ -246,7 +256,26 @@ export default function DiaryPage() {
           {!showForm && (
             <button
               onClick={() => setShowForm(true)}
-              className="mb-8 px-6 py-3 bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white font-bold rounded-xl transition-all duration-300 hover:shadow-lg hover:-translate-y-1 animate-slideIn"
+              style={{
+                marginBottom: '32px',
+                padding: '12px 24px',
+                background: 'linear-gradient(135deg, #7c3aed 0%, #06b6d4 100%)',
+                color: '#ffffff',
+                fontWeight: 'bold',
+                borderRadius: '12px',
+                border: 'none',
+                cursor: 'pointer',
+                transition: 'all 0.3s',
+                boxShadow: '0 4px 15px rgba(124, 58, 237, 0.3)'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'translateY(-2px)'
+                e.currentTarget.style.boxShadow = '0 6px 20px rgba(124, 58, 237, 0.4)'
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'translateY(0)'
+                e.currentTarget.style.boxShadow = '0 4px 15px rgba(124, 58, 237, 0.3)'
+              }}
             >
               ✍️ Write New Entry
             </button>
@@ -361,25 +390,41 @@ export default function DiaryPage() {
             </div>
           )}
 
-          {/* Stats Cards - Matching Dashboard Design */}
+          {/* Stats Cards - Premium Gradient Style */}
           {!loading && (
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8 animate-fadeIn">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '32px' }}>
               {[
-                { icon: '📔', label: 'Total Entries', value: totalEntries, color: 'from-indigo-900/40' },
-                { icon: '📅', label: 'This Month', value: thisMonthEntries, color: 'from-green-900/40' },
-                { icon: '📊', label: 'Avg Entry Length', value: avgLength, color: 'from-cyan-900/40', suffix: ' words' },
-                { icon: mostCommonMood.mood, label: 'Mood Score', value: mostCommonMood.mood, color: 'from-yellow-900/40', isEmoji: true },
+                { icon: '📔', label: 'Total Entries', value: totalEntries, gradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)' },
+                { icon: '📅', label: 'This Month', value: thisMonthEntries, gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' },
+                { icon: '📊', label: 'Avg Entry Length', value: avgLength, gradient: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)', suffix: ' words' },
+                { icon: mostCommonMood.mood, label: 'Most Common', value: mostCommonMood.mood, gradient: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)', isEmoji: true },
               ].map((stat, i) => (
                 <div
                   key={i}
-                  className={`bg-gradient-to-br ${stat.color} to-transparent border border-white/10 rounded-2xl p-5 backdrop-blur-sm hover:border-white/20 transition-all`}
+                  style={{
+                    background: stat.gradient,
+                    border: '1px solid rgba(255,255,255,0.2)',
+                    borderRadius: '16px',
+                    padding: '20px',
+                    backdropFilter: 'blur(10px)',
+                    transition: 'all 0.2s',
+                    cursor: 'pointer'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform = 'translateY(-4px)'
+                    e.currentTarget.style.borderColor = 'rgba(255,255,255,0.4)'
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = 'translateY(0)'
+                    e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'
+                  }}
                 >
-                  <div className="flex justify-between items-start mb-3">
-                    <span className="text-3xl">{stat.icon}</span>
-                    <span className="text-xs font-bold text-green-300 bg-green-900/30 px-2 py-1 rounded">↑ 12%</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+                    <span style={{ fontSize: '24px' }}>{stat.icon}</span>
+                    <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#86efac', backgroundColor: 'rgba(34,197,94,0.3)', padding: '4px 8px', borderRadius: '4px' }}>↑ 12%</span>
                   </div>
-                  <p className="text-gray-400 text-xs font-semibold mb-1">{stat.label}</p>
-                  <h3 className="text-2xl font-black text-white">
+                  <p style={{ color: '#d1d5db', fontSize: '12px', fontWeight: '600', marginBottom: '4px' }}>{stat.label}</p>
+                  <h3 style={{ fontSize: '24px', fontWeight: 'bold', color: '#ffffff' }}>
                     {stat.isEmoji ? stat.value : `${stat.value}${stat.suffix || ''}`}
                   </h3>
                 </div>
