@@ -307,55 +307,35 @@ export default function RegretTracker() {
           {renderCelebration()}
 
           {/* Header */}
-          <div className="mb-8">
-            <h1 className="text-4xl font-black text-white">💭 Regret Tracker</h1>
-            <p className="text-gray-400 mt-2">Learn from your regretted purchases and develop better spending habits</p>
+          <div style={{ marginBottom: '32px' }}>
+            <h1 style={{ fontSize: '48px', fontWeight: 'bold', color: '#ffffff', marginBottom: '8px' }}>💭 Regret Tracker</h1>
+            <p style={{ color: '#9ca3af', marginTop: '8px' }}>Learn from your regretted purchases and develop better spending habits</p>
           </div>
 
           {error && (
-            <div className="bg-red-900/30 border border-red-500/30 rounded-lg p-4 mb-6">
-              <p className="text-red-200 text-sm font-semibold">❌ {error}</p>
+            <div style={{ background: 'rgba(127,29,29,0.3)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '8px', padding: '16px', marginBottom: '24px' }}>
+              <p style={{ color: '#fecaca', fontSize: '14px', fontWeight: '600' }}>❌ {error}</p>
             </div>
           )}
 
           {/* Stats Summary - 4 Cards */}
           {stats && (
-            <div className="grid grid-cols-4 gap-4 mb-8">
-              <div className="bg-gradient-to-br from-red-900/40 to-red-800/10 border border-red-500/30 rounded-2xl p-5 backdrop-blur-sm hover:border-red-500/50 transition-all">
-                <div className="flex justify-between items-start mb-3">
-                  <span className="text-3xl">💸</span>
-                  <span className="text-xs font-bold text-red-300 bg-red-900/30 px-2 py-1 rounded">{stats.totalEntries}</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '32px' }}>
+              {[
+                { icon: '💸', label: 'Total Wasted', value: `₹${stats.totalRegrettedAmount.toLocaleString()}`, badge: stats.totalEntries, gradient: 'linear-gradient(135deg, rgba(127,29,29,0.4) 0%, rgba(153,27,27,0.1) 100%)' },
+                { icon: '📊', label: 'Avg Regret Level', value: `${stats.averageRegretLevel.toFixed(1)}/5`, badge: 'Avg', gradient: 'linear-gradient(135deg, rgba(180,83,9,0.4) 0%, rgba(217,119,6,0.1) 100%)' },
+                { icon: '🏆', label: 'Highest Regret', value: `₹${stats.highestRegret.toLocaleString()}`, badge: 'Max', gradient: 'linear-gradient(135deg, rgba(126,34,206,0.4) 0%, rgba(109,40,217,0.1) 100%)' },
+                { icon: '🎯', label: 'Most Regretted', value: stats.mostRegrattedCategory.replace('-', ' ').toUpperCase(), badge: 'Top', gradient: 'linear-gradient(135deg, rgba(6,182,212,0.4) 0%, rgba(8,145,178,0.1) 100%)' },
+              ].map((card, i) => (
+                <div key={i} style={{ background: card.gradient, border: '1px solid rgba(255,255,255,0.2)', borderRadius: '16px', padding: '20px', backdropFilter: 'blur(10px)', transition: 'all 0.2s', cursor: 'pointer' }} onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.4)' }} onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+                    <span style={{ fontSize: '24px' }}>{card.icon}</span>
+                    <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#86efac', backgroundColor: 'rgba(34,197,94,0.3)', padding: '4px 8px', borderRadius: '4px' }}>{card.badge}</span>
+                  </div>
+                  <p style={{ color: '#d1d5db', fontSize: '12px', fontWeight: '600', marginBottom: '4px' }}>{card.label}</p>
+                  <h3 style={{ fontSize: '24px', fontWeight: 'bold', color: '#ffffff' }}>{card.value}</h3>
                 </div>
-                <p className="text-gray-400 text-xs font-semibold mb-1">Total Wasted</p>
-                <h3 className="text-2xl font-black text-white">₹{stats.totalRegrettedAmount.toLocaleString()}</h3>
-              </div>
-
-              <div className="bg-gradient-to-br from-yellow-900/40 to-yellow-800/10 border border-yellow-500/30 rounded-2xl p-5 backdrop-blur-sm hover:border-yellow-500/50 transition-all">
-                <div className="flex justify-between items-start mb-3">
-                  <span className="text-3xl">📊</span>
-                  <span className="text-xs font-bold text-yellow-300 bg-yellow-900/30 px-2 py-1 rounded">Avg</span>
-                </div>
-                <p className="text-gray-400 text-xs font-semibold mb-1">Avg Regret Level</p>
-                <h3 className="text-2xl font-black text-white">{stats.averageRegretLevel.toFixed(1)}/5</h3>
-              </div>
-
-              <div className="bg-gradient-to-br from-purple-900/40 to-purple-800/10 border border-purple-500/30 rounded-2xl p-5 backdrop-blur-sm hover:border-purple-500/50 transition-all">
-                <div className="flex justify-between items-start mb-3">
-                  <span className="text-3xl">🏆</span>
-                  <span className="text-xs font-bold text-purple-300 bg-purple-900/30 px-2 py-1 rounded">Max</span>
-                </div>
-                <p className="text-gray-400 text-xs font-semibold mb-1">Highest Regret</p>
-                <h3 className="text-2xl font-black text-white">₹{stats.highestRegret.toLocaleString()}</h3>
-              </div>
-
-              <div className="bg-gradient-to-br from-cyan-900/40 to-cyan-800/10 border border-cyan-500/30 rounded-2xl p-5 backdrop-blur-sm hover:border-cyan-500/50 transition-all">
-                <div className="flex justify-between items-start mb-3">
-                  <span className="text-3xl">🎯</span>
-                  <span className="text-xs font-bold text-cyan-300 bg-cyan-900/30 px-2 py-1 rounded">Top</span>
-                </div>
-                <p className="text-gray-400 text-xs font-semibold mb-1">Most Regretted</p>
-                <h3 className="text-2xl font-black text-white capitalize">{stats.mostRegrattedCategory.replace('-', ' ')}</h3>
-              </div>
+              ))}
             </div>
           )}
 
