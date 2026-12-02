@@ -45,7 +45,7 @@ const MOOD_SCALE = [
 
 export default function MoodTracker() {
   const navigate = useNavigate()
-  const { isAuthenticated, user } = useAuthStore()
+  const { isAuthenticated } = useAuthStore()
 
   // Form state
   const [selectedMood, setSelectedMood] = useState(7)
@@ -53,7 +53,6 @@ export default function MoodTracker() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Data state
-  const [moodStats, setMoodStats] = useState<MoodStats | null>(null)
   const [moodHistory, setMoodHistory] = useState<MoodEntry[]>([])
   const [moodTrend, setMoodTrend] = useState<MoodTrend[]>([])
   const [loading, setLoading] = useState(true)
@@ -69,13 +68,11 @@ export default function MoodTracker() {
   const loadAllData = async () => {
     setLoading(true)
     try {
-      const [statsRes, trendsRes, categoriesRes] = await Promise.all([
+      const [statsRes, trendsRes] = await Promise.all([
         moodAPI.getStats(),
         moodAPI.getTrend(timeRange),
-        analyticsAPI.getCategories().catch(() => ({ categories: {} })),
       ])
 
-      setMoodStats(statsRes)
       setMoodTrend(trendsRes || [])
       setMoodHistory(trendsRes || [])
     } catch (err) {
@@ -223,16 +220,15 @@ export default function MoodTracker() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f0f1e' }}>
+      <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a', overflow: 'hidden' }}>
         <Sidebar />
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ marginLeft: '220px', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ width: 32, height: 32, borderRadius: '50%', border: '2px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div>
         </div>
       </div>
     )
   }
 
-  const fname = user?.name?.split(' ')[0] || 'User'
   const currentMoodItem = MOOD_SCALE.find((m) => m.level === selectedMood)
   const weeklyData = getWeeklyData()
   const insights = getInsights()
@@ -241,34 +237,34 @@ export default function MoodTracker() {
     <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a', overflow: 'hidden' }}>
       <Sidebar />
       <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
-        <div style={{ padding: '32px', maxWidth: '1400px' }}>
+        <div style={{ padding: '32px', maxWidth: '1400px', margin: '0 auto' }}>
 
           {/* Header with Greeting */}
-          <div className="flex justify-between items-center mb-8">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
             <div>
-              <h1 className="text-4xl font-black text-white">😊 Mood & Spending Tracker</h1>
-              <p className="text-gray-400 mt-1">Track your emotional wellness and financial patterns</p>
+              <h1 style={{ fontSize: '36px', fontWeight: 'bold', color: '#ffffff', marginBottom: '8px' }}>😊 Mood & Spending Tracker</h1>
+              <p style={{ color: '#9ca3af', marginTop: '4px' }}>Track your emotional wellness and financial patterns</p>
             </div>
-            <button onClick={() => navigate('/dashboard')} className="px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white hover:bg-white/20 transition">
+            <button onClick={() => navigate('/dashboard')} style={{ padding: '8px 16px', backgroundColor: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '8px', color: '#ffffff', cursor: 'pointer', transition: 'background-color 0.2s' }} onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.2)'} onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.1)'}>
               ← Back to Dashboard
             </button>
           </div>
 
           {/* Overview Cards - 4 metrics */}
-          <div className="grid grid-cols-4 gap-4 mb-8 animate-fadeIn">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '32px' }}>
             {[
-              { icon: '🧠', label: 'Average Mood', value: averageMood, trend: '/10', color: 'from-purple-900/50' },
-              { icon: '📊', label: 'Total Entries', value: moodHistory.length, trend: `in ${timeRange}d`, color: 'from-blue-900/50' },
-              { icon: '😊', label: 'Happy Days', value: happyDaysPercent, trend: '%', color: 'from-green-900/50', isPercent: true },
-              { icon: '⭐', label: 'Mood Score', value: moodScore, trend: '%', color: 'from-cyan-900/50', isPercent: true },
+              { icon: '🧠', label: 'Average Mood', value: averageMood, trend: '/10', gradient: 'linear-gradient(135deg, rgba(126,34,206,0.5) 0%, rgba(79,70,229,0.5) 100%)' },
+              { icon: '📊', label: 'Total Entries', value: moodHistory.length, trend: `in ${timeRange}d`, gradient: 'linear-gradient(135deg, rgba(37,99,235,0.5) 0%, rgba(30,64,175,0.5) 100%)' },
+              { icon: '😊', label: 'Happy Days', value: happyDaysPercent, trend: '%', gradient: 'linear-gradient(135deg, rgba(16,185,129,0.5) 0%, rgba(5,150,105,0.5) 100%)' },
+              { icon: '⭐', label: 'Mood Score', value: moodScore, trend: '%', gradient: 'linear-gradient(135deg, rgba(6,182,212,0.5) 0%, rgba(8,145,178,0.5) 100%)' },
             ].map((card, i) => (
-              <div key={i} className={`bg-gradient-to-br ${card.color} to-transparent border border-white/10 rounded-2xl p-5 backdrop-blur-sm hover:border-white/20 transition-all`}>
-                <div className="flex justify-between items-start mb-3">
-                  <span className="text-3xl">{card.icon}</span>
-                  <span className="text-xs font-bold text-green-300 bg-green-900/30 px-2 py-1 rounded">{card.trend}</span>
+              <div key={i} style={{ background: card.gradient, border: '1px solid rgba(255,255,255,0.1)', borderRadius: '16px', padding: '20px', backdropFilter: 'blur(10px)', transition: 'all 0.2s' }} onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.3)'; e.currentTarget.style.transform = 'translateY(-4px)' }} onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; e.currentTarget.style.transform = 'translateY(0)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
+                  <span style={{ fontSize: '24px' }}>{card.icon}</span>
+                  <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#86efac', backgroundColor: 'rgba(34,197,94,0.3)', padding: '4px 8px', borderRadius: '4px' }}>{card.trend}</span>
                 </div>
-                <p className="text-gray-400 text-xs font-semibold mb-1">{card.label}</p>
-                <h3 className="text-2xl font-black text-white">
+                <p style={{ color: '#9ca3af', fontSize: '12px', fontWeight: '600', marginBottom: '4px' }}>{card.label}</p>
+                <h3 style={{ fontSize: '24px', fontWeight: 'bold', color: '#ffffff' }}>
                   {typeof card.value === 'number' ? Math.round(card.value) : card.value}
                 </h3>
               </div>
@@ -276,33 +272,37 @@ export default function MoodTracker() {
           </div>
 
           {/* Add Mood Form Card */}
-          <div className="bg-gradient-to-br from-indigo-900/40 to-indigo-800/10 border border-indigo-500/30 rounded-2xl p-6 mb-8 animate-slideIn">
-            <h2 className="text-white font-bold mb-4 flex items-center gap-2">📝 How are you feeling?</h2>
+          <div style={{ background: 'linear-gradient(135deg, rgba(79,70,229,0.4) 0%, rgba(79,70,229,0.1) 100%)', border: '1px solid rgba(99,102,241,0.3)', borderRadius: '16px', padding: '24px', marginBottom: '32px' }}>
+            <h2 style={{ color: '#ffffff', fontWeight: 'bold', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>📝 How are you feeling?</h2>
 
-            <form onSubmit={handleAddMood} className="space-y-5">
+            <form onSubmit={handleAddMood} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {/* Mood Scale */}
               <div>
-                <p className="text-sm font-semibold text-gray-300 mb-4">
+                <p style={{ fontSize: '14px', fontWeight: '600', color: '#d1d5db', marginBottom: '16px' }}>
                   Select your mood level {currentMoodItem && `${currentMoodItem.emoji}`}
                 </p>
-                <div className="grid grid-cols-5 md:grid-cols-10 gap-2">
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: '8px' }}>
                   {MOOD_SCALE.map((mood) => (
                     <button
                       key={mood.level}
                       type="button"
                       onClick={() => setSelectedMood(mood.level)}
-                      className={`
-                        p-2 rounded-lg transition-all duration-200 text-center border
-                        ${
-                          selectedMood === mood.level
-                            ? `bg-gradient-to-r ${mood.color} text-white scale-110 shadow-lg border-white/50`
-                            : 'bg-white/5 text-gray-300 hover:bg-white/10 border-white/10'
-                        }
-                      `}
+                      style={{
+                        padding: '8px',
+                        borderRadius: '8px',
+                        transition: 'all 0.2s',
+                        textAlign: 'center',
+                        border: selectedMood === mood.level ? '1px solid rgba(255,255,255,0.5)' : '1px solid rgba(255,255,255,0.1)',
+                        background: selectedMood === mood.level ? 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)' : 'rgba(255,255,255,0.05)',
+                        color: selectedMood === mood.level ? '#ffffff' : '#d1d5db',
+                        transform: selectedMood === mood.level ? 'scale(1.1)' : 'scale(1)',
+                        boxShadow: selectedMood === mood.level ? '0 4px 12px rgba(124,58,237,0.4)' : 'none',
+                        cursor: 'pointer'
+                      }}
                       title={mood.label}
                     >
-                      <div className="text-xl">{mood.emoji}</div>
-                      <div className="text-xs font-semibold mt-1">{mood.level}</div>
+                      <div style={{ fontSize: '20px' }}>{mood.emoji}</div>
+                      <div style={{ fontSize: '12px', fontWeight: '600', marginTop: '4px' }}>{mood.level}</div>
                     </button>
                   ))}
                 </div>
@@ -310,14 +310,14 @@ export default function MoodTracker() {
 
               {/* Notes */}
               <div>
-                <label className="block text-sm font-semibold text-gray-300 mb-2">
+                <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#d1d5db', marginBottom: '8px' }}>
                   Notes (optional)
                 </label>
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="What's on your mind? Any triggers or reasons?"
-                  className="w-full h-20 resize-none bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 p-3 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 transition"
+                  style={{ width: '100%', height: '80px', resize: 'none', backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#ffffff', padding: '12px', outline: 'none', fontSize: '14px' }}
                 />
               </div>
 
@@ -325,7 +325,9 @@ export default function MoodTracker() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-bold rounded-lg transition-all disabled:opacity-50"
+                style={{ width: '100%', padding: '12px', background: 'linear-gradient(135deg, #4f46e5 0%, #6d28d9 100%)', color: '#ffffff', fontWeight: 'bold', borderRadius: '8px', border: 'none', cursor: 'pointer', opacity: isSubmitting ? 0.5 : 1, transition: 'all 0.2s' }}
+                onMouseEnter={(e) => !isSubmitting && (e.currentTarget.style.transform = 'translateY(-2px)')}
+                onMouseLeave={(e) => !isSubmitting && (e.currentTarget.style.transform = 'translateY(0)')}
               >
                 {isSubmitting ? '📝 Recording...' : '✅ Record Mood Entry'}
               </button>
@@ -334,50 +336,57 @@ export default function MoodTracker() {
 
           {/* Insights Section */}
           {insights.length > 0 && (
-            <div className="mb-8 animate-slideIn">
-              <h2 className="text-white font-bold mb-4 flex items-center gap-2 text-xl">💡 Insights & Patterns</h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {insights.map((insight, idx) => (
-                  <div
-                    key={idx}
-                    className={`bg-gradient-to-br ${insight.color} text-white border border-white/20 rounded-2xl p-5 backdrop-blur-sm`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="text-3xl">{insight.emoji}</span>
-                      <div className="flex-1">
-                        <h3 className="font-bold mb-1 text-sm">{insight.title}</h3>
-                        <p className="text-xs opacity-90">{insight.message}</p>
+            <div style={{ marginBottom: '32px' }}>
+              <h2 style={{ color: '#ffffff', fontWeight: 'bold', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '20px' }}>💡 Insights & Patterns</h2>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+                {insights.map((insight, idx) => {
+                  const bgGradient = insight.color.replace('from-', 'linear-gradient(135deg, ').replace(' to-', ' 0%, ').replace(/,\s*$/, ' 100%)')
+                  return (
+                    <div
+                      key={idx}
+                      style={{ background: bgGradient, color: '#ffffff', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '16px', padding: '20px', backdropFilter: 'blur(10px)' }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                        <span style={{ fontSize: '24px' }}>{insight.emoji}</span>
+                        <div style={{ flex: 1 }}>
+                          <h3 style={{ fontWeight: 'bold', marginBottom: '4px', fontSize: '14px' }}>{insight.title}</h3>
+                          <p style={{ fontSize: '12px', opacity: 0.9 }}>{insight.message}</p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
           )}
 
           {/* Weekly Breakdown */}
           {weeklyData.length > 0 && (
-            <div className="bg-gradient-to-br from-purple-900/40 to-purple-800/10 border border-purple-500/30 rounded-2xl p-6 mb-8 animate-slideIn">
-              <h2 className="text-white font-bold mb-4 flex items-center gap-2">📅 Weekly Mood Breakdown</h2>
-              <div className="space-y-4">
+            <div style={{ background: 'linear-gradient(135deg, rgba(126,34,206,0.4) 0%, rgba(109,40,217,0.1) 100%)', border: '1px solid rgba(126,34,206,0.3)', borderRadius: '16px', padding: '24px', marginBottom: '32px' }}>
+              <h2 style={{ color: '#ffffff', fontWeight: 'bold', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>📅 Weekly Mood Breakdown</h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {weeklyData.map((week) => {
                   const maxMood = Math.max(...weeklyData.map((w) => parseFloat(String(w.avgMood)))) || 10
                   const moodPercent = (parseFloat(String(week.avgMood)) / maxMood) * 100
 
                   return (
-                    <div key={week.day} className="pb-3 border-b border-white/10 last:border-b-0">
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="font-semibold text-white w-12 text-sm">{week.day}</span>
-                        <div className="text-xs text-gray-300 flex gap-4">
-                          <span>Mood: <span className="font-bold text-cyan-400">{week.avgMood}/10</span></span>
-                          <span>Spent: <span className="font-bold text-green-400">₹{week.totalSpend}</span></span>
-                          <span>Entries: <span className="font-bold text-purple-400">{week.count}</span></span>
+                    <div key={week.day} style={{ paddingBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                        <span style={{ fontWeight: '600', color: '#ffffff', width: '48px', fontSize: '14px' }}>{week.day}</span>
+                        <div style={{ fontSize: '12px', color: '#d1d5db', display: 'flex', gap: '16px' }}>
+                          <span>Mood: <span style={{ fontWeight: 'bold', color: '#06b6d4' }}>{week.avgMood}/10</span></span>
+                          <span>Spent: <span style={{ fontWeight: 'bold', color: '#10b981' }}>₹{week.totalSpend}</span></span>
+                          <span>Entries: <span style={{ fontWeight: 'bold', color: '#a855f7' }}>{week.count}</span></span>
                         </div>
                       </div>
-                      <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+                      <div style={{ height: '8px', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: '999px', overflow: 'hidden' }}>
                         <div
-                          className="h-full bg-gradient-to-r from-purple-400 to-cyan-400 transition-all"
-                          style={{ width: `${moodPercent}%` }}
+                          style={{
+                            height: '100%',
+                            background: 'linear-gradient(90deg, #c084fc 0%, #22d3ee 100%)',
+                            width: `${moodPercent}%`,
+                            transition: 'width 0.3s ease'
+                          }}
                         />
                       </div>
                     </div>
@@ -389,27 +398,31 @@ export default function MoodTracker() {
 
           {/* Mood-Spending Correlation */}
           {moodTrend.length > 2 && (
-            <div className="grid grid-cols-2 gap-5 mb-8 animate-slideIn">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '20px', marginBottom: '32px' }}>
               {/* Mood Distribution */}
-              <div className="bg-gradient-to-br from-orange-900/40 to-orange-800/10 border border-orange-500/30 rounded-2xl p-6">
-                <h3 className="text-white font-bold mb-4 flex items-center gap-2">🎯 Mood Distribution</h3>
-                <div className="space-y-3">
+              <div style={{ background: 'linear-gradient(135deg, rgba(154,52,18,0.4) 0%, rgba(180,83,9,0.1) 100%)', border: '1px solid rgba(234,88,12,0.3)', borderRadius: '16px', padding: '24px' }}>
+                <h3 style={{ color: '#ffffff', fontWeight: 'bold', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>🎯 Mood Distribution</h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {MOOD_SCALE.map((mood) => {
                     const count = moodTrend.filter((m) => m.mood === mood.level).length
                     const percentage = (count / moodTrend.length) * 100
 
                     return (
                       <div key={mood.level}>
-                        <div className="flex justify-between text-xs mb-1">
-                          <span className="text-gray-300">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '4px' }}>
+                          <span style={{ color: '#d1d5db' }}>
                             {mood.emoji} {mood.label}
                           </span>
-                          <span className="font-semibold text-white">{count} ({percentage.toFixed(0)}%)</span>
+                          <span style={{ fontWeight: '600', color: '#ffffff' }}>{count} ({percentage.toFixed(0)}%)</span>
                         </div>
-                        <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+                        <div style={{ height: '8px', backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: '999px', overflow: 'hidden' }}>
                           <div
-                            className={`h-full bg-gradient-to-r ${mood.color} transition-all`}
-                            style={{ width: `${percentage}%` }}
+                            style={{
+                              height: '100%',
+                              background: 'linear-gradient(90deg, #f97316 0%, #ea580c 100%)',
+                              width: `${percentage}%`,
+                              transition: 'width 0.3s ease'
+                            }}
                           />
                         </div>
                       </div>
@@ -419,13 +432,13 @@ export default function MoodTracker() {
               </div>
 
               {/* Spending by Mood Category */}
-              <div className="bg-gradient-to-br from-green-900/40 to-green-800/10 border border-green-500/30 rounded-2xl p-6">
-                <h3 className="text-white font-bold mb-4 flex items-center gap-2">💳 Spending by Mood Level</h3>
-                <div className="space-y-3">
+              <div style={{ background: 'linear-gradient(135deg, rgba(5,150,105,0.4) 0%, rgba(20,184,166,0.1) 100%)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '16px', padding: '24px' }}>
+                <h3 style={{ color: '#ffffff', fontWeight: 'bold', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>💳 Spending by Mood Level</h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {[
-                    { label: 'Happy Moods (7-10)', min: 7, max: 10, color: 'from-green-400 to-blue-500', icon: '😊' },
-                    { label: 'Neutral Mood (5-6)', min: 5, max: 6, color: 'from-yellow-400 to-orange-500', icon: '😐' },
-                    { label: 'Low Moods (1-4)', min: 1, max: 4, color: 'from-red-400 to-orange-500', icon: '😢' },
+                    { label: 'Happy Moods (7-10)', min: 7, max: 10, gradient: 'linear-gradient(135deg, #4ade80 0%, #3b82f6 100%)', icon: '😊' },
+                    { label: 'Neutral Mood (5-6)', min: 5, max: 6, gradient: 'linear-gradient(135deg, #facc15 0%, #f97316 100%)', icon: '😐' },
+                    { label: 'Low Moods (1-4)', min: 1, max: 4, gradient: 'linear-gradient(135deg, #f87171 0%, #f97316 100%)', icon: '😢' },
                   ].map((range) => {
                     const entries = moodTrend.filter((m) => m.mood >= range.min && m.mood <= range.max)
                     const totalSpend = entries.reduce((sum, m) => sum + (m.amount || 0), 0)
@@ -434,10 +447,16 @@ export default function MoodTracker() {
                     return (
                       <div
                         key={range.label}
-                        className={`p-3 rounded-lg bg-gradient-to-r ${range.color} text-white text-xs`}
+                        style={{
+                          padding: '12px',
+                          borderRadius: '8px',
+                          background: range.gradient,
+                          color: '#ffffff',
+                          fontSize: '12px'
+                        }}
                       >
-                        <div className="font-semibold mb-1">{range.icon} {range.label}</div>
-                        <div className="opacity-90">
+                        <div style={{ fontWeight: '600', marginBottom: '4px' }}>{range.icon} {range.label}</div>
+                        <div style={{ opacity: 0.9 }}>
                           Avg: ₹{Number(avgSpend).toLocaleString('en-IN')} | {entries.length} entries
                         </div>
                       </div>
@@ -450,9 +469,9 @@ export default function MoodTracker() {
 
           {/* Recent Mood Entries Timeline */}
           {moodHistory.length > 0 && (
-            <div className="bg-gradient-to-br from-blue-900/40 to-blue-800/10 border border-blue-500/30 rounded-2xl p-6 animate-slideIn">
-              <h2 className="text-white font-bold mb-4 flex items-center gap-2">📌 Recent Mood Entries</h2>
-              <div className="space-y-3 max-h-96 overflow-y-auto">
+            <div style={{ background: 'linear-gradient(135deg, rgba(37,99,235,0.4) 0%, rgba(30,58,138,0.1) 100%)', border: '1px solid rgba(37,99,235,0.3)', borderRadius: '16px', padding: '24px' }}>
+              <h2 style={{ color: '#ffffff', fontWeight: 'bold', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>📌 Recent Mood Entries</h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '400px', overflowY: 'auto' }}>
                 {moodHistory
                   .slice()
                   .reverse()
@@ -464,16 +483,25 @@ export default function MoodTracker() {
                     return (
                       <div
                         key={idx}
-                        className="border-l-4 border-blue-400 pl-4 py-3 hover:bg-white/5 transition rounded-r-lg"
+                        style={{
+                          borderLeft: '4px solid #60a5fa',
+                          paddingLeft: '16px',
+                          paddingTop: '12px',
+                          paddingBottom: '12px',
+                          borderRadius: '0 8px 8px 0',
+                          transition: 'background-color 0.2s'
+                        }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.05)'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                       >
-                        <div className="flex justify-between items-start mb-1">
-                          <div className="flex items-center gap-3">
-                            <span className="text-2xl">{moodItem?.emoji}</span>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <span style={{ fontSize: '20px' }}>{moodItem?.emoji}</span>
                             <div>
-                              <p className="font-semibold text-white text-sm">
+                              <p style={{ fontWeight: '600', color: '#ffffff', fontSize: '14px' }}>
                                 {moodItem?.label} ({entry.mood}/10)
                               </p>
-                              <p className="text-xs text-gray-400">
+                              <p style={{ fontSize: '12px', color: '#9ca3af' }}>
                                 {date.toLocaleDateString('en-IN', {
                                   weekday: 'short',
                                   year: 'numeric',
@@ -489,18 +517,18 @@ export default function MoodTracker() {
                             </div>
                           </div>
                           {entry.amount && (
-                            <div className="text-right">
-                              <p className="font-semibold text-green-400 text-sm">
+                            <div style={{ textAlign: 'right' }}>
+                              <p style={{ fontWeight: '600', color: '#10b981', fontSize: '14px' }}>
                                 ₹{entry.amount.toLocaleString('en-IN')}
                               </p>
                               {entry.category && (
-                                <p className="text-xs text-gray-400 capitalize">{entry.category}</p>
+                                <p style={{ fontSize: '12px', color: '#9ca3af', textTransform: 'capitalize' }}>{entry.category}</p>
                               )}
                             </div>
                           )}
                         </div>
                         {entry.notes && (
-                          <p className="text-xs text-gray-300 bg-white/5 p-2 rounded mt-2 italic border-l-2 border-blue-400">
+                          <p style={{ fontSize: '12px', color: '#d1d5db', backgroundColor: 'rgba(255,255,255,0.05)', padding: '8px', borderRadius: '4px', marginTop: '8px', fontStyle: 'italic', borderLeft: '2px solid #60a5fa' }}>
                             "{entry.notes}"
                           </p>
                         )}
@@ -513,10 +541,10 @@ export default function MoodTracker() {
 
           {/* Empty State */}
           {moodHistory.length === 0 && (
-            <div className="bg-gradient-to-br from-gray-900/40 to-gray-800/10 border border-gray-500/30 rounded-2xl p-16 text-center">
-              <div className="text-6xl mb-4">🌈</div>
-              <h3 className="text-xl font-bold text-white mb-2">No mood entries yet</h3>
-              <p className="text-gray-400 mb-6">Start tracking your mood to see patterns, insights, and spending correlations!</p>
+            <div style={{ background: 'linear-gradient(135deg, rgba(55,65,81,0.4) 0%, rgba(55,65,81,0.1) 100%)', border: '1px solid rgba(107,114,128,0.3)', borderRadius: '16px', padding: '64px 32px', textAlign: 'center' }}>
+              <div style={{ fontSize: '48px', marginBottom: '16px' }}>🌈</div>
+              <h3 style={{ fontSize: '20px', fontWeight: 'bold', color: '#ffffff', marginBottom: '8px' }}>No mood entries yet</h3>
+              <p style={{ color: '#9ca3af', marginBottom: '24px' }}>Start tracking your mood to see patterns, insights, and spending correlations!</p>
             </div>
           )}
         </div>
