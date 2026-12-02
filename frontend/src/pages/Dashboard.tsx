@@ -203,51 +203,82 @@ export default function Dashboard() {
           <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '24px', marginBottom: '40px' }}>
             {/* Bar Chart */}
             <div style={{
-              background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
-              border: '2px solid rgba(139, 92, 246, 0.2)',
+              background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(255, 255, 255, 0.03) 100%)',
+              border: '2px solid rgba(139, 92, 246, 0.3)',
               borderRadius: '20px',
               padding: '24px',
               backdropFilter: 'blur(10px)',
-              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)'
+              boxShadow: '0 12px 40px rgba(0, 0, 0, 0.3)'
             }}>
-              <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: 'white', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: 'white', margin: '0 0 20px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 📊 Income vs Expenses
               </h3>
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={incomeExpenseData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.1)" />
-                  <XAxis dataKey="month" stroke="#9ca3af" />
-                  <YAxis stroke="#9ca3af" />
-                  <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #4b5563', borderRadius: '8px', color: 'white' }} />
-                  <Bar dataKey="income" fill="#10b981" radius={[8, 8, 0, 0]} />
-                  <Bar dataKey="expenses" fill="#8b5cf6" radius={[8, 8, 0, 0]} />
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={incomeExpenseData} margin={{ top: 20, right: 30, left: 0, bottom: 20 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.08)" vertical={false} />
+                  <XAxis dataKey="month" stroke="#9ca3af" style={{ fontSize: '12px' }} />
+                  <YAxis stroke="#9ca3af" style={{ fontSize: '12px' }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#1f2937',
+                      border: '2px solid #8b5cf6',
+                      borderRadius: '12px',
+                      color: 'white',
+                      padding: '12px 16px'
+                    }}
+                    formatter={(value) => `₹${value.toLocaleString('en-IN')}`}
+                    cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }}
+                  />
+                  <Bar dataKey="income" fill="#10b981" radius={[10, 10, 0, 0]} />
+                  <Bar dataKey="expenses" fill="#8b5cf6" radius={[10, 10, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
 
             {/* Pie Chart */}
             <div style={{
-              background: 'linear-gradient(135deg, rgba(249, 115, 22, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
-              border: '2px solid rgba(249, 115, 22, 0.2)',
+              background: 'linear-gradient(135deg, rgba(249, 115, 22, 0.15) 0%, rgba(255, 255, 255, 0.03) 100%)',
+              border: '2px solid rgba(249, 115, 22, 0.3)',
               borderRadius: '20px',
               padding: '24px',
               backdropFilter: 'blur(10px)',
-              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)',
+              boxShadow: '0 12px 40px rgba(0, 0, 0, 0.3)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center'
             }}>
-              <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: 'white', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: 'white', margin: '0 0 20px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 🍰 Category-wise Spending
               </h3>
-              <ResponsiveContainer width="100%" height={260}>
+              <ResponsiveContainer width="100%" height={280}>
                 <PieChart>
-                  <Pie data={categoryData} cx="50%" cy="50%" labelLine={false} outerRadius={80} fill="#8884d8" dataKey="value">
+                  <Pie
+                    data={categoryData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, value }) => `${name}: ${value}%`}
+                    outerRadius={90}
+                    innerRadius={40}
+                    fill="#8884d8"
+                    dataKey="value"
+                    animationBegin={0}
+                    animationDuration={800}
+                  >
                     {categoryData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #4b5563', borderRadius: '8px', color: 'white' }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#1f2937',
+                      border: '2px solid #f97316',
+                      borderRadius: '12px',
+                      color: 'white',
+                      padding: '8px 12px'
+                    }}
+                    formatter={(value) => `${value}%`}
+                  />
                 </PieChart>
               </ResponsiveContainer>
             </div>
