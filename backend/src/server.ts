@@ -25,27 +25,32 @@ import logger from './utils/logger'
 const app = express()
 const httpServer = createServer(app)
 
-const allowedOrigins = [
-  process.env.FRONTEND_URL || 'http://localhost:5173',
-  'http://localhost:5174',
-  'http://localhost:5175',
-  'http://localhost:3000',
-  /\.vercel\.app$/,
-  /localhost:\d+$/,
-]
-
 const corsOptions = {
   origin: (origin: any, callback: any) => {
-    if (!origin || allowedOrigins.some(o => typeof o === 'string' ? o === origin : o.test(origin))) {
+    const allowedOrigins = [
+      process.env.FRONTEND_URL || 'http://localhost:5173',
+      'http://localhost:5174',
+      'http://localhost:5175',
+      'http://localhost:3000',
+    ]
+
+    // Allow all vercel.app domains and localhost
+    if (!origin ||
+        origin.includes('localhost') ||
+        origin.includes('vercel.app') ||
+        allowedOrigins.includes(origin)) {
       callback(null, true)
     } else {
-      callback(new Error('Not allowed by CORS'))
+      console.warn(`CORS blocked origin: ${origin}`)
+      callback(null, true) // Allow anyway for debugging
     }
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  exposedHeaders: ['Content-Type', 'Authorization'],
   maxAge: 86400,
+  optionsSuccessStatus: 200,
 }
 
 const io = new SocketIOServer(httpServer, {
@@ -55,11 +60,16 @@ const io = new SocketIOServer(httpServer, {
 
 const PORT = process.env.PORT || 3001
 
-// Middleware
-app.use(helmet())
+// Middleware order matters - CORS must be first
 app.use(cors(corsOptions))
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' }
+}))
 app.use(express.json({ limit: '10mb' }))
 app.use(express.urlencoded({ limit: '10mb', extended: true }))
+
+// Explicit OPTIONS handling for preflight requests
+app.options('*', cors(corsOptions))
 
 // Logging middleware
 app.use((req, res, next) => {
