@@ -93,6 +93,13 @@ const familySchema = new Schema<IFamily>(
   { timestamps: true }
 );
 
+familySchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.budget) ret.budget = typeof ret.budget === 'object' && ret.budget.toString ? parseFloat(ret.budget.toString()) : Number(ret.budget)
+    return ret
+  }
+});
+
 export const Family = mongoose.model<IFamily>('Family', familySchema);
 
 // 3. EXPENSE MODEL (CORE)
@@ -161,6 +168,20 @@ const expenseSchema = new Schema<IExpense>(
 expenseSchema.index({ familyId: 1, date: -1 });
 expenseSchema.index({ familyId: 1, category: 1 });
 
+// Convert Decimal128 to number on JSON serialization
+expenseSchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.amount) ret.amount = typeof ret.amount === 'object' && ret.amount.toString ? parseFloat(ret.amount.toString()) : Number(ret.amount)
+    if (ret.splits && Array.isArray(ret.splits)) {
+      ret.splits = ret.splits.map((split: any) => ({
+        ...split,
+        amount: typeof split.amount === 'object' && split.amount.toString ? parseFloat(split.amount.toString()) : Number(split.amount)
+      }))
+    }
+    return ret
+  }
+});
+
 export const Expense = mongoose.model<IExpense>('Expense', expenseSchema);
 
 // 4. SETTLEMENT MODEL
@@ -197,6 +218,13 @@ const settlementSchema = new Schema<ISettlement>(
 
 settlementSchema.index({ familyId: 1, fromUser: 1, toUser: 1 });
 
+settlementSchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.amount) ret.amount = typeof ret.amount === 'object' && ret.amount.toString ? parseFloat(ret.amount.toString()) : Number(ret.amount)
+    return ret
+  }
+});
+
 export const Settlement = mongoose.model<ISettlement>('Settlement', settlementSchema);
 
 // 5. BUDGET MODEL
@@ -228,6 +256,13 @@ const budgetSchema = new Schema<IBudget>(
 );
 
 budgetSchema.index({ familyId: 1, category: 1 });
+
+budgetSchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.limit) ret.limit = typeof ret.limit === 'object' && ret.limit.toString ? parseFloat(ret.limit.toString()) : Number(ret.limit)
+    return ret
+  }
+});
 
 export const Budget = mongoose.model<IBudget>('Budget', budgetSchema);
 
