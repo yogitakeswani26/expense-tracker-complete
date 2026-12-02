@@ -19,6 +19,7 @@ import RegretTracker from './pages/RegretTracker'
 import Health from './pages/Health'
 import HealthScore from './pages/HealthScore'
 import Transactions from './pages/Transactions'
+import Profile from './pages/Profile'
 
 function App() {
   const { hydrate, token } = useAuthStore()
@@ -51,6 +52,7 @@ function App() {
         <Route path="/regret-tracker" element={isAuth ? <RegretTracker /> : <Navigate to="/login" />} />
         <Route path="/health" element={isAuth ? <Health /> : <Navigate to="/login" />} />
         <Route path="/health-score" element={isAuth ? <HealthScore /> : <Navigate to="/login" />} />
+        <Route path="/profile" element={isAuth ? <Profile /> : <Navigate to="/login" />} />
         <Route path="/" element={<Navigate to={isAuth ? '/dashboard' : '/login'} />} />
       </Routes>
     </Router>

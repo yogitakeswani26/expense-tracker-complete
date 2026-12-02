@@ -17,6 +17,11 @@ export const authAPI = {
     return response.data
   },
 
+  updateProfile: async (profileData: any) => {
+    const response = await client.put('/auth/profile', profileData)
+    return response.data
+  },
+
   logout: () => {
     localStorage.removeItem('token')
   },
