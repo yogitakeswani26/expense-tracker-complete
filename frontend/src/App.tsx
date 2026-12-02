@@ -22,11 +22,41 @@ import Transactions from './pages/Transactions'
 import Profile from './pages/Profile'
 
 function App() {
-  const { hydrate, token } = useAuthStore()
+  const { hydrate, token, logout } = useAuthStore()
 
   useEffect(() => {
+    // First: Restore auth state from localStorage
     hydrate()
-  }, [])
+
+    // Second: Validate token is still valid by pinging the API
+    const validateToken = async () => {
+      const currentToken = localStorage.getItem('token')
+      if (!currentToken) return
+
+      try {
+        // Ping backend to verify token is valid
+        const response = await fetch('https://expense-tracker-backend-2c6u.onrender.com/api/v1/auth/profile', {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${currentToken}`,
+            'Content-Type': 'application/json'
+          }
+        })
+
+        // If token is invalid (401/403), logout user
+        if (response.status === 401 || response.status === 403) {
+          console.warn('Token validation failed, logging out')
+          logout()
+          window.location.href = '/login'
+        }
+      } catch (err) {
+        // Network error is OK, don't logout
+        console.debug('Token validation skipped (network error)')
+      }
+    }
+
+    validateToken()
+  }, [hydrate, logout])
 
   // Use token from store (checks localStorage) instead of isAuthenticated flag
   const isAuth = !!token
