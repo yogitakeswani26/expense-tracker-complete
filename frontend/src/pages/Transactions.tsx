@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
+import Toast, { showToast } from '../components/Toast'
 import { expensesAPI } from '../api/expenses'
 import { useAuthStore } from '../store/authStore'
+import { eventBus, EVENTS } from '../utils/eventBus'
 
 export default function Transactions() {
   const navigate = useNavigate()
@@ -54,27 +56,42 @@ export default function Transactions() {
     }
 
     try {
-      await expensesAPI.create({
+      const newExpense = await expensesAPI.create({
         description: formData.description.trim(),
         amount: amount,
         category: formData.category,
         date: new Date(formData.date).toISOString()
       })
+
       setFormData({ description: '', amount: '', category: 'food', date: new Date().toISOString().split('T')[0] })
       setShowForm(false)
+
+      // Show success toast
+      showToast(`✨ ${formData.description} - ₹${amount.toLocaleString('en-IN')} added!`, 'success')
+
+      // Reload expenses
       await loadExpenses()
+
+      // Emit event for real-time updates on other pages
+      eventBus.emit(EVENTS.TRANSACTION_ADDED, newExpense)
+      eventBus.emit(EVENTS.DATA_CHANGED, { type: 'transaction', action: 'added' })
     } catch (e: any) {
       console.error('Failed to add expense:', e)
-      alert(`❌ Error: ${e.response?.data?.error || e.message || 'Failed to add expense'}`)
+      showToast(`Error: ${e.response?.data?.error || e.message || 'Failed to add expense'}`, 'error')
     }
   }
 
   const handleDelete = async (id: string) => {
+    if (!confirm('Delete this transaction?')) return
     try {
       await expensesAPI.delete(id)
+      showToast('Transaction deleted', 'success')
       await loadExpenses()
-    } catch (e) {
+      eventBus.emit(EVENTS.TRANSACTION_DELETED, { id })
+      eventBus.emit(EVENTS.DATA_CHANGED, { type: 'transaction', action: 'deleted' })
+    } catch (e: any) {
       console.error('Failed to delete expense:', e)
+      showToast('Failed to delete transaction', 'error')
     }
   }
 
@@ -109,6 +126,7 @@ export default function Transactions() {
 
   return (
     <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+      <Toast />
       <Sidebar />
       <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
         <div style={{ padding: '32px', maxWidth: '1600px', margin: '0 auto' }}>
