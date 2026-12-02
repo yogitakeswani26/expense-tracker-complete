@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Sidebar from '../components/Sidebar'
 import { goalsAPI } from '../api/goals'
 
 export default function Goals() {

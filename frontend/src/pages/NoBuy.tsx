@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Sidebar from '../components/Sidebar'
 import { nobuyAPI } from '../api/nobuy'
 
 export default function NoBuy() {
