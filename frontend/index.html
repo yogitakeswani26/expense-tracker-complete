@@ -14,33 +14,46 @@
 
     <!-- Clear Service Workers & Cache on every page load -->
     <script>
-      // Unregister all service workers to prevent stale cache
+      // CRITICAL: Unregister ALL service workers FIRST
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then(registrations => {
-          registrations.forEach(reg => reg.unregister());
-        });
+          registrations.forEach(reg => {
+            reg.unregister();
+            console.log('🧹 Unregistered service worker');
+          });
+        }).catch(err => console.log('No service workers to unregister'));
       }
 
-      // Force reload if localStorage shows version mismatch (deployed new code)
-      (function() {
-        const BUILD_ID = '__BUILD_ID_' + new Date().toISOString().split('T')[0] + '__';
-        const lastBuildId = localStorage.getItem('__BUILD_ID__');
-
-        if (lastBuildId && lastBuildId !== BUILD_ID) {
-          // New deployment detected, clear old cache
-          localStorage.removeItem('__BUILD_ID__');
-          caches.keys().then(names => {
-            names.forEach(name => caches.delete(name));
+      // Clear ALL caches
+      if ('caches' in window) {
+        caches.keys().then(names => {
+          names.forEach(name => {
+            caches.delete(name);
+            console.log('🗑️ Cleared cache:', name);
           });
-          // Perform hard refresh
-          window.location.reload(true);
-        }
+        }).catch(err => console.log('No caches to clear'));
+      }
 
-        localStorage.setItem('__BUILD_ID__', BUILD_ID);
+      // Force reload if localStorage shows version mismatch
+      (function() {
+        const BUILD_ID = new Date().toISOString().split('T')[0];
+        const lastBuildId = sessionStorage.getItem('__LAST_BUILD__');
+
+        // If app was deployed, force refresh
+        if (lastBuildId !== BUILD_ID) {
+          sessionStorage.setItem('__LAST_BUILD__', BUILD_ID);
+          // Don't reload on first load, but mark it
+          if (lastBuildId) {
+            console.log('🔄 New deployment detected, refreshing...');
+            window.location.reload(true);
+          }
+        }
       })();
 
-      // Add timestamp to prevent aggressive browser caching
-      window.__APP_VERSION__ = '__BUILD_ID_' + Date.now();
+      // Prevent browser caching
+      if (window.history.replaceState) {
+        window.history.replaceState(null, null, window.location.href);
+      }
     </script>
 
     <script type="module" src="/src/main.tsx"></script>
