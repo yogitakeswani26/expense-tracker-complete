@@ -60,6 +60,7 @@ const io = new SocketIOServer(httpServer, {
 
 const PORT = process.env.PORT || 3001
 
+// Force rebuild: 2026-12-02 12:59
 // Middleware order matters - CORS must be first
 app.use(cors(corsOptions))
 app.use(helmet({
