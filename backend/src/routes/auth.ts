@@ -52,17 +52,39 @@ router.get(
   '/profile',
   authenticateToken,
   asyncHandler(async (req, res) => {
-    const { User, Family } = await import('../models.js')
-    const user = await User.findById(req.userId).select('-password')
+    const result = await AuthService.getProfile(req.userId!)
+    res.json(result)
+  }),
+)
 
-    if (!user) {
-      throw new AppError('User not found', 404)
+router.put(
+  '/profile',
+  authenticateToken,
+  asyncHandler(async (req, res) => {
+    const { name, age, phone, occupation, monthlyIncome, address, city, country, avatar } = req.body
+
+    // Basic validation
+    if (phone && !/^[0-9]{10}$/.test(phone)) {
+      throw new AppError('Invalid phone number. Must be 10 digits.', 400)
     }
 
-    // Get user's default family (first one they own)
-    const family = await Family.findOne({ owner: req.userId }).select('_id')
+    if (age && (age < 13 || age > 120)) {
+      throw new AppError('Age must be between 13 and 120.', 400)
+    }
 
-    res.json({ user, familyId: family?._id })
+    const result = await AuthService.updateProfile(req.userId!, {
+      name,
+      age,
+      phone,
+      occupation,
+      monthlyIncome,
+      address,
+      city,
+      country,
+      avatar,
+    })
+
+    res.json(result)
   }),
 )
 

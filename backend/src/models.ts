@@ -7,6 +7,15 @@ export interface IUser extends Document {
   password: string;
   name: string;
   avatar?: string;
+  // Profile Fields
+  age?: number;
+  phone?: string;
+  occupation?: string;
+  monthlyIncome?: number;
+  address?: string;
+  city?: string;
+  country?: string;
+  profileComplete: boolean;
   preferences: {
     currency: string;
     language: string;
@@ -21,13 +30,22 @@ export interface IUser extends Document {
 const userSchema = new Schema<IUser>(
   {
     email: { type: String, required: true, unique: true, lowercase: true, index: true },
-    password: { type: String, required: true },
+    password: { type: String, required: true, minlength: 8 },
     name: { type: String, required: true },
     avatar: String,
+    // Profile Fields
+    age: { type: Number, min: 13, max: 120 },
+    phone: { type: String },
+    occupation: String,
+    monthlyIncome: { type: Number },
+    address: String,
+    city: String,
+    country: String,
+    profileComplete: { type: Boolean, default: false },
     preferences: {
       currency: { type: String, default: 'INR' },
       language: { type: String, default: 'en' },
-      theme: { type: String, enum: ['light', 'dark'], default: 'light' },
+      theme: { type: String, enum: ['light', 'dark'], default: 'dark' },
       twoFactorEnabled: { type: Boolean, default: false },
       emailNotifications: { type: Boolean, default: true },
     },

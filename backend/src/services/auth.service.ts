@@ -142,4 +142,81 @@ export class AuthService {
       throw new Error('Failed to refresh token')
     }
   }
+
+  static async updateProfile(userId: string, profileData: any) {
+    try {
+      const user = await User.findById(userId)
+      if (!user) {
+        throw new Error('User not found')
+      }
+
+      // Update profile fields
+      if (profileData.name) user.name = profileData.name
+      if (profileData.age) user.age = profileData.age
+      if (profileData.phone) user.phone = profileData.phone
+      if (profileData.occupation) user.occupation = profileData.occupation
+      if (profileData.monthlyIncome) user.monthlyIncome = profileData.monthlyIncome
+      if (profileData.address) user.address = profileData.address
+      if (profileData.city) user.city = profileData.city
+      if (profileData.country) user.country = profileData.country
+      if (profileData.avatar) user.avatar = profileData.avatar
+
+      // Mark profile as complete if all required fields are filled
+      const isComplete = user.name && user.email && user.phone && user.occupation && user.monthlyIncome
+      user.profileComplete = !!isComplete
+
+      await user.save()
+      logger.info(`✅ Profile updated: ${user.email}`)
+      return {
+        success: true,
+        user: {
+          id: user._id,
+          email: user.email,
+          name: user.name,
+          age: user.age,
+          phone: user.phone,
+          occupation: user.occupation,
+          monthlyIncome: user.monthlyIncome,
+          address: user.address,
+          city: user.city,
+          country: user.country,
+          profileComplete: user.profileComplete,
+        },
+      }
+    } catch (error: any) {
+      logger.error('Profile update failed:', error.message)
+      throw error
+    }
+  }
+
+  static async getProfile(userId: string) {
+    try {
+      const user = await User.findById(userId).select('-password')
+      if (!user) {
+        throw new Error('User not found')
+      }
+
+      return {
+        success: true,
+        user: {
+          id: user._id,
+          email: user.email,
+          name: user.name,
+          age: user.age,
+          phone: user.phone,
+          occupation: user.occupation,
+          monthlyIncome: user.monthlyIncome,
+          address: user.address,
+          city: user.city,
+          country: user.country,
+          avatar: user.avatar,
+          profileComplete: user.profileComplete,
+          preferences: user.preferences,
+        },
+      }
+    } catch (error: any) {
+      logger.error('Profile fetch failed:', error.message)
+      throw error
+    }
+  }
 }
