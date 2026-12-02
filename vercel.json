@@ -1,22 +1,5 @@
 {
   "version": 2,
   "buildCommand": "npm run build",
-  "outputDirectory": "dist",
-  "cleanUrls": true,
-  "trailingSlash": false,
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache, no-store, must-revalidate"
-        }
-      ]
-    }
-  ],
-  "routes": [
-    { "src": "^/assets/(.*)$", "dest": "/assets/$1" },
-    { "src": "^/(?!assets/|api/).*", "dest": "/index.html" }
-  ]
+  "outputDirectory": "dist"
 }
