@@ -183,7 +183,7 @@ export default function BudgetsPage() {
               </div>
               <p style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.8)', fontWeight: '600', margin: '0 0 8px 0' }}>{card.label}</p>
               <h3 style={{ fontSize: '28px', fontWeight: '900', color: 'white', margin: 0 }}>
-                {card.isCount ? card.value : `₹${card.value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
+                {card.isCount ? card.value : `₹${(card.value as number).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
               </h3>
             </div>
           ))}
@@ -558,7 +558,7 @@ export default function BudgetsPage() {
                       color: status.isExceeded ? '#fca5a5' : '#fde047'
                     }}>
                       {status.isExceeded
-                        ? `⚠️ Over budget by ₹${Math.abs(status.remaining).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+                        ? `⚠️ Over budget by ₹${(Math.abs(status.remaining) as number).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
                         : `🔔 At ${status.percentage.toFixed(0)}% of your budget`
                       }
                     </div>
@@ -589,13 +589,13 @@ export default function BudgetsPage() {
                     <div style={{ padding: '12px', backgroundColor: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
                       <p style={{ fontSize: '11px', color: '#9ca3af', margin: '0 0 4px 0', fontWeight: '600' }}>Budget Limit</p>
                       <p style={{ fontSize: '16px', fontWeight: 'bold', color: 'white', margin: 0 }}>
-                        ₹{status.limit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                        ₹{(status.limit as number).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                       </p>
                     </div>
                     <div style={{ padding: '12px', backgroundColor: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
                       <p style={{ fontSize: '11px', color: '#9ca3af', margin: '0 0 4px 0', fontWeight: '600' }}>Total Spent</p>
                       <p style={{ fontSize: '16px', fontWeight: 'bold', color: '#fca5a5', margin: 0 }}>
-                        ₹{status.spent.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                        ₹{(status.spent as number).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                       </p>
                     </div>
                   </div>
@@ -604,7 +604,7 @@ export default function BudgetsPage() {
                   <div style={{ padding: '12px', backgroundColor: remaining >= 0 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)', borderRadius: '8px', border: remaining >= 0 ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(239, 68, 68, 0.3)', marginBottom: '16px' }}>
                     <p style={{ fontSize: '11px', color: '#9ca3af', margin: '0 0 4px 0', fontWeight: '600' }}>Remaining Balance</p>
                     <p style={{ fontSize: '18px', fontWeight: 'bold', color: remaining >= 0 ? '#86efac' : '#fca5a5', margin: 0 }}>
-                      ₹{remaining.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                      ₹{(remaining as number).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                     </p>
                   </div>
 

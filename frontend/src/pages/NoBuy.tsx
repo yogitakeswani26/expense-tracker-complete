@@ -55,7 +55,7 @@ export default function NoBuy() {
           {/* Stats Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '32px' }}>
             {[
-              { icon: '💰', label: 'Money Avoided', value: `₹${saved.toLocaleString()}`, gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' },
+              { icon: '💰', label: 'Money Avoided', value: `₹${(saved as number).toLocaleString()}`, gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' },
               { icon: '🛍️', label: 'Total Items', value: items.length, gradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)' },
               { icon: '📅', label: 'Avg Days Resisted', value: items.length > 0 ? Math.round(items.reduce((sum, i) => sum + (i.daysAvoided || 0), 0) / items.length) : 0, gradient: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)' },
               { icon: '⭐', label: 'High Priority', value: items.filter((i) => i.priority === 'high').length, gradient: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)' },
