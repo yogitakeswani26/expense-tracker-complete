@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Sidebar from '../components/Sidebar'
 import { subscriptionsAPI } from '../api/subscriptions'
 import { useAuthStore } from '../store/authStore'
 import { PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts'
@@ -174,9 +175,11 @@ export default function SubscriptionsPage() {
   ]
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
-      {/* Header */}
-      <header className="sticky top-0 z-20 bg-slate-900/80 backdrop-blur-md border-b border-white/10">
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+      <Sidebar />
+      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+        {/* Header */}
+        <header className="sticky top-0 z-20 bg-slate-900/80 backdrop-blur-md border-b border-white/10">
         <div className="max-w-7xl mx-auto px-6 py-6 flex justify-between items-center">
           <div>
             <h1 className="text-4xl font-black text-white">📋 Manage Subscriptions</h1>
@@ -482,7 +485,8 @@ export default function SubscriptionsPage() {
             </div>
           )}
         </div>
-      </main>
+        </main>
+      </div>
     </div>
   )
 }

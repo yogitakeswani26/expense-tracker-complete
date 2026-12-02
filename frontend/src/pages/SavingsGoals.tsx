@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Sidebar from '../components/Sidebar'
 import { goalsAPI } from '../api/goals'
 import { useAuthStore } from '../store/authStore'
 
@@ -158,9 +159,11 @@ export default function SavingsGoals() {
   ]
 
   return (
-    <div style={{ backgroundColor: '#0f172a', minHeight: '100vh' }}>
-      {/* Header */}
-      <header className="bg-white/5 backdrop-blur-sm border-b border-white/10 sticky top-0 z-10">
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+      <Sidebar />
+      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+        {/* Header */}
+        <header className="bg-white/5 backdrop-blur-sm border-b border-white/10 sticky top-0 z-10">
         <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '32px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
             <h1 style={{ fontSize: '32px', fontWeight: 900, color: 'white', marginBottom: '8px' }}>Your Savings Goals 🎯</h1>
@@ -792,7 +795,8 @@ export default function SavingsGoals() {
           border-color: rgba(99, 102, 241, 0.5);
           box-shadow: 0 0 10px rgba(99, 102, 241, 0.2);
         }
-      `}</style>
+        `}</style>
+      </div>
     </div>
   )
 }
