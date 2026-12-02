@@ -100,10 +100,10 @@ export default function Dashboard() {
                 <button
                   key={item.path}
                   onClick={() => navigate(item.path)}
-                  className="bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl p-6 text-center transition group"
+                  className="bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-xl p-6 text-center transition group cursor-pointer"
                 >
-                  <div className="text-3xl mb-3 group-hover:scale-110 transition">{ item.icon}</div>
-                  <div className="text-sm text-gray-300">{item.label}</div>
+                  <div className="text-4xl mb-2">{item.icon}</div>
+                  <div className="text-sm font-medium text-white">{item.label}</div>
                 </button>
               ))}
             </div>
