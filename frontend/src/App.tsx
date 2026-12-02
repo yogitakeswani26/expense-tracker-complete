@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from './store/authStore'
 import Login from './pages/Login'
@@ -20,7 +21,11 @@ import HealthScore from './pages/HealthScore'
 import Transactions from './pages/Transactions'
 
 function App() {
-  const { isAuthenticated } = useAuthStore()
+  const { isAuthenticated, hydrate } = useAuthStore()
+
+  useEffect(() => {
+    hydrate()
+  }, [hydrate])
 
   return (
     <Router>
