@@ -9,11 +9,16 @@ const router = Router()
 router.post(
   '/signup',
   asyncHandler(async (req, res) => {
-    const { email, password, name } = SignupSchema.parse(req.body)
-
-    const result = await AuthService.signup(email, password, name)
-
-    res.status(201).json(result)
+    try {
+      const { email, password, name } = SignupSchema.parse(req.body)
+      const result = await AuthService.signup(email, password, name)
+      res.status(201).json(result)
+    } catch (error: any) {
+      if (error.message.includes('already exists')) {
+        throw new AppError(error.message, 400)
+      }
+      throw error
+    }
   }),
 )
 
