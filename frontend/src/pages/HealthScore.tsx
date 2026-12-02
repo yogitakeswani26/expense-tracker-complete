@@ -515,15 +515,15 @@ export default function HealthScore() {
   }
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
       <Sidebar />
 
-      <main className="flex-1 overflow-auto">
-        <div className="dashboard-main">
+      <main style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+        <div style={{ padding: '32px', maxWidth: '1400px', margin: '0 auto' }}>
           {/* Header */}
-          <div className="mb-8 animate-fadeIn">
-            <h1 className="text-4xl font-black text-white mb-2">Financial Health</h1>
-            <p className="text-gray-400">Monitor your financial wellness and get personalized recommendations</p>
+          <div style={{ marginBottom: '32px' }}>
+            <h1 style={{ fontSize: '48px', fontWeight: 'bold', color: '#ffffff', marginBottom: '8px' }}>💚 Financial Health</h1>
+            <p style={{ color: '#9ca3af' }}>Monitor your financial wellness and get personalized recommendations</p>
           </div>
 
           {score && (
