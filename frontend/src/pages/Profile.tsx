@@ -30,7 +30,7 @@ export default function Profile() {
   const loadProfile = async () => {
     setLoading(true)
     try {
-      const res = await authAPI.getProfile()
+      const res: any = await authAPI.getProfile()
       const userData = res.user || res
       setProfile(userData)
       setForm({

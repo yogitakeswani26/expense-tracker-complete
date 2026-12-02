@@ -24,7 +24,7 @@ export default function Regret() {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      await regretAPI.add('', parseFloat(form.amount), form.category, form.description, form.regretLevel.toString())
+      await regretAPI.add('', parseFloat(form.amount), form.category, form.description, form.regretLevel)
       setForm({ amount: '', category: 'food', description: '', regretLevel: 3 })
       await loadData()
     } catch (err) {

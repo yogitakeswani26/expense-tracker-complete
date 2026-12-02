@@ -175,7 +175,6 @@ export default function NoBuyList() {
   const getWillpowerScore = () =>
     items.length > 0 ? Math.min(100, Math.round(items.length * 8 + totalMoneyUrgeSaved / 500)) : 0
   const getHighPriorityCount = () => items.filter(i => i.priority === 'high').length
-  const getMediumPriorityCount = () => items.filter(i => i.priority === 'medium').length
 
   const stats = [
     {

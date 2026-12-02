@@ -170,13 +170,13 @@ export default function IncomePage() {
                 cursor: 'pointer',
                 boxShadow: '0 12px 40px rgba(0, 0, 0, 0.3)',
               }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.transform = 'translateY(-8px)'
-                (e.currentTarget.style as any).boxShadow = '0 24px 50px rgba(0, 0, 0, 0.4)'
+              onMouseEnter={(e: any) => {
+                e.currentTarget.style.transform = 'translateY(-8px)'
+                e.currentTarget.style.boxShadow = '0 24px 50px rgba(0, 0, 0, 0.4)'
               }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'
-                (e.currentTarget.style as any).boxShadow = '0 12px 40px rgba(0, 0, 0, 0.3)'
+              onMouseLeave={(e: any) => {
+                e.currentTarget.style.transform = 'translateY(0)'
+                e.currentTarget.style.boxShadow = '0 12px 40px rgba(0, 0, 0, 0.3)'
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
@@ -208,7 +208,7 @@ export default function IncomePage() {
                 <ResponsiveContainer width="40%" height={250}>
                   <PieChart>
                     <Pie data={sourceData} cx="50%" cy="50%" innerRadius={60} outerRadius={90} paddingAngle={2} dataKey="value">
-                      {sourceData.map((entry) => (
+                      {sourceData.map((_entry, index) => (
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
@@ -314,13 +314,13 @@ export default function IncomePage() {
             marginBottom: '24px',
             boxShadow: '0 12px 40px rgba(16, 185, 129, 0.3)',
           }}
-          onMouseEnter={(e) => {
-            (e.currentTarget as HTMLElement).style.transform = 'scale(1.05)'
-            (e.currentTarget.style as any).boxShadow = '0 20px 50px rgba(16, 185, 129, 0.4)'
+          onMouseEnter={(e: any) => {
+            e.currentTarget.style.transform = 'scale(1.05)'
+            e.currentTarget.style.boxShadow = '0 20px 50px rgba(16, 185, 129, 0.4)'
           }}
-          onMouseLeave={(e) => {
-            (e.currentTarget as HTMLElement).style.transform = 'scale(1)'
-            (e.currentTarget.style as any).boxShadow = '0 12px 40px rgba(16, 185, 129, 0.3)'
+          onMouseLeave={(e: any) => {
+            e.currentTarget.style.transform = 'scale(1)'
+            e.currentTarget.style.boxShadow = '0 12px 40px rgba(16, 185, 129, 0.3)'
           }}
         >
           ➕ Quick Add Income
@@ -431,13 +431,13 @@ export default function IncomePage() {
                     transition: 'all 0.3s ease',
                     boxShadow: '0 8px 20px rgba(16, 185, 129, 0.3)',
                   }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'
-                    (e.currentTarget.style as any).boxShadow = '0 12px 30px rgba(16, 185, 129, 0.4)'
+                  onMouseEnter={(e: any) => {
+                    e.currentTarget.style.transform = 'translateY(-2px)'
+                    e.currentTarget.style.boxShadow = '0 12px 30px rgba(16, 185, 129, 0.4)'
                   }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'
-                    (e.currentTarget.style as any).boxShadow = '0 8px 20px rgba(16, 185, 129, 0.3)'
+                  onMouseLeave={(e: any) => {
+                    e.currentTarget.style.transform = 'translateY(0)'
+                    e.currentTarget.style.boxShadow = '0 8px 20px rgba(16, 185, 129, 0.3)'
                   }}
                 >
                   💾 Save Income
@@ -499,7 +499,7 @@ export default function IncomePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredIncomes.slice().reverse().map((inc, idx) => (
+                  {filteredIncomes.slice().reverse().map((inc) => (
                     <tr
                       key={inc.id}
                       style={{

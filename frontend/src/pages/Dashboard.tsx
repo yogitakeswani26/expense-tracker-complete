@@ -45,14 +45,11 @@ export default function Dashboard() {
   const balance = income - expense
 
   // Real data from API - show empty state if no data
-  const sparkData = []
-  const incomeExpenseData = []
-  const categoryData = []
-  const moods = []
-  const transactions = []
-
-  // Check if user has actual data
-  const hasData = income > 0 || expense > 0
+  const sparkData: any[] = []
+  const incomeExpenseData: any[] = []
+  const categoryData: any[] = []
+  const moods: any[] = []
+  const transactions: any[] = []
 
   const statCards = [
     {

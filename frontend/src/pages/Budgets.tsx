@@ -166,13 +166,13 @@ export default function BudgetsPage() {
                 cursor: 'pointer',
                 boxShadow: '0 12px 40px rgba(0, 0, 0, 0.3)',
               }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.transform = 'translateY(-8px)'
-                (e.currentTarget.style as any).boxShadow = '0 24px 50px rgba(0, 0, 0, 0.4)'
+              onMouseEnter={(e: any) => {
+                e.currentTarget.style.transform = 'translateY(-8px)'
+                e.currentTarget.style.boxShadow = '0 24px 50px rgba(0, 0, 0, 0.4)'
               }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'
-                (e.currentTarget.style as any).boxShadow = '0 12px 40px rgba(0, 0, 0, 0.3)'
+              onMouseLeave={(e: any) => {
+                e.currentTarget.style.transform = 'translateY(0)'
+                e.currentTarget.style.boxShadow = '0 12px 40px rgba(0, 0, 0, 0.3)'
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
@@ -283,13 +283,13 @@ export default function BudgetsPage() {
               gridColumn: 'auto',
               boxShadow: '0 8px 20px rgba(168, 85, 247, 0.3)',
             }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLElement).style.transform = 'scale(1.05)'
-              (e.currentTarget.style as any).boxShadow = '0 12px 30px rgba(168, 85, 247, 0.4)'
+            onMouseEnter={(e: any) => {
+              e.currentTarget.style.transform = 'scale(1.05)'
+              e.currentTarget.style.boxShadow = '0 12px 30px rgba(168, 85, 247, 0.4)'
             }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLElement).style.transform = 'scale(1)'
-              (e.currentTarget.style as any).boxShadow = '0 8px 20px rgba(168, 85, 247, 0.3)'
+            onMouseLeave={(e: any) => {
+              e.currentTarget.style.transform = 'scale(1)'
+              e.currentTarget.style.boxShadow = '0 8px 20px rgba(168, 85, 247, 0.3)'
             }}
           >
             {showForm ? '✕ Cancel' : '➕ Add Budget'}

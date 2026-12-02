@@ -61,7 +61,7 @@ export default function MoodTracker() {
   const loadAllData = async () => {
     setLoading(true)
     try {
-      const [statsRes, trendsRes] = await Promise.all([
+      const [, trendsRes] = await Promise.all([
         moodAPI.getStats(),
         moodAPI.getTrend(timeRange),
       ])

@@ -191,7 +191,7 @@ export default function DiaryPage() {
   const currentDate = new Date()
   const daysInMonth = getDaysInMonth(currentDate)
   const firstDay = getFirstDayOfMonth(currentDate)
-  const monthName = (currentDate as number).toLocaleString('en-IN', { month: 'long', year: 'numeric' })
+  const monthName = currentDate.toLocaleString('en-IN', { month: 'long', year: 'numeric' })
 
   const getEntriesForDate = (day: number) => {
     return entries.filter((e) => {

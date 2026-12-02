@@ -128,7 +128,6 @@ const CATEGORY_COLORS: { [key: string]: { bg: string; text: string; border: stri
 }
 
 export default function RegretTracker() {
-  const { isAuthenticated } = useAuthStore()
   const [regrets, setRegrets] = useState<RegretEntry[]>([])
   const [stats, setStats] = useState<RegretStats | null>(null)
   const [loading, setLoading] = useState(true)
@@ -242,25 +241,6 @@ export default function RegretTracker() {
           <p className="celebration-text mt-4">{messages[celebration.type]}</p>
         </div>
       </div>
-    )
-  }
-
-  const renderCategoryBadge = (category: string) => {
-    const colors: { [key: string]: string } = {
-      'food': 'bg-yellow/20 text-yellow',
-      'entertainment': 'bg-blue-500/20 text-blue-400',
-      'shopping': 'bg-pink-500/20 text-pink-400',
-      'impulse-buy': 'bg-red/20 text-red',
-      'subscriptions': 'bg-cyan/20 text-cyan',
-      'gadgets': 'bg-purple/20 text-purple',
-      'clothing': 'bg-green/20 text-green',
-      'other': 'bg-gray-600/20 text-gray-300'
-    }
-
-    return (
-      <span className={`badge px-3 py-1 rounded-lg text-xs font-semibold ${colors[category] || 'badge-cyan'}`}>
-        {category.replace('-', ' ').toUpperCase()}
-      </span>
     )
   }
 
@@ -543,7 +523,7 @@ export default function RegretTracker() {
           {/* Timeline */}
           {filteredRegrets.length > 0 ? (
             <div className="space-y-4">
-              {filteredRegrets.map((regret, index) => (
+              {filteredRegrets.map((regret) => (
                 <div key={regret._id} className="bg-gradient-to-br from-white/5 to-white/0 border border-white/10 rounded-2xl p-5 hover:border-white/20 transition-all">
                   <div className="flex justify-between items-start mb-3">
                     <div className="flex-1">
