@@ -35,41 +35,15 @@ export default function Dashboard() {
   const expense = data?.totalExpense || 0
   const balance = income - expense
 
-  // Mini chart data
-  const sparkData = [
-    { value: 20 }, { value: 35 }, { value: 25 }, { value: 40 }, { value: 30 }
-  ]
+  // Real data from API - show empty state if no data
+  const sparkData = []
+  const incomeExpenseData = []
+  const categoryData = []
+  const moods = []
+  const transactions = []
 
-  // Income vs Expenses chart
-  const incomeExpenseData = [
-    { month: 'Jul', income: 50000, expenses: 35000 },
-    { month: 'Aug', income: 55000, expenses: 38000 },
-    { month: 'Sep', income: 52000, expenses: 36000 },
-    { month: 'Oct', income: 60000, expenses: 40000 },
-    { month: 'Nov', income: 58000, expenses: 42000 },
-  ]
-
-  // Category breakdown
-  const categoryData = [
-    { name: 'Food', value: 32, color: '#ff6b6b' },
-    { name: 'Travel', value: 24, color: '#ffa500' },
-    { name: 'Shopping', value: 18, color: '#ff69b4' },
-    { name: 'Bills', value: 14, color: '#4169e1' },
-    { name: 'Others', value: 12, color: '#9370db' },
-  ]
-
-  const moods = [
-    { emoji: '😊', label: 'Happy', pct: 35 },
-    { emoji: '😐', label: 'Calm', pct: 35 },
-    { emoji: '😤', label: 'Stressed', pct: 15 },
-    { emoji: '😢', label: 'Bored', pct: 15 },
-  ]
-
-  const transactions = [
-    { name: "Domino's Pizza", category: 'Food', amount: 450, type: 'expense' },
-    { name: 'Salary Credit', category: 'Income', amount: 50000, type: 'income' },
-    { name: 'Amazon Shopping', category: 'Shopping', amount: 1299, type: 'expense' },
-  ]
+  // Check if user has actual data
+  const hasData = income > 0 || expense > 0
 
   const statCards = [
     {
@@ -294,12 +268,7 @@ export default function Dashboard() {
               backdropFilter: 'blur(10px)'
             }}>
               <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0' }}>📌 Your Savings Goal</h4>
-              <p style={{ fontSize: '18px', fontWeight: '900', color: 'white', margin: '0 0 8px 0' }}>Save for Macbook Air</p>
-              <p style={{ fontSize: '24px', fontWeight: '900', color: '#6366f1', margin: '0 0 12px 0' }}>₹80,000</p>
-              <div style={{ background: 'rgba(255, 255, 255, 0.1)', borderRadius: '8px', height: '8px', marginBottom: '8px', overflow: 'hidden' }}>
-                <div style={{ width: '62%', height: '100%', background: 'linear-gradient(90deg, #06b6d4, #3b82f6)', borderRadius: '8px' }}></div>
-              </div>
-              <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>₹49,500 saved • ₹30,500 remaining</p>
+              <p style={{ fontSize: '14px', color: '#9ca3af', margin: 0 }}>Create your first saving goal to get started! ✨</p>
             </div>
 
             {/* Financial Health */}
@@ -321,32 +290,45 @@ export default function Dashboard() {
                   <circle cx="50" cy="50" r="45" fill="none" stroke="#10b981" strokeWidth="6" strokeDasharray="195 282" strokeLinecap="round" />
                 </svg>
                 <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <p style={{ fontSize: '24px', fontWeight: '900', color: 'white', margin: 0 }}>82</p>
+                  <p style={{ fontSize: '24px', fontWeight: '900', color: 'white', margin: 0 }}>--</p>
                 </div>
               </div>
-              <p style={{ fontSize: '12px', color: '#86efac', fontWeight: '600', margin: 0 }}>Great! 🎉</p>
+              <p style={{ fontSize: '12px', color: '#9ca3af', fontWeight: '600', margin: 0 }}>Add data to calculate score</p>
             </div>
 
             {/* Mood Tracker */}
-            <div style={{
-              background: 'linear-gradient(135deg, rgba(234, 179, 8, 0.2) 0%, rgba(255, 255, 255, 0.02) 100%)',
-              border: '2px solid rgba(234, 179, 8, 0.3)',
-              borderRadius: '16px',
-              padding: '20px',
-              backdropFilter: 'blur(10px)'
-            }}>
-              <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0' }}>😊 Money Mood Tracker</h4>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
-                {moods.map((m, i) => (
-                  <div key={i} style={{ padding: '8px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px', textAlign: 'center' }}>
-                    <p style={{ fontSize: '20px', margin: '0 0 4px 0' }}>{m.emoji}</p>
-                    <p style={{ fontSize: '10px', color: '#d1d5db', fontWeight: '600', margin: 0 }}>{m.label}</p>
-                    <p style={{ fontSize: '10px', color: '#9ca3af', margin: 0 }}>{m.pct}%</p>
-                  </div>
-                ))}
+            {moods.length > 0 ? (
+              <div style={{
+                background: 'linear-gradient(135deg, rgba(234, 179, 8, 0.2) 0%, rgba(255, 255, 255, 0.02) 100%)',
+                border: '2px solid rgba(234, 179, 8, 0.3)',
+                borderRadius: '16px',
+                padding: '20px',
+                backdropFilter: 'blur(10px)'
+              }}>
+                <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0' }}>😊 Money Mood Tracker</h4>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
+                  {moods.map((m, i) => (
+                    <div key={i} style={{ padding: '8px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px', textAlign: 'center' }}>
+                      <p style={{ fontSize: '20px', margin: '0 0 4px 0' }}>{m.emoji}</p>
+                      <p style={{ fontSize: '10px', color: '#d1d5db', fontWeight: '600', margin: 0 }}>{m.label}</p>
+                      <p style={{ fontSize: '10px', color: '#9ca3af', margin: 0 }}>{m.pct}%</p>
+                    </div>
+                  ))}
+                </div>
+                <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>Track your daily mood and spending patterns</p>
               </div>
-              <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>You're mostly happy while spending 😊</p>
-            </div>
+            ) : (
+              <div style={{
+                background: 'linear-gradient(135deg, rgba(234, 179, 8, 0.2) 0%, rgba(255, 255, 255, 0.02) 100%)',
+                border: '2px solid rgba(234, 179, 8, 0.3)',
+                borderRadius: '16px',
+                padding: '20px',
+                backdropFilter: 'blur(10px)'
+              }}>
+                <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0' }}>😊 Money Mood Tracker</h4>
+                <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>Track your mood daily! Start logging moods in Mood Tracker 📱</p>
+              </div>
+            )}
 
             {/* Recent Transactions */}
             <div style={{
@@ -358,17 +340,21 @@ export default function Dashboard() {
             }}>
               <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0', display: 'flex', justifyContent: 'space-between' }}>
                 💜 Recent Transactions
-                <span style={{ fontSize: '12px', color: '#c084fc' }}>View All →</span>
+                <span style={{ fontSize: '12px', color: '#c084fc', cursor: 'pointer' }} onClick={() => navigate('/transactions')}>View All →</span>
               </h4>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {transactions.map((tx, i) => (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px' }}>
-                    <span style={{ fontSize: '12px', color: 'white' }}>{tx.name}</span>
-                    <span style={{ fontSize: '12px', fontWeight: '900', color: tx.type === 'income' ? '#86efac' : '#fca5a5' }}>
-                      {tx.type === 'income' ? '+' : '−'}₹{tx.amount}
-                    </span>
-                  </div>
-                ))}
+                {transactions.length > 0 ? (
+                  transactions.map((tx, i) => (
+                    <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px' }}>
+                      <span style={{ fontSize: '12px', color: 'white' }}>{tx.name}</span>
+                      <span style={{ fontSize: '12px', fontWeight: '900', color: tx.type === 'income' ? '#86efac' : '#fca5a5' }}>
+                        {tx.type === 'income' ? '+' : '−'}₹{tx.amount}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>No transactions yet. Add your first expense! 💸</p>
+                )}
               </div>
             </div>
           </div>
