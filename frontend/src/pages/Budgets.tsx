@@ -421,13 +421,13 @@ export default function BudgetsPage() {
                     transition: 'all 0.3s ease',
                     boxShadow: '0 8px 20px rgba(168, 85, 247, 0.3)',
                   }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'
-                    (e.currentTarget.style as any).boxShadow = '0 12px 30px rgba(168, 85, 247, 0.4)'
+                  onMouseEnter={(e: any) => {
+                    e.currentTarget.style.transform = 'translateY(-2px)'
+                    e.currentTarget.style.boxShadow = '0 12px 30px rgba(168, 85, 247, 0.4)'
                   }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'
-                    (e.currentTarget.style as any).boxShadow = '0 8px 20px rgba(168, 85, 247, 0.3)'
+                  onMouseLeave={(e: any) => {
+                    e.currentTarget.style.transform = 'translateY(0)'
+                    e.currentTarget.style.boxShadow = '0 8px 20px rgba(168, 85, 247, 0.3)'
                   }}
                 >
                   💾 Create Budget
