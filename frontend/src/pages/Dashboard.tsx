@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
+import Toast from '../components/Toast'
 import { analyticsAPI } from '../api/analytics'
 import { useAuthStore } from '../store/authStore'
+import { eventBus, EVENTS } from '../utils/eventBus'
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 
 export default function Dashboard() {
@@ -15,6 +17,13 @@ export default function Dashboard() {
   useEffect(() => {
     if (!isAuthenticated) navigate('/login')
     else load()
+
+    // Subscribe to real-time data updates
+    const unsubscribe = eventBus.subscribe(EVENTS.DATA_CHANGED, () => {
+      load() // Refresh data when any change happens
+    })
+
+    return unsubscribe
   }, [isAuthenticated, navigate])
 
   const load = async () => {
@@ -91,6 +100,7 @@ export default function Dashboard() {
 
   return (
     <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+      <Toast />
       <Sidebar />
       <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
         <div style={{ padding: '32px', maxWidth: '1600px', margin: '0 auto' }}>
