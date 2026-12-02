@@ -4,10 +4,45 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
     <title>Expense Tracker</title>
   </head>
   <body>
     <div id="root"></div>
+
+    <!-- Clear Service Workers & Cache on every page load -->
+    <script>
+      // Unregister all service workers to prevent stale cache
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(registrations => {
+          registrations.forEach(reg => reg.unregister());
+        });
+      }
+
+      // Force reload if localStorage shows version mismatch (deployed new code)
+      (function() {
+        const BUILD_ID = '__BUILD_ID_' + new Date().toISOString().split('T')[0] + '__';
+        const lastBuildId = localStorage.getItem('__BUILD_ID__');
+
+        if (lastBuildId && lastBuildId !== BUILD_ID) {
+          // New deployment detected, clear old cache
+          localStorage.removeItem('__BUILD_ID__');
+          caches.keys().then(names => {
+            names.forEach(name => caches.delete(name));
+          });
+          // Perform hard refresh
+          window.location.reload(true);
+        }
+
+        localStorage.setItem('__BUILD_ID__', BUILD_ID);
+      })();
+
+      // Add timestamp to prevent aggressive browser caching
+      window.__APP_VERSION__ = '__BUILD_ID_' + Date.now();
+    </script>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
