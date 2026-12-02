@@ -6,13 +6,17 @@
   "trailingSlash": false,
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/assets/:path*",
+      "destination": "/assets/:path*"
+    },
+    {
+      "source": "/:path*",
       "destination": "/index.html"
     }
   ],
   "headers": [
     {
-      "source": "/index.html",
+      "source": "/(index\\.html)?",
       "headers": [
         {
           "key": "Cache-Control",
@@ -25,19 +29,10 @@
         {
           "key": "Expires",
           "value": "0"
-        }
-      ]
-    },
-    {
-      "source": "/",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=0, s-maxage=0, must-revalidate, no-cache, no-store"
         },
         {
-          "key": "Pragma",
-          "value": "no-cache"
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
         }
       ]
     },
