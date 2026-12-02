@@ -108,12 +108,12 @@ export default function Dashboard() {
   ]
 
   const featureButtons = [
-    { icon: '📔', label: 'Daily Money\nDiary', path: '/diary', bgGradient: 'from-purple-600 to-purple-800' },
-    { icon: '📊', label: 'Expense\nSimulator', path: '/analytics', bgGradient: 'from-green-600 to-green-800' },
-    { icon: '🛍️', label: 'No-Buy List\nAvoid unnecessary', path: '/nobuy', bgGradient: 'from-red-600 to-red-800' },
-    { icon: '😔', label: 'Regret Spending\nTracker', path: '/regret', bgGradient: 'from-orange-600 to-orange-800' },
-    { icon: '📅', label: 'Financial\nCalendar', path: '/budgets', bgGradient: 'from-blue-600 to-blue-800' },
-    { icon: '🛒', label: 'Purchase\nHelper', path: '/budgets', bgGradient: 'from-teal-600 to-teal-800' },
+    { icon: '📔', label: 'Daily Money\nDiary', path: '/diary', bgGradient: '#7c3aed, #6d28d9' },
+    { icon: '📊', label: 'Expense\nSimulator', path: '/analytics', bgGradient: '#16a34a, #15803d' },
+    { icon: '🛍️', label: 'No-Buy List\nAvoid unnecessary', path: '/nobuy', bgGradient: '#dc2626, #991b1b' },
+    { icon: '😔', label: 'Regret Spending\nTracker', path: '/regret', bgGradient: '#ea580c, #c2410c' },
+    { icon: '📅', label: 'Financial\nCalendar', path: '/budgets', bgGradient: '#2563eb, #1e40af' },
+    { icon: '🛒', label: 'Purchase\nHelper', path: '/budgets', bgGradient: '#0d9488, #0f766e' },
   ]
 
   return (
