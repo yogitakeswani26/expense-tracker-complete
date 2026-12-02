@@ -47,8 +47,8 @@ export default function Dashboard() {
   return (
     <div className="flex h-screen bg-slate-950">
       <Sidebar />
-      <div className="flex-1 overflow-y-auto">
-        <div className="p-8 max-w-7xl">
+      <div className="flex-1 overflow-y-auto ml-56">
+        <div className="p-8 max-w-6xl">
 
           <div className="mb-12">
             <h1 className="text-5xl font-black text-white">Hey, {fname}! 👋</h1>
@@ -87,17 +87,17 @@ export default function Dashboard() {
 
           <div className="mb-12">
             <h2 className="text-xl font-bold text-white mb-5">Core Features</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {[
                 { e: '📔', n: 'Money Diary', p: '/diary', d: 'Track daily spending' },
                 { e: '🎯', n: 'Savings Goals', p: '/savings-goals', d: 'Set & achieve targets' },
                 { e: '📊', n: 'Analytics', p: '/analytics', d: 'View trends' },
                 { e: '😊', n: 'Mood Tracker', p: '/mood', d: 'Log your mood' },
               ].map((f, i) => (
-                <button key={i} onClick={() => navigate(f.p)} className="text-left p-5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-all hover:shadow-lg group">
-                  <div className="text-4xl mb-3 group-hover:scale-110 transition-transform">{f.e}</div>
-                  <p className="font-bold text-white text-sm">{f.n}</p>
-                  <p className="text-xs text-gray-500">{f.d}</p>
+                <button key={i} onClick={() => navigate(f.p)} className="text-left p-6 bg-white/5 hover:bg-white/12 border border-white/15 hover:border-white/30 rounded-2xl transition-all hover:shadow-xl hover:-translate-y-1 group active:scale-95">
+                  <div className="text-5xl mb-4 group-hover:scale-125 transition-transform duration-200">{f.e}</div>
+                  <p className="font-bold text-white text-base mb-1">{f.n}</p>
+                  <p className="text-xs text-gray-400">{f.d}</p>
                 </button>
               ))}
             </div>
@@ -105,17 +105,17 @@ export default function Dashboard() {
 
           <div className="mb-12">
             <h2 className="text-xl font-bold text-white mb-5">Advanced Features</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {[
                 { e: '🏆', n: 'Challenges', p: '/challenges', d: 'Spending challenges' },
                 { e: '💚', n: 'Health Score', p: '/health', d: 'Financial health' },
                 { e: '📺', n: 'Subscriptions', p: '/subscriptions', d: 'Manage subscriptions' },
                 { e: '🛍️', n: 'No-Buy List', p: '/nobuy', d: 'Wishlist manager' },
               ].map((f, i) => (
-                <button key={i} onClick={() => navigate(f.p)} className="text-left p-5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-all hover:shadow-lg group">
-                  <div className="text-4xl mb-3 group-hover:scale-110 transition-transform">{f.e}</div>
-                  <p className="font-bold text-white text-sm">{f.n}</p>
-                  <p className="text-xs text-gray-500">{f.d}</p>
+                <button key={i} onClick={() => navigate(f.p)} className="text-left p-6 bg-white/5 hover:bg-white/12 border border-white/15 hover:border-white/30 rounded-2xl transition-all hover:shadow-xl hover:-translate-y-1 group active:scale-95">
+                  <div className="text-5xl mb-4 group-hover:scale-125 transition-transform duration-200">{f.e}</div>
+                  <p className="font-bold text-white text-base mb-1">{f.n}</p>
+                  <p className="text-xs text-gray-400">{f.d}</p>
                 </button>
               ))}
             </div>
@@ -123,17 +123,17 @@ export default function Dashboard() {
 
           <div className="mb-20">
             <h2 className="text-xl font-bold text-white mb-5">Insights & More</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <button onClick={() => navigate('/regret')} className="text-left p-6 bg-gradient-to-br from-orange-500/10 to-orange-600/5 border border-orange-500/20 rounded-xl hover:shadow-lg transition-all">
-                <div className="text-4xl mb-3">😔</div>
-                <p className="font-bold text-white">Regret Tracker</p>
-                <p className="text-xs text-gray-400 mt-1">Learn from impulse buys</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <button onClick={() => navigate('/regret')} className="text-left p-6 bg-gradient-to-br from-orange-500/15 to-orange-600/10 border border-orange-500/30 rounded-2xl hover:shadow-xl transition-all hover:-translate-y-1 group active:scale-95">
+                <div className="text-5xl mb-4 group-hover:scale-110 transition-transform">😔</div>
+                <p className="font-bold text-white text-base">Regret Tracker</p>
+                <p className="text-xs text-gray-400 mt-2">Learn from impulse buys</p>
               </button>
 
-              <button onClick={() => navigate('/budgets')} className="text-left p-6 bg-gradient-to-br from-indigo-500/10 to-indigo-600/5 border border-indigo-500/20 rounded-xl hover:shadow-lg transition-all">
-                <div className="text-4xl mb-3">💳</div>
-                <p className="font-bold text-white">Budget Planning</p>
-                <p className="text-xs text-gray-400 mt-1">Set spending limits</p>
+              <button onClick={() => navigate('/budgets')} className="text-left p-6 bg-gradient-to-br from-indigo-500/15 to-indigo-600/10 border border-indigo-500/30 rounded-2xl hover:shadow-xl transition-all hover:-translate-y-1 group active:scale-95">
+                <div className="text-5xl mb-4 group-hover:scale-110 transition-transform">💳</div>
+                <p className="font-bold text-white text-base">Budget Planning</p>
+                <p className="text-xs text-gray-400 mt-2">Set spending limits</p>
               </button>
             </div>
           </div>
