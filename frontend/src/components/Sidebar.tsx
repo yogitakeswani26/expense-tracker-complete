@@ -8,7 +8,7 @@ export default function Sidebar() {
 
   const items = [
     { icon: '📊', label: 'Dashboard', path: '/dashboard' },
-    { icon: '💸', label: 'Transactions', path: '/analytics' },
+    { icon: '💸', label: 'Transactions', path: '/transactions' },
     { icon: '💵', label: 'Income', path: '/income' },
     { icon: '📋', label: 'Budgets', path: '/budgets' },
     { icon: '🎯', label: 'Savings Goals', path: '/savings-goals' },
