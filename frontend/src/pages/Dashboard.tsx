@@ -36,7 +36,7 @@ export default function Dashboard() {
 
       setData({
         ...overview.overview,
-        chartData: spending.spending || [],
+        chartData: spending.breakdown || [],
         categoryData: categories.categories || {}
       })
     } catch (e) {
