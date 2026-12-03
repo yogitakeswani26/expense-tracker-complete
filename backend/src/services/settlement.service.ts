@@ -4,8 +4,9 @@ import logger from '../utils/logger'
 import Decimal from 'decimal.js'
 
 export class SettlementService {
-  static async createSettlement(userId: string, data: CreateSettlementInput) {
+  static async createSettlement(userId: string, data: CreateSettlementInput & { familyId?: string }) {
     const settlement = new Settlement({
+      familyId: data.familyId,
       fromUser: data.fromUserId,
       toUser: data.toUserId,
       amount: new Decimal(data.amount),

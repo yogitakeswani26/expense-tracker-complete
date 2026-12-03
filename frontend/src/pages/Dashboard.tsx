@@ -62,14 +62,16 @@ export default function Dashboard() {
   }))
   const categoryBreakdown = data?.categoryData || {}
 
-  // Category colors
+  // Category colors - matching the category config
   const categoryColors: Record<string, string> = {
     food: '#dc2626',
     transport: '#2563eb',
-    entertainment: '#a855f7',
+    entertainment: '#f97316',
     utilities: '#06b6d4',
     shopping: '#ec4899',
-    other: '#f97316'
+    health: '#10b981',
+    education: '#8b5cf6',
+    other: '#6b7280'
   }
 
   // Convert category breakdown to array for pie chart
@@ -271,7 +273,8 @@ export default function Dashboard() {
                     labelLine={false}
                     label={({ name, value }) => {
                       const numValue = typeof value === 'number' ? Math.round(value) : 0
-                      return `${name}: ₹${numValue.toLocaleString('en-IN')}`
+                      const formatted = numValue.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+                      return `${name}: ₹${formatted}`
                     }}
                     outerRadius={90}
                     innerRadius={40}

@@ -20,6 +20,16 @@ import healthRoutes from './routes/health'
 import diaryRoutes from './routes/diary'
 import noBuyRoutes from './routes/nobuy'
 import regretRoutes from './routes/regret'
+import moneyLeakRoutes from './routes/money-leak'
+import budgetWarningsRoutes from './routes/budget-warnings'
+import spendingLimitRoutes from './routes/spending-limit'
+import streaksRoutes from './routes/streaks'
+import udhaarRoutes from './routes/udhaar'
+import categoriesRoutes from './routes/categories'
+import calendarRoutes from './routes/calendar'
+import spendingInsightsRoutes from './routes/spending-insights'
+import expenseComparisonRoutes from './routes/expense-comparison'
+import weeklySummaryRoutes from './routes/weekly-summary'
 import logger from './utils/logger'
 
 const app = express()
@@ -102,6 +112,17 @@ app.use('/api/v1/health', healthRoutes)
 app.use('/api/v1/diary', diaryRoutes)
 app.use('/api/v1/nobuy', noBuyRoutes)
 app.use('/api/v1/regret', regretRoutes)
+// PaisaPilot Routes
+app.use('/api/v1/money-leak', moneyLeakRoutes)
+app.use('/api/v1/budget-warnings', budgetWarningsRoutes)
+app.use('/api/v1/spending-limit', spendingLimitRoutes)
+app.use('/api/v1/streaks', streaksRoutes)
+app.use('/api/v1/udhaar', udhaarRoutes)
+app.use('/api/v1/categories', categoriesRoutes)
+app.use('/api/v1/calendar', calendarRoutes)
+app.use('/api/v1/spending-insights', spendingInsightsRoutes)
+app.use('/api/v1/expense-comparison', expenseComparisonRoutes)
+app.use('/api/v1/weekly-summary', weeklySummaryRoutes)
 
 // 404 handler
 app.use((req, res) => {

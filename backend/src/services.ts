@@ -1,6 +1,7 @@
-import { Expense, Settlement, Budget, Notification, AuditLog, SavingsGoal, Family, User } from './models';
+import { Expense, Settlement, Budget, Notification, AuditLog, SavingsGoal, Family, User, Income } from './models';
 import Decimal from 'decimal.js';
 import logger from './utils/logger';
+import { mapLegacyCategory, mapLegacyIncomeSource } from './constants/categories';
 
 export class ExpenseTrackerService {
   // ============= 15+ UNIQUE FEATURES =============
@@ -217,10 +218,12 @@ export class ExpenseTrackerService {
     return await Expense.findOne({ idempotencyKey: key });
   }
 
-  /** FEATURE 8: Category Analytics */
-  async getCategoryAnalytics(familyId: string, months: number = 3) {
+  /** FEATURE 8: Category Analytics - Updated for Main/Sub Categories */
+  async getCategoryAnalytics(familyId: string, months: number = 3, groupBy: 'main_category' | 'sub_category' = 'main_category') {
     const startDate = new Date();
     startDate.setMonth(startDate.getMonth() - months);
+
+    const groupField = `$${groupBy}`;
 
     const analytics = await Expense.aggregate([
       {
@@ -232,16 +235,60 @@ export class ExpenseTrackerService {
       },
       {
         $group: {
-          _id: { category: '$category', month: { $month: '$date' } },
+          _id: {
+            [groupBy]: groupField,
+            month: { $month: '$date' },
+            year: { $year: '$date' }
+          },
           total: { $sum: '$amount' },
           count: { $sum: 1 },
           avg: { $avg: '$amount' },
         },
       },
-      { $sort: { '_id.month': -1 } },
+      { $sort: { '_id.year': -1, '_id.month': -1 } },
     ]);
 
     return analytics;
+  }
+
+  /** NEW: Get Analytics by Main Category */
+  async getCategoryAnalyticsByMainCategory(familyId: string, months: number = 3) {
+    return this.getCategoryAnalytics(familyId, months, 'main_category');
+  }
+
+  /** NEW: Get Analytics by Sub Category */
+  async getCategoryAnalyticsBySubCategory(familyId: string, months: number = 3) {
+    return this.getCategoryAnalytics(familyId, months, 'sub_category');
+  }
+
+  /** NEW: Get Detailed Category Breakdown */
+  async getDetailedCategoryBreakdown(familyId: string, mainCategory?: string) {
+    const match: any = {
+      familyId: { $oid: familyId.toString() },
+      isDeleted: false,
+    };
+
+    if (mainCategory) {
+      match.main_category = mainCategory;
+    }
+
+    const breakdown = await Expense.aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: {
+            main_category: '$main_category',
+            sub_category: '$sub_category'
+          },
+          total: { $sum: '$amount' },
+          count: { $sum: 1 },
+          percentage: { $sum: 1 }, // Will be calculated in post-processing
+        },
+      },
+      { $sort: { total: -1 } },
+    ]);
+
+    return breakdown;
   }
 
   /** FEATURE 9: Family Member Comparison */
@@ -387,6 +434,139 @@ export class ExpenseTrackerService {
       remainder,
       splits: Array(count).fill(perPerson).map((p, i) => (i === 0 ? p.add(remainder) : p)),
     };
+  }
+
+  // ============= BACKWARD COMPATIBILITY & CATEGORY MAPPING =============
+
+  /** Process Expense Data with Backward Compatibility */
+  processExpenseData(data: any): { category: string; main_category: string; sub_category: string } {
+    // If new structure provided, use it
+    if (data.main_category && data.sub_category) {
+      return {
+        category: data.main_category, // Keep for backward compatibility
+        main_category: data.main_category,
+        sub_category: data.sub_category,
+      };
+    }
+
+    // If legacy category provided, map to new structure
+    if (data.category) {
+      const mapped = mapLegacyCategory(data.category);
+      return {
+        category: data.category, // Keep original
+        main_category: mapped.main_category,
+        sub_category: mapped.sub_category,
+      };
+    }
+
+    throw new Error('Either category or (main_category + sub_category) must be provided');
+  }
+
+  /** Process Income Data with Backward Compatibility */
+  processIncomeData(data: any): { source: string; income_source: string } {
+    // If new structure provided, use it
+    if (data.income_source) {
+      return {
+        source: data.source || data.income_source, // Keep for backward compatibility
+        income_source: data.income_source,
+      };
+    }
+
+    // If legacy source provided, map to new structure
+    if (data.source) {
+      const mapped = mapLegacyIncomeSource(data.source);
+      return {
+        source: data.source, // Keep original
+        income_source: mapped,
+      };
+    }
+
+    throw new Error('Either source or income_source must be provided');
+  }
+
+  /** Migrate Existing Expenses from Legacy to New Categories (Batch) */
+  async migrateExpensesToNewCategories(familyId: string) {
+    const expenses = await Expense.find({
+      familyId,
+      main_category: { $exists: false }, // Only migrate if main_category not set
+    });
+
+    const migratePromises = expenses.map(async (exp) => {
+      const mapped = mapLegacyCategory(exp.category);
+      return Expense.updateOne(
+        { _id: exp._id },
+        {
+          $set: {
+            main_category: mapped.main_category,
+            sub_category: mapped.sub_category,
+          },
+        }
+      );
+    });
+
+    const results = await Promise.allSettled(migratePromises);
+    const succeeded = results.filter(r => r.status === 'fulfilled').length;
+
+    logger.info(`Migrated ${succeeded} expenses to new category structure`, { familyId });
+
+    return { total: expenses.length, succeeded };
+  }
+
+  /** Migrate Existing Incomes from Legacy to New Sources (Batch) */
+  async migrateIncomesToNewSources(userId: string) {
+    const incomes = await Income.find({
+      userId,
+      income_source: { $exists: false }, // Only migrate if income_source not set
+    });
+
+    const migratePromises = incomes.map(async (inc) => {
+      const mapped = mapLegacyIncomeSource(inc.source);
+      return Income.updateOne(
+        { _id: inc._id },
+        {
+          $set: {
+            income_source: mapped,
+          },
+        }
+      );
+    });
+
+    const results = await Promise.allSettled(migratePromises);
+    const succeeded = results.filter(r => r.status === 'fulfilled').length;
+
+    logger.info(`Migrated ${succeeded} incomes to new source structure`, { userId });
+
+    return { total: incomes.length, succeeded };
+  }
+
+  /** Get Income Analytics by Source */
+  async getIncomeAnalyticsBySource(userId: string, months: number = 3) {
+    const startDate = new Date();
+    startDate.setMonth(startDate.getMonth() - months);
+
+    const analytics = await Income.aggregate([
+      {
+        $match: {
+          userId: { $oid: userId.toString() },
+          date: { $gte: startDate },
+        },
+      },
+      {
+        $group: {
+          _id: {
+            income_source: '$income_source',
+            month: { $month: '$date' },
+            year: { $year: '$date' }
+          },
+          total: { $sum: '$amount' },
+          count: { $sum: 1 },
+          avg: { $avg: '$amount' },
+        },
+      },
+      { $sort: { '_id.year': -1, '_id.month': -1 } },
+    ]);
+
+    return analytics;
   }
 }
 

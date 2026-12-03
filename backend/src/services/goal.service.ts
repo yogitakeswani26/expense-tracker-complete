@@ -5,6 +5,7 @@ import logger from '../utils/logger'
 export class GoalService {
   static async createGoal(userId: string, data: any) {
     const goal = new SavingsGoal({
+      familyId: data.familyId,
       userId,
       name: data.name,
       targetAmount: new Decimal(data.targetAmount),
@@ -27,7 +28,8 @@ export class GoalService {
     const goal = await SavingsGoal.findById(goalId)
     if (!goal || goal.userId.toString() !== userId) throw new Error('Not found')
 
-    const current = goal.currentAmount instanceof Decimal ? goal.currentAmount : new Decimal(String(goal.currentAmount))
+    const stringValue = String(goal.currentAmount ?? '0')
+    const current = new Decimal(stringValue)
     goal.currentAmount = current.plus(new Decimal(amount)) as any
     await goal.save()
     return goal

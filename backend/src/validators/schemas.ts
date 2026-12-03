@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isValidMainCategory, isValidSubCategory, isValidIncomeSource } from '../constants/categories'
 
 // AUTH
 export const SignupSchema = z.object({
@@ -17,9 +18,11 @@ export const RefreshTokenSchema = z.object({
 })
 
 // EXPENSES
-export const CreateExpenseSchema = z.object({
+const expenseBaseSchema = z.object({
   amount: z.number().positive('Amount must be positive').multipleOf(0.01, 'Invalid precision'),
-  category: z.string().min(1, 'Category required'),
+  category: z.string().min(1, 'Category required').optional(), // Legacy field (optional for new API)
+  main_category: z.string().min(1, 'Main category required').optional(), // New field (optional if using legacy)
+  sub_category: z.string().min(1, 'Sub category required').optional(), // New field (optional if using legacy)
   description: z.string().min(1, 'Description required').max(500, 'Too long'),
   date: z.string().datetime().optional(),
   tags: z.array(z.string()).optional(),
@@ -31,7 +34,29 @@ export const CreateExpenseSchema = z.object({
   recurringPattern: z.enum(['daily', 'weekly', 'biweekly', 'monthly', 'quarterly', 'yearly']).optional(),
 })
 
-export const UpdateExpenseSchema = CreateExpenseSchema.partial()
+export const CreateExpenseSchema = expenseBaseSchema.refine(
+  (data) => data.category || (data.main_category && data.sub_category),
+  'Either legacy category or both main_category and sub_category required'
+).superRefine((data, ctx) => {
+  if (data.main_category && data.sub_category) {
+    if (!isValidMainCategory(data.main_category)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['main_category'],
+        message: 'Invalid main category'
+      });
+    }
+    if (!isValidSubCategory(data.main_category, data.sub_category)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['sub_category'],
+        message: 'Invalid sub category for selected main category'
+      });
+    }
+  }
+})
+
+export const UpdateExpenseSchema = expenseBaseSchema.partial()
 
 export const GetExpensesSchema = z.object({
   category: z.string().optional(),
@@ -42,16 +67,24 @@ export const GetExpensesSchema = z.object({
 })
 
 // INCOME
-export const CreateIncomeSchema = z.object({
+const incomeBaseSchema = z.object({
   amount: z.number().positive('Amount must be positive'),
-  source: z.string().min(1, 'Source required'),
+  source: z.string().min(1, 'Source required').optional(), // Legacy field (optional for new API)
+  income_source: z.enum(['Salary', 'Business', 'Investments', 'Other']).optional(), // New field (optional if using legacy)
   date: z.string().datetime().optional(),
   notes: z.string().optional(),
   isRecurring: z.boolean().default(false),
   recurringPattern: z.enum(['weekly', 'biweekly', 'monthly', 'quarterly', 'yearly']).optional(),
 })
 
-export const UpdateIncomeSchema = CreateIncomeSchema.partial()
+export const CreateIncomeSchema = incomeBaseSchema.refine(
+  (data) => data.source || data.income_source,
+  'Either legacy source or new income_source required'
+).superRefine((data, ctx) => {
+  // Additional validation if needed
+})
+
+export const UpdateIncomeSchema = incomeBaseSchema.partial()
 
 // BUDGETS
 export const CreateBudgetSchema = z.object({
@@ -79,6 +112,14 @@ export const CreateSettlementSchema = z.object({
   note: z.string().optional(),
 })
 
+// CATEGORY ANALYSIS
+export const GetCategoryAnalysisSchema = z.object({
+  startDate: z.string().datetime().optional(),
+  endDate: z.string().datetime().optional(),
+  groupBy: z.enum(['main_category', 'sub_category', 'day', 'week', 'month']).default('main_category'),
+  mainCategory: z.string().optional().refine((value) => !value || isValidMainCategory(value), 'Invalid main category'),
+})
+
 // TYPES
 export type SignupInput = z.infer<typeof SignupSchema>
 export type LoginInput = z.infer<typeof LoginSchema>
@@ -91,3 +132,4 @@ export type CreateBudgetInput = z.infer<typeof CreateBudgetSchema>
 export type UpdateBudgetInput = z.infer<typeof UpdateBudgetSchema>
 export type GetAnalyticsInput = z.infer<typeof GetAnalyticsSchema>
 export type CreateSettlementInput = z.infer<typeof CreateSettlementSchema>
+export type GetCategoryAnalysisInput = z.infer<typeof GetCategoryAnalysisSchema>

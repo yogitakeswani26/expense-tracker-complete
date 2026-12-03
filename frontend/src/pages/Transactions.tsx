@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import Toast, { showToast } from '../components/Toast'
+import CategorySelector from '../components/CategorySelector'
 import { expensesAPI } from '../api/expenses'
 import { useAuthStore } from '../store/authStore'
 import { eventBus, EVENTS } from '../utils/eventBus'
+import { EXPENSE_CATEGORIES, getCategoryConfig } from '../config/categories'
 
 export default function Transactions() {
   const navigate = useNavigate()
@@ -18,6 +20,7 @@ export default function Transactions() {
     description: '',
     amount: '',
     category: 'food',
+    subcategory: '',
     date: new Date().toISOString().split('T')[0]
   })
 
@@ -60,10 +63,11 @@ export default function Transactions() {
         description: formData.description.trim(),
         amount: amount,
         category: formData.category,
+        subcategory: formData.subcategory || undefined,
         date: new Date(formData.date).toISOString()
       })
 
-      setFormData({ description: '', amount: '', category: 'food', date: new Date().toISOString().split('T')[0] })
+      setFormData({ description: '', amount: '', category: 'food', subcategory: '', date: new Date().toISOString().split('T')[0] })
       setShowForm(false)
 
       // Show success toast
@@ -102,15 +106,15 @@ export default function Transactions() {
     return matchesSearch && matchesCategory
   })
 
-  const categories = ['food', 'transport', 'entertainment', 'utilities', 'shopping', 'other']
-  const categoryColors = {
-    food: { gradient: 'from-red-500 to-red-700', border: 'border-red-400/50', icon: '🍕' },
-    transport: { gradient: 'from-blue-500 to-blue-700', border: 'border-blue-400/50', icon: '🚗' },
-    entertainment: { gradient: 'from-purple-500 to-purple-700', border: 'border-purple-400/50', icon: '🎬' },
-    utilities: { gradient: 'from-cyan-500 to-cyan-700', border: 'border-cyan-400/50', icon: '⚡' },
-    shopping: { gradient: 'from-pink-500 to-pink-700', border: 'border-pink-400/50', icon: '🛍️' },
-    other: { gradient: 'from-orange-500 to-orange-700', border: 'border-orange-400/50', icon: '📦' }
-  }
+  const categories = Object.keys(EXPENSE_CATEGORIES)
+  const categoryColors = Object.entries(EXPENSE_CATEGORIES).reduce((acc, [key, config]) => {
+    acc[key] = {
+      gradient: config.color,
+      border: config.borderColor,
+      icon: config.icon
+    }
+    return acc
+  }, {} as Record<string, any>)
 
   const totalSpent = filteredExpenses.reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0)
   const avgTransaction = filteredExpenses.length > 0 ? totalSpent / filteredExpenses.length : 0
@@ -323,7 +327,7 @@ export default function Transactions() {
               backdropFilter: 'blur(10px)'
             }}>
               <h3 style={{ fontSize: '16px', fontWeight: 'bold', color: 'white', margin: '0 0 16px 0' }}>Add New Expense</h3>
-              <form onSubmit={handleAddExpense} style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+              <form onSubmit={handleAddExpense} style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
                 <input
                   type="text"
                   placeholder="Description"
@@ -336,7 +340,8 @@ export default function Transactions() {
                     borderRadius: '8px',
                     color: 'white',
                     fontSize: '12px',
-                    outline: 'none'
+                    outline: 'none',
+                    gridColumn: '1 / -1'
                   }}
                 />
                 <input
@@ -354,26 +359,6 @@ export default function Transactions() {
                     outline: 'none'
                   }}
                 />
-                <select
-                  value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  style={{
-                    padding: '12px',
-                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                    border: '1px solid rgba(255, 255, 255, 0.15)',
-                    borderRadius: '8px',
-                    color: 'white',
-                    fontSize: '12px',
-                    cursor: 'pointer',
-                    outline: 'none'
-                  }}
-                >
-                  {categories.map(cat => (
-                    <option key={cat} value={cat}>
-                      {cat.charAt(0).toUpperCase() + cat.slice(1)}
-                    </option>
-                  ))}
-                </select>
                 <input
                   type="date"
                   value={formData.date}
@@ -388,8 +373,40 @@ export default function Transactions() {
                     outline: 'none'
                   }}
                 />
-                <button type="submit" style={{ background: '#10b981', color: 'white', border: 'none', borderRadius: '8px', padding: '12px', cursor: 'pointer', fontWeight: '700', fontSize: '12px' }}>
-                  Save
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={{ display: 'block', fontSize: '12px', color: '#d1d5db', marginBottom: '6px', fontWeight: '500' }}>Category & Subcategory</label>
+                  <CategorySelector
+                    mode="expense"
+                    selectedCategory={formData.category}
+                    selectedSubcategory={formData.subcategory}
+                    onCategoryChange={(cat) => setFormData({ ...formData, category: cat, subcategory: '' })}
+                    onSubcategoryChange={(subcat) => setFormData({ ...formData, subcategory: subcat })}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  style={{
+                    gridColumn: '1 / -1',
+                    background: '#10b981',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '8px',
+                    padding: '12px',
+                    cursor: 'pointer',
+                    fontWeight: '700',
+                    fontSize: '12px',
+                    transition: 'all 0.3s ease'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = '#059669'
+                    e.currentTarget.style.transform = 'scale(1.02)'
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = '#10b981'
+                    e.currentTarget.style.transform = 'scale(1)'
+                  }}
+                >
+                  ✓ Save Expense
                 </button>
               </form>
             </div>
@@ -438,9 +455,38 @@ export default function Transactions() {
                     >
                       <td style={{ padding: '16px', color: 'white', fontSize: '14px' }}>{exp.description}</td>
                       <td style={{ padding: '16px', color: '#d1d5db', fontSize: '13px' }}>
-                        <span style={{ background: 'rgba(168, 85, 247, 0.2)', padding: '4px 8px', borderRadius: '6px', display: 'inline-block' }}>
-                          {exp.category}
-                        </span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          <span style={{
+                            background: getCategoryConfig(exp.category)?.bgColor || 'rgba(168, 85, 247, 0.15)',
+                            border: `1px solid ${getCategoryConfig(exp.category)?.solidColor || '#8b5cf6'}40`,
+                            padding: '6px 10px',
+                            borderRadius: '8px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            width: 'fit-content',
+                            fontWeight: '600',
+                            color: getCategoryConfig(exp.category)?.solidColor || '#8b5cf6'
+                          }}>
+                            <span style={{ fontSize: '14px' }}>{getCategoryConfig(exp.category)?.icon || '📦'}</span>
+                            {getCategoryConfig(exp.category)?.label || exp.category}
+                          </span>
+                          {exp.subcategory && (
+                            <span style={{
+                              background: 'rgba(124, 58, 237, 0.1)',
+                              border: '1px solid rgba(124, 58, 237, 0.3)',
+                              padding: '4px 8px',
+                              borderRadius: '4px',
+                              display: 'inline-block',
+                              width: 'fit-content',
+                              fontSize: '11px',
+                              color: '#d1d5db',
+                              fontWeight: '500'
+                            }}>
+                              └ {getCategoryConfig(exp.category)?.subcategories.find(s => s.id === exp.subcategory)?.label || exp.subcategory}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td style={{ padding: '16px', color: '#fca5a5', fontSize: '14px', fontWeight: '700' }}>−₹{(parseFloat(exp.amount) || 0).toLocaleString('en-IN')}</td>
                       <td style={{ padding: '16px', color: '#9ca3af', fontSize: '13px' }}>{new Date(exp.date).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' })}</td>
@@ -486,34 +532,37 @@ export default function Transactions() {
               {categoryBreakdown.filter(cat => cat.count > 0).length === 0 ? (
                 <p style={{ color: '#6b7280', gridColumn: '1 / -1', textAlign: 'center', padding: '32px', fontSize: '14px' }}>No expenses in any category yet</p>
               ) : (
-              categoryBreakdown.filter(cat => cat.count > 0).map((cat, i) => (
-                <div key={i} style={{
-                  background: `linear-gradient(135deg, ${cat.color.gradient} 0%, rgba(255, 255, 255, 0.05) 100%)`,
-                  border: `2px solid ${cat.color.border}`,
-                  borderRadius: '16px',
-                  padding: '20px',
-                  backdropFilter: 'blur(10px)',
-                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.2)',
-                  cursor: 'pointer',
-                  transition: 'all 0.3s ease'
-                }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-8px)'
-                    e.currentTarget.style.boxShadow = '0 16px 40px rgba(0, 0, 0, 0.3)'
+              categoryBreakdown.filter(cat => cat.count > 0).map((cat, i) => {
+                const catConfig = getCategoryConfig(cat.name.toLowerCase())
+                return (
+                  <div key={i} style={{
+                    background: `linear-gradient(135deg, ${catConfig?.solidColor || '#8b5cf6'}20 0%, rgba(255, 255, 255, 0.03) 100%)`,
+                    border: `2px solid ${catConfig?.solidColor || '#8b5cf6'}40`,
+                    borderRadius: '16px',
+                    padding: '20px',
+                    backdropFilter: 'blur(10px)',
+                    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.2)',
+                    cursor: 'pointer',
+                    transition: 'all 0.3s ease'
                   }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)'
-                    e.currentTarget.style.boxShadow = '0 8px 24px rgba(0, 0, 0, 0.2)'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <p style={{ fontSize: '12px', color: '#d1d5db', fontWeight: '600', margin: 0 }}>{cat.name}</p>
-                    <span style={{ fontSize: '24px' }}>{cat.color.icon}</span>
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = 'translateY(-8px)'
+                      e.currentTarget.style.boxShadow = '0 16px 40px rgba(0, 0, 0, 0.3)'
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'translateY(0)'
+                      e.currentTarget.style.boxShadow = '0 8px 24px rgba(0, 0, 0, 0.2)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                      <p style={{ fontSize: '12px', color: '#d1d5db', fontWeight: '700', margin: 0, letterSpacing: '0.5px' }}>{cat.name}</p>
+                      <span style={{ fontSize: '24px' }}>{catConfig?.icon || cat.color.icon}</span>
+                    </div>
+                    <p style={{ fontSize: '24px', fontWeight: '900', color: catConfig?.solidColor || '#8b5cf6', margin: '8px 0 8px 0' }}>₹{cat.total.toLocaleString('en-IN')}</p>
+                    <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0, fontWeight: '500' }}>{cat.count} transaction{cat.count !== 1 ? 's' : ''}</p>
                   </div>
-                  <p style={{ fontSize: '24px', fontWeight: '900', color: 'white', margin: '8px 0 8px 0' }}>₹{cat.total.toLocaleString('en-IN')}</p>
-                  <p style={{ fontSize: '12px', color: '#d1d5db', margin: 0 }}>{cat.count} transaction{cat.count !== 1 ? 's' : ''}</p>
-                </div>
-              )))}
+                )
+              }))}
             </div>
           </div>
 

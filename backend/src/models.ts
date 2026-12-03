@@ -108,7 +108,9 @@ export interface IExpense extends Document {
   createdBy: mongoose.Types.ObjectId;
   amount: Decimal;
   currency: string;
-  category: string;
+  category: string; // Legacy field for backward compatibility
+  main_category: string; // New: Food & Dining, Transport, etc.
+  sub_category: string; // New: Restaurants, Coffee & Snacks, etc.
   description: string;
   date: Date;
   splits: Array<{
@@ -137,7 +139,9 @@ const expenseSchema = new Schema<IExpense>(
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     amount: { type: Schema.Types.Decimal128, required: true },
     currency: { type: String, default: 'INR' },
-    category: { type: String, required: true, index: true },
+    category: { type: String, required: true, index: true }, // Legacy field
+    main_category: { type: String, required: true, index: true }, // New structured field
+    sub_category: { type: String, required: true }, // New structured field
     description: { type: String, required: true },
     date: { type: Date, required: true, index: true },
     splits: [
@@ -167,6 +171,8 @@ const expenseSchema = new Schema<IExpense>(
 
 expenseSchema.index({ familyId: 1, date: -1 });
 expenseSchema.index({ familyId: 1, category: 1 });
+expenseSchema.index({ familyId: 1, main_category: 1 }); // New index for main category analysis
+expenseSchema.index({ familyId: 1, main_category: 1, sub_category: 1 }); // Compound index for detailed analysis
 
 // Convert Decimal128 to number on JSON serialization
 expenseSchema.set('toJSON', {
@@ -443,7 +449,8 @@ export interface IIncome extends Document {
   userId: mongoose.Types.ObjectId;
   amount: Decimal;
   currency: string;
-  source: string;
+  source: string; // Legacy field for backward compatibility
+  income_source: 'Salary' | 'Business' | 'Investments' | 'Other'; // New structured field
   date: Date;
   notes?: string;
   isRecurring: boolean;
@@ -457,7 +464,8 @@ const incomeSchema = new Schema<IIncome>(
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     amount: { type: Schema.Types.Decimal128, required: true },
     currency: { type: String, default: 'INR' },
-    source: { type: String, required: true, index: true },
+    source: { type: String, required: true, index: true }, // Legacy field
+    income_source: { type: String, enum: ['Salary', 'Business', 'Investments', 'Other'], required: true, index: true }, // New structured field
     date: { type: Date, required: true, index: true },
     notes: String,
     isRecurring: { type: Boolean, default: false },
@@ -470,6 +478,7 @@ const incomeSchema = new Schema<IIncome>(
 );
 
 incomeSchema.index({ userId: 1, date: -1 });
+incomeSchema.index({ userId: 1, income_source: 1 }); // New index for income source analysis
 
 incomeSchema.set('toJSON', {
   transform: (doc, ret) => {
@@ -590,8 +599,8 @@ const challengeSchema = new Schema<IChallenge>(
     startDate: { type: Date, required: true },
     endDate: { type: Date, required: true },
     isActive: { type: Boolean, default: true },
-    targetAmount: Number,
-    amountAchieved: { type: Number, default: 0 },
+    targetAmount: Schema.Types.Decimal128,
+    amountAchieved: Schema.Types.Decimal128,
   },
   { timestamps: true }
 );
@@ -732,3 +741,194 @@ const healthScoreSchema = new Schema<IHealthScore>(
 
 healthScoreSchema.index({ userId: 1, month: 1 });
 export const HealthScore = mongoose.model<IHealthScore>('HealthScore', healthScoreSchema);
+
+// 21. UDHAAR ENTRY MODEL (Lending/Borrowing Tracker)
+export interface IUdhaarEntry extends Document {
+  userId: mongoose.Types.ObjectId;
+  borrowFrom?: mongoose.Types.ObjectId;
+  lendTo?: mongoose.Types.ObjectId;
+  amount: Decimal;
+  currency: string;
+  description: string;
+  date: Date;
+  settled: boolean;
+  settledDate?: Date;
+  settledBy?: mongoose.Types.ObjectId;
+  settledAmount?: Decimal;
+  method?: 'cash' | 'upi' | 'bank' | 'other';
+  note?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const udhaarEntrySchema = new Schema<IUdhaarEntry>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    borrowFrom: { type: Schema.Types.ObjectId, ref: 'User', sparse: true },
+    lendTo: { type: Schema.Types.ObjectId, ref: 'User', sparse: true },
+    amount: { type: Schema.Types.Decimal128, required: true },
+    currency: { type: String, default: 'INR' },
+    description: { type: String, required: true },
+    date: { type: Date, required: true, index: true },
+    settled: { type: Boolean, default: false, index: true },
+    settledDate: Date,
+    settledBy: Schema.Types.ObjectId,
+    settledAmount: Schema.Types.Decimal128,
+    method: { type: String, enum: ['cash', 'upi', 'bank', 'other'] },
+    note: String,
+  },
+  { timestamps: true }
+);
+
+udhaarEntrySchema.index({ userId: 1, settled: 1 });
+udhaarEntrySchema.index({ userId: 1, date: -1 });
+udhaarEntrySchema.index({ borrowFrom: 1, settled: 1 });
+udhaarEntrySchema.index({ lendTo: 1, settled: 1 });
+
+udhaarEntrySchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.amount) ret.amount = typeof ret.amount === 'object' && ret.amount.toString ? parseFloat(ret.amount.toString()) : Number(ret.amount);
+    if (ret.settledAmount) ret.settledAmount = typeof ret.settledAmount === 'object' && ret.settledAmount.toString ? parseFloat(ret.settledAmount.toString()) : Number(ret.settledAmount);
+    return ret;
+  }
+});
+
+export const UdhaarEntry = mongoose.model<IUdhaarEntry>('UdhaarEntry', udhaarEntrySchema);
+
+// 22. EXPENSE STREAK MODEL
+export interface IExpenseStreak extends Document {
+  userId: mongoose.Types.ObjectId;
+  currentStreak: number;
+  longestStreak: number;
+  lastEntryDate: Date;
+  totalDaysTracked: number;
+  streakStartDate: Date;
+  streakEndDate?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const expenseStreakSchema = new Schema<IExpenseStreak>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true, index: true },
+    currentStreak: { type: Number, default: 0, min: 0 },
+    longestStreak: { type: Number, default: 0, min: 0 },
+    lastEntryDate: { type: Date, default: null, sparse: true },
+    totalDaysTracked: { type: Number, default: 0, min: 0 },
+    streakStartDate: { type: Date, default: Date.now },
+    streakEndDate: { type: Date, default: null, sparse: true },
+  },
+  { timestamps: true }
+);
+
+export const ExpenseStreak = mongoose.model<IExpenseStreak>('ExpenseStreak', expenseStreakSchema);
+
+// 23. CUSTOM CATEGORY MODEL
+export interface ICustomCategory extends Document {
+  userId: mongoose.Types.ObjectId;
+  name: string;
+  icon: string;
+  color: string;
+  isActive: boolean;
+  parentCategory?: string;
+  description?: string;
+  usageCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const customCategorySchema = new Schema<ICustomCategory>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    name: { type: String, required: true, minlength: 2, maxlength: 50 },
+    icon: { type: String, required: true }, // emoji or icon code
+    color: { type: String, required: true, match: /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/ }, // hex color validation
+    isActive: { type: Boolean, default: true },
+    parentCategory: { type: String, sparse: true }, // e.g., 'Food', 'Transport', 'Entertainment'
+    description: { type: String, maxlength: 200 },
+    usageCount: { type: Number, default: 0, min: 0 },
+  },
+  { timestamps: true }
+);
+
+customCategorySchema.index({ userId: 1, isActive: 1 });
+customCategorySchema.index({ userId: 1, createdAt: -1 });
+
+export const CustomCategory = mongoose.model<ICustomCategory>('CustomCategory', customCategorySchema);
+
+// 24. SPENDING INSIGHT MODEL
+export interface ISpendingInsight extends Document {
+  userId: mongoose.Types.ObjectId;
+  type: 'warning' | 'achievement' | 'trend' | 'suggestion' | 'milestone';
+  title: string;
+  message: string;
+  priority: 'low' | 'medium' | 'high' | 'critical';
+  category?: string;
+  data?: Record<string, any>;
+  read: boolean;
+  actionUrl?: string;
+  actionType?: 'view' | 'edit' | 'dismiss';
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const spendingInsightSchema = new Schema<ISpendingInsight>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    type: { type: String, enum: ['warning', 'achievement', 'trend', 'suggestion', 'milestone'], required: true },
+    title: { type: String, required: true, minlength: 5, maxlength: 100 },
+    message: { type: String, required: true, minlength: 10, maxlength: 500 },
+    priority: { type: String, enum: ['low', 'medium', 'high', 'critical'], default: 'medium' },
+    category: String,
+    data: Schema.Types.Mixed,
+    read: { type: Boolean, default: false, index: true },
+    actionUrl: String,
+    actionType: { type: String, enum: ['view', 'edit', 'dismiss'] },
+  },
+  { timestamps: true }
+);
+
+spendingInsightSchema.index({ userId: 1, createdAt: -1 });
+spendingInsightSchema.index({ userId: 1, read: 1, priority: 1 });
+
+export const SpendingInsight = mongoose.model<ISpendingInsight>('SpendingInsight', spendingInsightSchema);
+
+// 25. DAILY SPENDING LIMIT MODEL
+export interface IDailySpendingLimit extends Document {
+  userId: mongoose.Types.ObjectId;
+  dailyLimit: Decimal;
+  currency: string;
+  currentDay: Decimal;
+  currentDayDate: Date;
+  isActive: boolean;
+  consecutiveDaysWithinLimit: number;
+  lastLimitResetDate: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const dailySpendingLimitSchema = new Schema<IDailySpendingLimit>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true, index: true },
+    dailyLimit: { type: Schema.Types.Decimal128, required: true },
+    currency: { type: String, default: 'INR' },
+    currentDay: Schema.Types.Decimal128,
+    currentDayDate: { type: Date, default: Date.now },
+    isActive: { type: Boolean, default: true },
+    consecutiveDaysWithinLimit: { type: Number, default: 0, min: 0 },
+    lastLimitResetDate: { type: Date, default: Date.now },
+  },
+  { timestamps: true }
+);
+
+dailySpendingLimitSchema.index({ userId: 1, currentDayDate: -1 });
+
+dailySpendingLimitSchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.dailyLimit) ret.dailyLimit = typeof ret.dailyLimit === 'object' && ret.dailyLimit.toString ? parseFloat(ret.dailyLimit.toString()) : Number(ret.dailyLimit);
+    if (ret.currentDay) ret.currentDay = typeof ret.currentDay === 'object' && ret.currentDay.toString ? parseFloat(ret.currentDay.toString()) : Number(ret.currentDay);
+    return ret;
+  }
+});
+
+export const DailySpendingLimit = mongoose.model<IDailySpendingLimit>('DailySpendingLimit', dailySpendingLimitSchema);

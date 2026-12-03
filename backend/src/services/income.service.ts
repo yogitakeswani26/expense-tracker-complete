@@ -8,7 +8,8 @@ export class IncomeService {
     const income = new Income({
       userId,
       amount: new Decimal(data.amount),
-      source: data.source,
+      source: data.source || data.income_source || 'Other',
+      income_source: data.income_source || data.source,
       date: data.date ? new Date(data.date) : new Date(),
       notes: data.notes,
       isRecurring: data.isRecurring || false,
@@ -39,6 +40,7 @@ export class IncomeService {
 
     if (data.amount) income.amount = new Decimal(data.amount)
     if (data.source) income.source = data.source
+    if (data.income_source) income.income_source = data.income_source
     if (data.date) income.date = new Date(data.date)
     if (data.notes) income.notes = data.notes
 
