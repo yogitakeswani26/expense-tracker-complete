@@ -361,6 +361,13 @@ const recurringTemplateSchema = new Schema<IRecurringTemplate>(
   { timestamps: true }
 );
 
+recurringTemplateSchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.amount) ret.amount = typeof ret.amount === 'object' && ret.amount.toString ? parseFloat(ret.amount.toString()) : Number(ret.amount)
+    return ret
+  }
+});
+
 export const RecurringTemplate = mongoose.model<IRecurringTemplate>('RecurringTemplate', recurringTemplateSchema);
 
 // 9. SAVINGS GOAL MODEL
@@ -422,6 +429,13 @@ const splitHistorySchema = new Schema<ISplitHistory>(
   { timestamps: true }
 );
 
+splitHistorySchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.amount) ret.amount = typeof ret.amount === 'object' && ret.amount.toString ? parseFloat(ret.amount.toString()) : Number(ret.amount)
+    return ret
+  }
+});
+
 export const SplitHistory = mongoose.model<ISplitHistory>('SplitHistory', splitHistorySchema);
 
 // 11. INCOME MODEL
@@ -456,6 +470,13 @@ const incomeSchema = new Schema<IIncome>(
 );
 
 incomeSchema.index({ userId: 1, date: -1 });
+
+incomeSchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.amount) ret.amount = typeof ret.amount === 'object' && ret.amount.toString ? parseFloat(ret.amount.toString()) : Number(ret.amount)
+    return ret
+  }
+});
 
 export const Income = mongoose.model<IIncome>('Income', incomeSchema);
 
@@ -521,6 +542,14 @@ const subscriptionSchema = new Schema<ISubscription>(
 );
 
 subscriptionSchema.index({ userId: 1, isActive: 1 });
+
+subscriptionSchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.amount) ret.amount = typeof ret.amount === 'object' && ret.amount.toString ? parseFloat(ret.amount.toString()) : Number(ret.amount)
+    return ret
+  }
+});
+
 export const Subscription = mongoose.model<ISubscription>('Subscription', subscriptionSchema);
 
 // 14. GOALS MODEL (Updated)
