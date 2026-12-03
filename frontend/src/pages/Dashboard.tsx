@@ -28,10 +28,19 @@ export default function Dashboard() {
 
   const load = async () => {
     try {
-      const res = await analyticsAPI.getOverview().catch(() => ({ overview: { totalIncome: 0, totalExpense: 0 } }))
-      setData(res.overview || { totalIncome: 0, totalExpense: 0 })
+      const [overview, spending, categories] = await Promise.all([
+        analyticsAPI.getOverview().catch(() => ({ overview: { totalIncome: 0, totalExpense: 0 } })),
+        analyticsAPI.getSpending().catch(() => ({ spending: [] })),
+        analyticsAPI.getCategories().catch(() => ({ categories: {} }))
+      ])
+
+      setData({
+        ...overview.overview,
+        chartData: spending.spending || [],
+        categoryData: categories.categories || {}
+      })
     } catch (e) {
-      setData({ totalIncome: 0, totalExpense: 0 })
+      setData({ totalIncome: 0, totalExpense: 0, chartData: [], categoryData: {} })
     } finally {
       setLoading(false)
     }
@@ -44,10 +53,28 @@ export default function Dashboard() {
   const expense = data?.totalExpense || 0
   const balance = income - expense
 
-  // Real data from API - show empty state if no data
+  // Format chart data from API
+  const incomeExpenseData = data?.chartData || []
+  const categoryBreakdown = data?.categoryData || {}
+
+  // Category colors
+  const categoryColors: Record<string, string> = {
+    food: '#dc2626',
+    transport: '#2563eb',
+    entertainment: '#a855f7',
+    utilities: '#06b6d4',
+    shopping: '#ec4899',
+    other: '#f97316'
+  }
+
+  // Convert category breakdown to array for pie chart
+  const categoryChartData = Object.entries(categoryBreakdown).map(([name, amount]) => ({
+    name: name.charAt(0).toUpperCase() + name.slice(1),
+    value: amount,
+    color: categoryColors[name as keyof typeof categoryColors] || '#8b5cf6'
+  }))
+
   const sparkData: any[] = []
-  const incomeExpenseData: any[] = []
-  const categoryData: any[] = []
   const moods: any[] = []
   const transactions: any[] = []
 
@@ -233,11 +260,11 @@ export default function Dashboard() {
               <ResponsiveContainer width="100%" height={280}>
                 <PieChart>
                   <Pie
-                    data={categoryData}
+                    data={categoryChartData}
                     cx="50%"
                     cy="50%"
                     labelLine={false}
-                    label={({ name, value }) => `${name}: ${value}%`}
+                    label={({ name, value }) => `${name}: ₹${(value as number).toLocaleString('en-IN')}`}
                     outerRadius={90}
                     innerRadius={40}
                     fill="#8884d8"
@@ -245,7 +272,7 @@ export default function Dashboard() {
                     animationBegin={0}
                     animationDuration={800}
                   >
-                    {categoryData.map((entry, index) => (
+                    {categoryChartData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
@@ -257,7 +284,7 @@ export default function Dashboard() {
                       color: 'white',
                       padding: '8px 12px'
                     }}
-                    formatter={(value) => `${value}%`}
+                    formatter={(value) => `₹${(value as number).toLocaleString('en-IN')}`}
                   />
                 </PieChart>
               </ResponsiveContainer>
