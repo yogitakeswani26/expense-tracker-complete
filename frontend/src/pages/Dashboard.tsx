@@ -269,7 +269,10 @@ export default function Dashboard() {
                     cx="50%"
                     cy="50%"
                     labelLine={false}
-                    label={({ name, value }) => `${name}: ₹${(value as number).toLocaleString('en-IN')}`}
+                    label={({ name, value }) => {
+                      const numValue = typeof value === 'number' ? Math.round(value) : 0
+                      return `${name}: ₹${numValue.toLocaleString('en-IN')}`
+                    }}
                     outerRadius={90}
                     innerRadius={40}
                     fill="#8884d8"
