@@ -443,14 +443,20 @@ export default function Dashboard() {
                 <span style={{ fontSize: '12px', color: '#fed7aa' }}>View All →</span>
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div style={{ padding: '12px', background: 'rgba(249, 115, 22, 0.2)', borderRadius: '12px', border: '1px solid rgba(249, 115, 22, 0.3)' }}>
-                  <p style={{ fontSize: '12px', color: '#fed7aa', fontWeight: '600', margin: 0 }}>⚠️ You've used 90% of your Food budget this month!</p>
+                {balance > 0 ? (
+                  <div style={{ padding: '12px', background: 'rgba(34, 197, 94, 0.2)', borderRadius: '12px', border: '1px solid rgba(34, 197, 94, 0.3)' }}>
+                    <p style={{ fontSize: '12px', color: '#86efac', fontWeight: '600', margin: 0 }}>✅ You're saving well! Balance: ₹{balance.toLocaleString('en-IN')}</p>
+                  </div>
+                ) : (
+                  <div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.2)', borderRadius: '12px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+                    <p style={{ fontSize: '12px', color: '#fca5a5', fontWeight: '600', margin: 0 }}>⚠️ Expenses exceed income. Time to reduce spending!</p>
+                  </div>
+                )}
+                <div style={{ padding: '12px', background: 'rgba(99, 102, 241, 0.2)', borderRadius: '12px', border: '1px solid rgba(99, 102, 241, 0.3)' }}>
+                  <p style={{ fontSize: '12px', color: '#c7d2fe', fontWeight: '600', margin: 0 }}>💰 Total Income: ₹{income.toLocaleString('en-IN')}</p>
                 </div>
-                <div style={{ padding: '12px', background: 'rgba(34, 197, 94, 0.2)', borderRadius: '12px', border: '1px solid rgba(34, 197, 94, 0.3)' }}>
-                  <p style={{ fontSize: '12px', color: '#86efac', fontWeight: '600', margin: 0 }}>✅ Monthly savings goal is on track 📈</p>
-                </div>
-                <div style={{ padding: '12px', background: 'rgba(59, 130, 246, 0.2)', borderRadius: '12px', border: '1px solid rgba(59, 130, 246, 0.3)' }}>
-                  <p style={{ fontSize: '12px', color: '#93c5fd', fontWeight: '600', margin: 0 }}>💡 Great! You spent 20% less than last month</p>
+                <div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.2)', borderRadius: '12px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+                  <p style={{ fontSize: '12px', color: '#fca5a5', fontWeight: '600', margin: 0 }}>📉 Total Spent: ₹{expense.toLocaleString('en-IN')}</p>
                 </div>
               </div>
             </div>
@@ -470,15 +476,17 @@ export default function Dashboard() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <p style={{ color: '#d1d5db', fontSize: '14px', margin: 0 }}>Total Spend</p>
-                  <p style={{ color: 'white', fontWeight: 'bold', fontSize: '14px', margin: 0 }}>₹1,62,000</p>
+                  <p style={{ color: 'white', fontWeight: 'bold', fontSize: '14px', margin: 0 }}>₹{expense.toLocaleString('en-IN')}</p>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <p style={{ color: '#d1d5db', fontSize: '14px', margin: 0 }}>Total Saved</p>
-                  <p style={{ color: '#86efac', fontWeight: 'bold', fontSize: '14px', margin: 0 }}>₹2,18,000</p>
+                  <p style={{ color: '#86efac', fontWeight: 'bold', fontSize: '14px', margin: 0 }}>₹{balance.toLocaleString('en-IN')}</p>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <p style={{ color: '#d1d5db', fontSize: '14px', margin: 0 }}>Best Month</p>
-                  <p style={{ color: '#06b6d4', fontWeight: 'bold', fontSize: '14px', margin: 0 }}>December</p>
+                  <p style={{ color: '#06b6d4', fontWeight: 'bold', fontSize: '14px', margin: 0 }}>
+                    {new Date().toLocaleString('en-IN', { month: 'long' })}
+                  </p>
                 </div>
                 <button style={{
                   width: '100%',
