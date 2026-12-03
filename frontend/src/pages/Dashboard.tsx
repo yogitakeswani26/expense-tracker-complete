@@ -28,15 +28,15 @@ export default function Dashboard() {
 
   const load = async () => {
     try {
-      const [overview, spending, categories] = await Promise.all([
+      const [overview, trends, categories] = await Promise.all([
         analyticsAPI.getOverview().catch(() => ({ overview: { totalIncome: 0, totalExpense: 0 } })),
-        analyticsAPI.getSpending().catch(() => ({ spending: [] })),
+        analyticsAPI.getTrends(6).catch(() => ({ trends: [] })),
         analyticsAPI.getCategories().catch(() => ({ categories: {} }))
       ])
 
       setData({
         ...overview.overview,
-        chartData: spending.breakdown || [],
+        chartData: trends.trends || [],
         categoryData: categories.categories || {}
       })
     } catch (e) {
@@ -53,8 +53,13 @@ export default function Dashboard() {
   const expense = data?.totalExpense || 0
   const balance = income - expense
 
-  // Format chart data from API
-  const incomeExpenseData = data?.chartData || []
+  // Format chart data from API - normalize keys for Recharts
+  const incomeExpenseData = (data?.chartData || []).map((item: any) => ({
+    month: item.month,
+    income: item.income || 0,
+    expenses: item.expense || 0, // Backend returns 'expense', chart expects 'expenses'
+    savings: item.savings || 0
+  }))
   const categoryBreakdown = data?.categoryData || {}
 
   // Category colors
