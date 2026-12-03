@@ -10,7 +10,8 @@ router.use(authenticateToken)
 // CREATE SETTLEMENT
 router.post('/', asyncHandler(async (req: AuthRequest, res) => {
   const data = CreateSettlementSchema.parse(req.body)
-  const settlement = await SettlementService.createSettlement(req.userId!, data)
+  const { familyId } = req.body
+  const settlement = await SettlementService.createSettlement(req.userId!, { ...data, familyId })
   res.status(201).json({ success: true, settlement })
 }))
 

@@ -1,5 +1,8 @@
 import { Router } from 'express'
 import { AnalyticsService } from '../services/analytics.service'
+import { WeeklySummaryService } from '../services/weekly-summary.service'
+import { ExpenseComparisonService } from '../services/expense-comparison.service'
+import { SpendingInsightService } from '../services/spending-insight.service'
 import { GetAnalyticsSchema } from '../validators/schemas'
 import { asyncHandler } from '../middleware/errorHandler'
 import { authenticateToken, AuthRequest } from '../middleware/auth'
@@ -42,7 +45,7 @@ router.get('/trends', asyncHandler(async (req: AuthRequest, res) => {
 
 // GET AI INSIGHTS
 router.get('/insights', asyncHandler(async (req: AuthRequest, res) => {
-  const insights = await AnalyticsService.getAIInsights(req.userId!)
+  const insights = await SpendingInsightService.generateInsights(req.userId!)
   res.json({ success: true, insights })
 }))
 
@@ -60,6 +63,19 @@ router.get('/summary', asyncHandler(async (req: AuthRequest, res) => {
     endDate: endDate ? new Date(endDate as string) : undefined,
   })
   res.json({ success: true, summary })
+}))
+
+// GET WEEKLY SUMMARY
+router.get('/weekly', asyncHandler(async (req: AuthRequest, res) => {
+  const { weekNumber = '0' } = req.query
+  const summary = await WeeklySummaryService.getWeeklySummary(req.userId!, parseInt(weekNumber as string))
+  res.json({ success: true, summary })
+}))
+
+// GET EXPENSE COMPARISON
+router.get('/comparison', asyncHandler(async (req: AuthRequest, res) => {
+  const comparison = await ExpenseComparisonService.compareMonths(req.userId!, new Date().toISOString().slice(0, 7), '2024-11')
+  res.json({ success: true, comparison })
 }))
 
 export default router

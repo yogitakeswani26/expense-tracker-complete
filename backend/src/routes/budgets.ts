@@ -10,7 +10,8 @@ router.use(authenticateToken)
 // CREATE BUDGET
 router.post('/', asyncHandler(async (req: AuthRequest, res) => {
   const data = CreateBudgetSchema.parse(req.body)
-  const budget = await BudgetService.createBudget(req.userId!, data)
+  const { familyId } = req.body
+  const budget = await BudgetService.createBudget(req.userId!, { ...data, familyId })
   res.status(201).json({ success: true, budget })
 }))
 

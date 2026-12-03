@@ -1,0 +1,195 @@
+// Expanded category configuration with subcategories
+export const EXPENSE_CATEGORIES = {
+  food: {
+    label: 'Food & Dining',
+    icon: '🍕',
+    color: 'from-red-500 to-red-700',
+    borderColor: 'border-red-400/50',
+    bgColor: 'rgba(220, 38, 38, 0.15)',
+    solidColor: '#dc2626',
+    solidGradient: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)',
+    subcategories: [
+      { id: 'restaurant', label: 'Restaurants' },
+      { id: 'groceries', label: 'Groceries' },
+      { id: 'coffee', label: 'Coffee & Tea' },
+      { id: 'delivery', label: 'Food Delivery' },
+      { id: 'snacks', label: 'Snacks & Beverages' }
+    ]
+  },
+  transport: {
+    label: 'Transportation',
+    icon: '🚗',
+    color: 'from-blue-500 to-blue-700',
+    borderColor: 'border-blue-400/50',
+    bgColor: 'rgba(37, 99, 235, 0.15)',
+    solidColor: '#2563eb',
+    solidGradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)',
+    subcategories: [
+      { id: 'fuel', label: 'Fuel' },
+      { id: 'parking', label: 'Parking' },
+      { id: 'taxi', label: 'Taxi/Uber' },
+      { id: 'public', label: 'Public Transport' },
+      { id: 'maintenance', label: 'Vehicle Maintenance' },
+      { id: 'insurance', label: 'Vehicle Insurance' }
+    ]
+  },
+  entertainment: {
+    label: 'Entertainment',
+    icon: '🎬',
+    color: 'from-orange-500 to-orange-700',
+    borderColor: 'border-orange-400/50',
+    bgColor: 'rgba(249, 115, 22, 0.15)',
+    solidColor: '#f97316',
+    solidGradient: 'linear-gradient(135deg, #f97316 0%, #c2410c 100%)',
+    subcategories: [
+      { id: 'movies', label: 'Movies & Shows' },
+      { id: 'gaming', label: 'Gaming' },
+      { id: 'music', label: 'Music & Concerts' },
+      { id: 'hobbies', label: 'Hobbies' },
+      { id: 'sports', label: 'Sports & Fitness' }
+    ]
+  },
+  utilities: {
+    label: 'Utilities & Bills',
+    icon: '⚡',
+    color: 'from-cyan-500 to-cyan-700',
+    borderColor: 'border-cyan-400/50',
+    bgColor: 'rgba(6, 182, 212, 0.15)',
+    solidColor: '#06b6d4',
+    solidGradient: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)',
+    subcategories: [
+      { id: 'electricity', label: 'Electricity' },
+      { id: 'water', label: 'Water' },
+      { id: 'internet', label: 'Internet & Phone' },
+      { id: 'gas', label: 'Gas' },
+      { id: 'subscriptions', label: 'Subscriptions' }
+    ]
+  },
+  shopping: {
+    label: 'Shopping',
+    icon: '🛍️',
+    color: 'from-pink-500 to-pink-700',
+    borderColor: 'border-pink-400/50',
+    bgColor: 'rgba(236, 72, 153, 0.15)',
+    solidColor: '#ec4899',
+    solidGradient: 'linear-gradient(135deg, #ec4899 0%, #be185d 100%)',
+    subcategories: [
+      { id: 'clothing', label: 'Clothing & Fashion' },
+      { id: 'electronics', label: 'Electronics' },
+      { id: 'home', label: 'Home & Garden' },
+      { id: 'personal', label: 'Personal Care' },
+      { id: 'gifts', label: 'Gifts & Presents' }
+    ]
+  },
+  health: {
+    label: 'Health & Wellness',
+    icon: '🏥',
+    color: 'from-green-500 to-green-700',
+    borderColor: 'border-green-400/50',
+    bgColor: 'rgba(16, 185, 129, 0.15)',
+    solidColor: '#10b981',
+    solidGradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+    subcategories: [
+      { id: 'medical', label: 'Medical Expenses' },
+      { id: 'medicines', label: 'Medicines & Pharmacy' },
+      { id: 'gym', label: 'Gym & Fitness' },
+      { id: 'dental', label: 'Dental Care' },
+      { id: 'wellness', label: 'Wellness & Spa' }
+    ]
+  },
+  education: {
+    label: 'Education',
+    icon: '📚',
+    color: 'from-purple-500 to-purple-700',
+    borderColor: 'border-purple-400/50',
+    bgColor: 'rgba(139, 92, 246, 0.15)',
+    solidColor: '#8b5cf6',
+    solidGradient: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)',
+    subcategories: [
+      { id: 'tuition', label: 'Tuition & Fees' },
+      { id: 'books', label: 'Books & Materials' },
+      { id: 'courses', label: 'Online Courses' },
+      { id: 'training', label: 'Training & Workshops' }
+    ]
+  },
+  other: {
+    label: 'Other',
+    icon: '📦',
+    color: 'from-gray-500 to-gray-700',
+    borderColor: 'border-gray-400/50',
+    bgColor: 'rgba(107, 114, 128, 0.15)',
+    solidColor: '#6b7280',
+    solidGradient: 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)',
+    subcategories: [
+      { id: 'misc', label: 'Miscellaneous' },
+      { id: 'donation', label: 'Donations' },
+      { id: 'investment', label: 'Investments' }
+    ]
+  }
+}
+
+export const INCOME_SOURCES = {
+  salary: {
+    label: 'Salary',
+    icon: '💼',
+    color: 'from-green-500 to-green-700',
+    bgColor: 'rgba(34, 197, 94, 0.2)'
+  },
+  freelance: {
+    label: 'Freelance Work',
+    icon: '💻',
+    color: 'from-blue-500 to-blue-700',
+    bgColor: 'rgba(37, 99, 235, 0.2)'
+  },
+  investment: {
+    label: 'Investment Returns',
+    icon: '📈',
+    color: 'from-purple-500 to-purple-700',
+    bgColor: 'rgba(168, 85, 247, 0.2)'
+  },
+  bonus: {
+    label: 'Bonus & Incentives',
+    icon: '🎁',
+    color: 'from-pink-500 to-pink-700',
+    bgColor: 'rgba(236, 72, 153, 0.2)'
+  },
+  rental: {
+    label: 'Rental Income',
+    icon: '🏠',
+    color: 'from-orange-500 to-orange-700',
+    bgColor: 'rgba(249, 115, 22, 0.2)'
+  },
+  gift: {
+    label: 'Gifts & Transfers',
+    icon: '🎉',
+    color: 'from-cyan-500 to-cyan-700',
+    bgColor: 'rgba(6, 182, 212, 0.2)'
+  },
+  business: {
+    label: 'Business Income',
+    icon: '🏢',
+    color: 'from-indigo-500 to-indigo-700',
+    bgColor: 'rgba(99, 102, 241, 0.2)'
+  },
+  other: {
+    label: 'Other Income',
+    icon: '💰',
+    color: 'from-red-500 to-red-700',
+    bgColor: 'rgba(239, 68, 68, 0.2)'
+  }
+}
+
+export function getCategoryConfig(categoryId: string) {
+  return EXPENSE_CATEGORIES[categoryId as keyof typeof EXPENSE_CATEGORIES]
+}
+
+export function getIncomeSourceConfig(sourceId: string) {
+  return INCOME_SOURCES[sourceId as keyof typeof INCOME_SOURCES]
+}
+
+export function getSubcategoryLabel(categoryId: string, subcategoryId: string): string {
+  const category = getCategoryConfig(categoryId)
+  if (!category) return subcategoryId
+  const sub = category.subcategories.find(s => s.id === subcategoryId)
+  return sub?.label || subcategoryId
+}

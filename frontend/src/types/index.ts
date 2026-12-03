@@ -13,6 +13,7 @@ export interface Expense {
   amount: number
   currency: string
   category: string
+  subcategory?: string
   description: string
   date: string
   tags?: string[]

@@ -21,6 +21,15 @@ import HealthScore from './pages/HealthScore'
 import Transactions from './pages/Transactions'
 import Profile from './pages/Profile'
 
+// PaisaPilot Pages
+import MoneyLeakDetector from './pages/MoneyLeakDetector'
+import WeeklySummary from './pages/WeeklySummary'
+import ExpenseComparison from './pages/ExpenseComparison'
+import SpendingCalendar from './pages/SpendingCalendar'
+import UdhaarTracker from './pages/UdhaarTracker'
+import CustomCategories from './pages/CustomCategories'
+import SmartInsights from './pages/SmartInsights'
+
 function App() {
   const { hydrate, token, logout } = useAuthStore()
 
@@ -83,6 +92,16 @@ function App() {
         <Route path="/health" element={isAuth ? <Health /> : <Navigate to="/login" />} />
         <Route path="/health-score" element={isAuth ? <HealthScore /> : <Navigate to="/login" />} />
         <Route path="/profile" element={isAuth ? <Profile /> : <Navigate to="/login" />} />
+
+        {/* PaisaPilot Routes */}
+        <Route path="/money-leak" element={isAuth ? <MoneyLeakDetector /> : <Navigate to="/login" />} />
+        <Route path="/weekly-summary" element={isAuth ? <WeeklySummary /> : <Navigate to="/login" />} />
+        <Route path="/expense-comparison" element={isAuth ? <ExpenseComparison /> : <Navigate to="/login" />} />
+        <Route path="/spending-calendar" element={isAuth ? <SpendingCalendar /> : <Navigate to="/login" />} />
+        <Route path="/udhaar-tracker" element={isAuth ? <UdhaarTracker /> : <Navigate to="/login" />} />
+        <Route path="/custom-categories" element={isAuth ? <CustomCategories /> : <Navigate to="/login" />} />
+        <Route path="/smart-insights" element={isAuth ? <SmartInsights /> : <Navigate to="/login" />} />
+
         <Route path="/" element={<Navigate to={isAuth ? '/dashboard' : '/login'} />} />
       </Routes>
     </Router>

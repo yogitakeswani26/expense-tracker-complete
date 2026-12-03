@@ -9,7 +9,9 @@ export class ExpenseService {
       familyId: data.familyId,
       createdBy: userId,
       amount: new Decimal(data.amount),
-      category: data.category,
+      category: data.category || `${data.main_category} - ${data.sub_category}`,
+      main_category: data.main_category,
+      sub_category: data.sub_category,
       description: data.description,
       date: data.date ? new Date(data.date) : new Date(),
       tags: data.tags || [],
@@ -46,6 +48,11 @@ export class ExpenseService {
 
     if (data.amount) expense.amount = new Decimal(data.amount)
     if (data.category) expense.category = data.category
+    if (data.main_category) expense.main_category = data.main_category
+    if (data.sub_category) expense.sub_category = data.sub_category
+    if (data.main_category || data.sub_category) {
+      expense.category = `${data.main_category || expense.main_category} - ${data.sub_category || expense.sub_category}`
+    }
     if (data.description) expense.description = data.description
     if (data.date) expense.date = new Date(data.date)
     if (data.tags) expense.tags = data.tags

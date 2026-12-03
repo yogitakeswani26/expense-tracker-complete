@@ -11,8 +11,20 @@ export default function Sidebar() {
     { icon: '💸', label: 'Transactions', path: '/transactions' },
     { icon: '💵', label: 'Income', path: '/income' },
     { icon: '📋', label: 'Budgets', path: '/budgets' },
+    { icon: '📈', label: 'Analytics', path: '/analytics' },
     { icon: '🎯', label: 'Savings Goals', path: '/savings-goals' },
     { icon: '📺', label: 'Subscriptions', path: '/subscriptions' },
+
+    // PaisaPilot Features
+    { icon: '💧', label: 'Money Leak', path: '/money-leak' },
+    { icon: '📅', label: 'Weekly Summary', path: '/weekly-summary' },
+    { icon: '📊', label: 'Expense Comparison', path: '/expense-comparison' },
+    { icon: '🗓️', label: 'Spending Calendar', path: '/spending-calendar' },
+    { icon: '💳', label: 'Udhaar Tracker', path: '/udhaar-tracker' },
+    { icon: '🏷️', label: 'Custom Categories', path: '/custom-categories' },
+    { icon: '💡', label: 'Smart Insights', path: '/smart-insights' },
+
+    // Wellness Features
     { icon: '🏆', label: 'Challenges', path: '/challenges' },
     { icon: '😊', label: 'Mood Tracker', path: '/mood' },
     { icon: '📔', label: 'Money Diary', path: '/diary' },

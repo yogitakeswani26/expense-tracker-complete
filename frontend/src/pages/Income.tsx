@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
+import CategorySelector from '../components/CategorySelector'
 import { PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts'
 import { incomeAPI } from '../api/income'
 import { useAuthStore } from '../store/authStore'
+import { INCOME_SOURCES, getIncomeSourceConfig } from '../config/categories'
 import type { Income } from '../types'
 
 export default function IncomePage() {
@@ -88,7 +90,24 @@ export default function IncomePage() {
     }, new Map()).values()
   )
 
-  // Colors for pie chart
+  // Colors for pie chart - using gradient colors extracted from income source configs
+  const getSourceColor = (source: string) => {
+    const config = getIncomeSourceConfig(source)
+    // Map gradient colors to solid colors
+    const colorMap: Record<string, string> = {
+      'from-green-500': '#10b981',
+      'from-blue-500': '#3b82f6',
+      'from-purple-500': '#a855f7',
+      'from-pink-500': '#ec4899',
+      'from-orange-500': '#f97316',
+      'from-cyan-500': '#06b6d4',
+      'from-indigo-500': '#6366f1',
+      'from-red-500': '#ef4444'
+    }
+    const gradientKey = config?.color?.split(' ')[0] || 'from-orange-500'
+    return colorMap[gradientKey] || '#06b6d4'
+  }
+
   const COLORS = ['#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316']
 
   // Trending data - group by month
@@ -153,16 +172,16 @@ export default function IncomePage() {
         {/* Stat Cards - 4 columns */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '32px' }}>
           {[
-            { icon: '💰', label: 'Total Income', value: totalIncome, gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' },
-            { icon: '📅', label: 'This Month', value: thisMonthIncome, gradient: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)' },
-            { icon: '📊', label: 'Average Income', value: averageIncome, gradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)' },
-            { icon: '⭐', label: 'Highest Single', value: highestIncome, gradient: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)' },
+            { icon: '💰', label: 'Total Income', value: totalIncome, gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', border: '2px solid rgba(16, 185, 129, 0.4)' },
+            { icon: '📅', label: 'This Month', value: thisMonthIncome, gradient: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)', border: '2px solid rgba(6, 182, 212, 0.4)' },
+            { icon: '📊', label: 'Average Income', value: averageIncome, gradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)', border: '2px solid rgba(37, 99, 235, 0.4)' },
+            { icon: '⭐', label: 'Highest Single', value: highestIncome, gradient: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)', border: '2px solid rgba(139, 92, 246, 0.4)' },
           ].map((card, i) => (
             <div
               key={i}
               style={{
                 background: card.gradient,
-                border: '2px solid rgba(255, 255, 255, 0.2)',
+                border: card.border,
                 borderRadius: '16px',
                 padding: '24px',
                 backdropFilter: 'blur(10px)',
@@ -195,8 +214,8 @@ export default function IncomePage() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '32px' }}>
           {/* Income by Source - Pie Chart */}
           <div style={{
-            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
-            border: '2px solid rgba(16, 185, 129, 0.2)',
+            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(255, 255, 255, 0.03) 100%)',
+            border: '2px solid rgba(16, 185, 129, 0.3)',
             borderRadius: '16px',
             padding: '24px',
             backdropFilter: 'blur(10px)',
@@ -215,15 +234,19 @@ export default function IncomePage() {
                   </PieChart>
                 </ResponsiveContainer>
                 <div style={{ flex: 1 }}>
-                  {sourceData.map((item, idx) => (
-                    <div key={idx} style={{ marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ width: '12px', height: '12px', borderRadius: '2px', backgroundColor: COLORS[idx % COLORS.length] }}></div>
-                        <span style={{ color: '#e5e7eb', fontSize: '13px' }}>{item.name}</span>
+                  {sourceData.map((item, idx) => {
+                    const config = getIncomeSourceConfig(item.name)
+                    return (
+                      <div key={idx} style={{ marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <div style={{ width: '12px', height: '12px', borderRadius: '2px', backgroundColor: COLORS[idx % COLORS.length] }}></div>
+                          <span style={{ fontSize: '14px', marginRight: '4px' }}>{config?.icon || '💰'}</span>
+                          <span style={{ color: '#e5e7eb', fontSize: '13px' }}>{config?.label || item.name}</span>
+                        </div>
+                        <span style={{ color: '#10b981', fontWeight: '700', fontSize: '13px' }}>₹{item.value.toLocaleString('en-IN')}</span>
                       </div>
-                      <span style={{ color: '#10b981', fontWeight: '700', fontSize: '13px' }}>₹{item.value.toLocaleString('en-IN')}</span>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               </div>
             ) : (
@@ -233,8 +256,8 @@ export default function IncomePage() {
 
           {/* Top Income Sources - Bar Chart */}
           <div style={{
-            background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
-            border: '2px solid rgba(37, 99, 235, 0.2)',
+            background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.12) 0%, rgba(255, 255, 255, 0.03) 100%)',
+            border: '2px solid rgba(37, 99, 235, 0.3)',
             borderRadius: '16px',
             padding: '24px',
             backdropFilter: 'blur(10px)',
@@ -266,8 +289,8 @@ export default function IncomePage() {
 
         {/* Income Trends */}
         <div style={{
-          background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
-          border: '2px solid rgba(168, 85, 247, 0.2)',
+          background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.12) 0%, rgba(255, 255, 255, 0.03) 100%)',
+          border: '2px solid rgba(168, 85, 247, 0.3)',
           borderRadius: '16px',
           padding: '24px',
           backdropFilter: 'blur(10px)',
@@ -329,8 +352,8 @@ export default function IncomePage() {
         {/* Add Form Modal */}
         {showForm && (
           <div style={{
-            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
-            border: '2px solid rgba(16, 185, 129, 0.2)',
+            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(255, 255, 255, 0.03) 100%)',
+            border: '2px solid rgba(16, 185, 129, 0.3)',
             borderRadius: '16px',
             padding: '24px',
             backdropFilter: 'blur(10px)',
@@ -365,31 +388,14 @@ export default function IncomePage() {
                 }}
                 required
               />
-              <input
-                type="text"
-                placeholder="Income Source (Salary, Freelance...)"
-                value={form.source}
-                onChange={(e) => setForm({ ...form, source: e.target.value })}
-                style={{
-                  gridColumn: '2 / 3',
-                  padding: '12px 14px',
-                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                  border: '2px solid rgba(16, 185, 129, 0.3)',
-                  borderRadius: '8px',
-                  color: 'white',
-                  fontSize: '14px',
-                  transition: 'all 0.3s ease',
-                }}
-                onFocus={(e) => {
-                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
-                  e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.6)'
-                }}
-                onBlur={(e) => {
-                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
-                  e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.3)'
-                }}
-                required
-              />
+              <div style={{ gridColumn: '2 / 3' }}>
+                <label style={{ display: 'block', fontSize: '12px', color: '#d1d5db', marginBottom: '6px', fontWeight: '500' }}>Income Source</label>
+                <CategorySelector
+                  mode="income"
+                  selectedCategory={form.source}
+                  onCategoryChange={(source) => setForm({ ...form, source })}
+                />
+              </div>
               <textarea
                 placeholder="Notes (optional)"
                 value={form.notes}
@@ -474,8 +480,8 @@ export default function IncomePage() {
 
         {/* Recent Income Entries Table */}
         <div style={{
-          background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%)',
-          border: '2px solid rgba(16, 185, 129, 0.2)',
+          background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(255, 255, 255, 0.03) 100%)',
+          border: '2px solid rgba(16, 185, 129, 0.3)',
           borderRadius: '16px',
           padding: '20px',
           backdropFilter: 'blur(10px)',
@@ -490,7 +496,7 @@ export default function IncomePage() {
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
-                  <tr style={{ background: 'linear-gradient(90deg, rgba(16, 185, 129, 0.2) 0%, rgba(16, 185, 129, 0.1) 100%)', borderBottom: '2px solid rgba(16, 185, 129, 0.2)' }}>
+                  <tr style={{ background: 'linear-gradient(90deg, rgba(16, 185, 129, 0.25) 0%, rgba(16, 185, 129, 0.12) 100%)', borderBottom: '2px solid rgba(16, 185, 129, 0.3)' }}>
                     <th style={{ textAlign: 'left', padding: '16px', color: 'white', fontWeight: '700', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Date</th>
                     <th style={{ textAlign: 'left', padding: '16px', color: 'white', fontWeight: '700', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Source</th>
                     <th style={{ textAlign: 'left', padding: '16px', color: 'white', fontWeight: '700', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Notes</th>
@@ -503,7 +509,7 @@ export default function IncomePage() {
                     <tr
                       key={inc.id}
                       style={{
-                        borderBottom: '1px solid rgba(16, 185, 129, 0.1)',
+                        borderBottom: '1px solid rgba(16, 185, 129, 0.15)',
                         transition: 'all 0.2s ease',
                       }}
                       onMouseEnter={(e) => {
@@ -521,8 +527,18 @@ export default function IncomePage() {
                         })}
                       </td>
                       <td style={{ padding: '14px 16px', color: 'white', fontSize: '13px', fontWeight: '600' }}>
-                        <span style={{ background: 'rgba(16, 185, 129, 0.2)', padding: '4px 8px', borderRadius: '6px', display: 'inline-block' }}>
-                          {inc.source}
+                        <span style={{
+                          background: getIncomeSourceConfig(inc.source)?.bgColor || 'rgba(16, 185, 129, 0.15)',
+                          border: `1px solid ${getIncomeSourceConfig(inc.source)?.color?.split(' ')[0] === 'from-green-500' ? 'rgba(16, 185, 129, 0.4)' : getIncomeSourceConfig(inc.source)?.color?.split(' ')[0] === 'from-blue-500' ? 'rgba(37, 99, 235, 0.4)' : getIncomeSourceConfig(inc.source)?.color?.split(' ')[0] === 'from-purple-500' ? 'rgba(168, 85, 247, 0.4)' : 'rgba(255, 255, 255, 0.2)'}`,
+                          padding: '6px 10px',
+                          borderRadius: '8px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          fontWeight: '600'
+                        }}>
+                          <span style={{ fontSize: '14px' }}>{getIncomeSourceConfig(inc.source)?.icon || '💰'}</span>
+                          {getIncomeSourceConfig(inc.source)?.label || inc.source}
                         </span>
                       </td>
                       <td style={{ padding: '14px 16px', color: '#d1d5db', fontSize: '13px', maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{inc.notes || '—'}</td>

@@ -7,7 +7,8 @@ const router = Router()
 router.use(authenticateToken)
 
 router.post('/', asyncHandler(async (req: AuthRequest, res) => {
-  const goal = await GoalService.createGoal(req.userId!, req.body)
+  const { familyId } = req.body
+  const goal = await GoalService.createGoal(req.userId!, { ...req.body, familyId })
   res.status(201).json({ success: true, goal })
 }))
 
