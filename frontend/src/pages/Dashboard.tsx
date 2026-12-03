@@ -73,9 +73,9 @@ export default function Dashboard() {
   }
 
   // Convert category breakdown to array for pie chart
-  const categoryChartData = Object.entries(categoryBreakdown).map(([name, amount]) => ({
+  const categoryChartData = Object.entries(categoryBreakdown).map(([name, data]: [string, any]) => ({
     name: name.charAt(0).toUpperCase() + name.slice(1),
-    value: amount,
+    value: data.total || data || 0, // Backend returns objects with 'total' field
     color: categoryColors[name as keyof typeof categoryColors] || '#8b5cf6'
   }))
 
