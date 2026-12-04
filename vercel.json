@@ -1,12 +1,5 @@
 {
   "version": 2,
-  "buildCommand": "cd frontend && npm install --legacy-peer-deps && npm run build",
-  "outputDirectory": "frontend/dist",
-  "env": {
-    "NODE_ENV": "production"
-  },
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "https://expense-tracker-backend-myhv.onrender.com/api/$1" },
-    { "source": "/((?!^assets).*)", "destination": "/index.html" }
-  ]
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist"
 }
