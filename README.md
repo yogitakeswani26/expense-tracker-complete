@@ -130,3 +130,4 @@ MIT
 ## Support
 
 For issues and questions, create an issue in the repository.
+# Force Vercel rebuild - Fri Dec  4 16:23:56 IST 2026
