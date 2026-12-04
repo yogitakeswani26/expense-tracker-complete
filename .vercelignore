@@ -1,0 +1,7 @@
+.git
+.gitignore
+*.md
+backend/
+.DS_Store
+.env.example
+render.yaml
