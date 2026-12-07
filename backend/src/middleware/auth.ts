@@ -4,6 +4,9 @@ import logger from '../utils/logger'
 
 export interface AuthRequest extends Request {
   userId?: string
+  body: any
+  params: Record<string, string>
+  query: Record<string, any>
 }
 
 export const authenticateToken = (req: AuthRequest, res: Response, next: NextFunction) => {
