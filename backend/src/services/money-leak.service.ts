@@ -1,6 +1,7 @@
-import { Expense } from '../models'
+import { Expense, Subscription } from '../models'
 import logger from '../utils/logger'
 import Decimal from 'decimal.js'
+import { SubscriptionService } from './subscription.service'
 
 export class MoneyLeakService {
   /**
@@ -103,5 +104,22 @@ export class MoneyLeakService {
   > {
     const leaks = await this.analyzeSmallExpenses(userId, threshold)
     return leaks.slice(0, limit)
+  }
+
+  static async getActiveSubscriptionCommitments(userId: string) {
+    const subscriptions = await Subscription.find({ userId, isActive: true }).sort({ nextBillingDate: 1 })
+
+    return subscriptions.map((subscription) => {
+      const amount = new Decimal(String(subscription.amount))
+      return {
+        id: subscription._id.toString(),
+        name: subscription.name,
+        category: subscription.category,
+        amount: amount.toNumber(),
+        frequency: subscription.frequency,
+        nextBillingDate: subscription.nextBillingDate,
+        monthlyAmount: SubscriptionService.getMonthlyEquivalent(amount, subscription.frequency).toNumber(),
+      }
+    })
   }
 }

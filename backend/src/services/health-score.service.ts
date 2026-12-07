@@ -33,17 +33,20 @@ export class HealthScoreService {
     const normalizedSavingRate = Math.max(0, Math.min(100, savingRate))
     const score = Math.round((normalizedSavingRate + budgetDiscipline + spendingBehaviour + debtStatus) / 4)
 
-    const healthScore = new HealthScore({
-      userId,
-      score: Math.max(0, Math.min(100, score)),
-      savingRate: normalizedSavingRate,
-      budgetDiscipline,
-      spendingBehaviour,
-      debtStatus,
-      month,
-    })
-
-    await healthScore.save()
+    const healthScore = await HealthScore.findOneAndUpdate(
+      { userId, month },
+      {
+        $set: {
+          score: Math.max(0, Math.min(100, score)),
+          savingRate: normalizedSavingRate,
+          budgetDiscipline,
+          spendingBehaviour,
+          debtStatus,
+        },
+        $setOnInsert: { userId, month },
+      },
+      { new: true, upsert: true, setDefaultsOnInsert: true },
+    )
     return healthScore
   }
 
@@ -95,11 +98,17 @@ export class HealthScoreService {
   }
 
   static async getLatestScore(userId: string) {
-    return await HealthScore.findOne({ userId }).sort({ createdAt: -1 })
+    return await HealthScore.findOne({ userId }).sort({ month: -1, updatedAt: -1, createdAt: -1 })
   }
 
   static async getScoreHistory(userId: string) {
-    const history = await HealthScore.find({ userId }).sort({ createdAt: -1 }).limit(7)
-    return history.reverse()
+    const history = await HealthScore.find({ userId }).sort({ month: -1, updatedAt: -1, createdAt: -1 })
+    const latestByMonth = new Map<string, (typeof history)[number]>()
+
+    for (const score of history) {
+      if (!latestByMonth.has(score.month)) latestByMonth.set(score.month, score)
+    }
+
+    return [...latestByMonth.values()].slice(0, 7).reverse()
   }
 }

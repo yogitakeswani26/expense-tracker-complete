@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import { healthAPI } from '../api/health'
 import { useAuthStore } from '../store/authStore'
+import {
+  getHealthRecommendations,
+  getHealthScoreStatus,
+  getWeakestHealthMetric,
+  type HealthScoreHistoryPoint,
+} from '../utils/healthScoreInsights'
 
 interface HealthScore {
   score: number
@@ -10,7 +17,9 @@ interface HealthScore {
   spendingBehaviour: number
   debtStatus: number
   createdAt?: string
+  updatedAt?: string
   date?: string
+  month?: string
 }
 
 function formatCalculationDate(value?: string) {
@@ -37,8 +46,9 @@ const CircularProgress = ({
   const strokeDashoffset = circumference - (value / 100) * circumference
 
   const getStatusText = (val: number) => {
-    if (val >= 70) return 'Excellent'
-    if (val >= 50) return 'Good'
+    if (val >= 85) return 'Excellent'
+    if (val >= 70) return 'Good'
+    if (val >= 50) return 'Fair'
     return 'Needs Work'
   }
 
@@ -101,23 +111,18 @@ const CircularProgress = ({
 }
 
 // Main Score Circle with inline styles
-const MainScoreCircle = ({ score }: { score: number }) => {
+const MainScoreCircle = ({ score, focusLabel }: { score: number; focusLabel: string }) => {
   const circumference = 2 * Math.PI * 65
   const strokeDashoffset = circumference - (score / 100) * circumference
 
   const getStrokeColor = (val: number) => {
-    if (val >= 70) return '#10b981'
+    if (val >= 85) return '#10b981'
+    if (val >= 70) return '#22c55e'
     if (val >= 50) return '#f59e0b'
     return '#ef4444'
   }
 
-  const getStatus = (val: number) => {
-    if (val >= 70) return { text: 'Excellent Health', emoji: '✨', color: '#4ade80' }
-    if (val >= 50) return { text: 'Good Health', emoji: '👍', color: '#fbbf24' }
-    return { text: 'Needs Improvement', emoji: '💪', color: '#f87171' }
-  }
-
-  const status = getStatus(score)
+  const status = getHealthScoreStatus(score)
   const strokeColor = getStrokeColor(score)
 
   return (
@@ -168,26 +173,47 @@ const MainScoreCircle = ({ score }: { score: number }) => {
       <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
           <span style={{ fontSize: '32px' }}>{status.emoji}</span>
-          <h3 style={{ fontSize: '20px', fontWeight: 'bold', color: status.color, margin: 0 }}>{status.text}</h3>
+          <h3 style={{ fontSize: '20px', fontWeight: 'bold', color: status.color, margin: 0 }}>{status.label} financial health</h3>
         </div>
-        <p style={{ fontSize: '14px', color: '#9ca3af', margin: 0 }}>Your financial wellness is on track</p>
+        <p style={{ fontSize: '14px', color: '#9ca3af', margin: 0 }}>
+          {score >= 70 ? 'Keep building on your stronger areas.' : `Focus first on ${focusLabel.toLowerCase()}.`}
+        </p>
       </div>
     </div>
   )
 }
 
 // Health Trend Chart with inline styles
-const HealthTrendChart = ({ history }: { history: { date: string; score: number }[] }) => {
-  if (history.length === 0) {
+const HealthTrendChart = ({ history }: { history: HealthScoreHistoryPoint[] }) => {
+  if (history.length < 2) {
     return (
       <div style={{
         background: 'linear-gradient(to bottom right, rgba(30,41,59,0.5), rgba(51,65,85,0.3))',
         border: '1px solid rgba(255,255,255,0.1)',
         borderRadius: '16px',
         padding: '32px',
-        textAlign: 'center'
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '20px',
+        flexWrap: 'wrap',
       }}>
-        <p style={{ color: '#9ca3af' }}>No historical data available yet</p>
+        <div>
+          <p style={{ color: '#e5e7eb', fontWeight: '700', margin: '0 0 6px' }}>
+            {history.length === 0 ? 'Monthly trend not available yet' : 'Your first monthly score is recorded'}
+          </p>
+          <p style={{ color: '#9ca3af', margin: 0, fontSize: '13px' }}>
+            {history.length === 0
+              ? 'A trend will appear after a monthly score has been saved.'
+              : 'Your trend will appear after another month is recorded. Recalculating updates this month instead of adding duplicate points.'}
+          </p>
+        </div>
+        {history[0] && (
+          <div style={{ textAlign: 'right' }}>
+            <p style={{ color: '#9ca3af', fontSize: '12px', margin: '0 0 4px' }}>Current month</p>
+            <strong style={{ color: '#c084fc', fontSize: '24px' }}>{history[0].score}/100</strong>
+          </div>
+        )}
       </div>
     )
   }
@@ -228,7 +254,7 @@ const HealthTrendChart = ({ history }: { history: { date: string; score: number 
                 }}
               />
               <span style={{ fontSize: '12px', color: '#9ca3af' }}>
-                {new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                {new Date(item.month ? `${item.month}-01T00:00:00` : item.date).toLocaleDateString('en-US', { month: 'short', year: '2-digit' })}
               </span>
             </div>
           )
@@ -276,28 +302,28 @@ const DetailedAnalysis = ({ score }: { score: HealthScore }) => {
       label: 'Saving Rate',
       value: Math.round(score.savingRate),
       color: '#10b981',
-      description: 'Percentage of income saved monthly'
+      description: 'Savings from recorded month-to-date income and expenses'
     },
     {
       icon: '📊',
       label: 'Budget Discipline',
       value: Math.round(score.budgetDiscipline),
       color: '#06b6d4',
-      description: 'Adherence to budget targets'
+      description: 'Score based on recorded spending against budget limits'
     },
     {
       icon: '💳',
-      label: 'Spending Behavior',
+      label: 'Category Variety',
       value: Math.round(score.spendingBehaviour),
       color: '#f59e0b',
-      description: 'Spending pattern health'
+      description: 'Category variety only; not a judgment of spending quality'
     },
     {
       icon: '💸',
       label: 'Debt Status',
       value: Math.round(score.debtStatus),
       color: '#8b5cf6',
-      description: 'Debt management score'
+      description: 'Tracked outstanding debt relative to recorded monthly income'
     }
   ]
 
@@ -350,9 +376,10 @@ const DetailedAnalysis = ({ score }: { score: HealthScore }) => {
 }
 
 export default function HealthScore() {
+  const navigate = useNavigate()
   const { token } = useAuthStore()
   const [score, setScore] = useState<HealthScore | null>(null)
-  const [history, setHistory] = useState<{ date: string; score: number }[]>([])
+  const [history, setHistory] = useState<HealthScoreHistoryPoint[]>([])
   const [loading, setLoading] = useState(true)
   const [recalculating, setRecalculating] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -367,12 +394,13 @@ export default function HealthScore() {
     setError(null)
     try {
       const latest = await healthAPI.getLatest()
-      const currentScore = latest?.score || (await healthAPI.calculate())?.score
+      const currentScore = latest?.score ?? (await healthAPI.calculate())?.score
       setScore(currentScore || null)
       const historyResponse = await healthAPI.getHistory()
-      setHistory((historyResponse?.scores || []).map((item: any) => ({
-        date: item.createdAt || item.date,
-        score: item.score,
+      setHistory((historyResponse?.scores || []).map((item: HealthScore) => ({
+        date: item.updatedAt || item.createdAt || item.date || item.month || '',
+        month: item.month,
+        score: Number(item.score),
       })))
     } catch (err: any) {
       console.error('Error loading health score:', err)
@@ -410,6 +438,9 @@ export default function HealthScore() {
       </div>
     )
   }
+
+  const healthRecommendations = score ? getHealthRecommendations(score) : []
+  const weakestMetric = score ? getWeakestHealthMetric(score) : null
 
   return (
     <div className="app-sidebar-layout" style={{ backgroundColor: '#0a0e27' }}>
@@ -453,15 +484,15 @@ export default function HealthScore() {
                 flexWrap: 'wrap'
               }}>
                 <div style={{ flex: 1, minWidth: '300px', display: 'flex', justifyContent: 'center' }}>
-                  <MainScoreCircle score={score.score} />
+                  <MainScoreCircle score={score.score} focusLabel={weakestMetric?.label || 'your lowest score component'} />
                 </div>
 
                 <div style={{ flex: 1, minWidth: '300px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
                   <div>
                     <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: '#f3f4f6', marginBottom: '12px' }}>What This Means</h3>
                     <p style={{ color: '#9ca3af', fontSize: '14px', lineHeight: '1.6', margin: 0 }}>
-                      Your financial health score is calculated from four key metrics: how much you save, your budget discipline,
-                      spending patterns, and debt management. A higher score indicates better financial wellness.
+                      The score is an estimate from four equally weighted measures: saving rate, budget discipline, category variety,
+                      and tracked debt. It only reflects data recorded in this app; category variety is not a judgment of spending quality.
                     </p>
                   </div>
 
@@ -477,7 +508,7 @@ export default function HealthScore() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{ fontSize: '14px', color: '#9ca3af' }}>Last Calculated</span>
                       <span style={{ fontSize: '14px', fontWeight: '600', color: '#e5e7eb' }}>
-                        {formatCalculationDate(score.createdAt || score.date)}
+                        {formatCalculationDate(score.updatedAt || score.createdAt || score.date)}
                       </span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
@@ -510,6 +541,40 @@ export default function HealthScore() {
                 </div>
               </div>
 
+              <section aria-labelledby="health-next-steps" style={{
+                marginBottom: '40px',
+                padding: '24px',
+                borderRadius: '20px',
+                border: '1px solid rgba(168,85,247,0.25)',
+                background: 'linear-gradient(135deg, rgba(126,39,237,0.12), rgba(30,41,59,0.45))',
+              }}>
+                <h2 id="health-next-steps" style={{ fontSize: '22px', fontWeight: '700', color: '#f3f4f6', margin: '0 0 8px' }}>
+                  Your next best steps
+                </h2>
+                <p style={{ color: '#9ca3af', fontSize: '13px', lineHeight: '1.5', margin: '0 0 18px' }}>
+                  Prioritized from your lowest score components. The score reflects only income, expenses, budgets, and debts recorded here.
+                  {weakestMetric ? ` Current focus: ${weakestMetric.label} (${Math.round(weakestMetric.value)}/100).` : ''}
+                </p>
+                {healthRecommendations.length > 0 ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '14px' }}>
+                    {healthRecommendations.map((recommendation) => (
+                      <article key={recommendation.id} style={{ borderRadius: '14px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(15,23,42,0.55)', padding: '18px' }}>
+                        <p style={{ color: '#c4b5fd', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 8px' }}>
+                          Focus area · {Math.round(recommendation.score)}/100
+                        </p>
+                        <h3 style={{ color: '#f1f5f9', fontSize: '16px', margin: '0 0 8px' }}>{recommendation.title}</h3>
+                        <p style={{ color: '#9ca3af', fontSize: '13px', lineHeight: '1.5', minHeight: '58px', margin: '0 0 14px' }}>{recommendation.detail}</p>
+                        <button type="button" onClick={() => navigate(recommendation.path)} style={{ border: 0, background: 'transparent', color: '#c4b5fd', padding: 0, fontWeight: '700', cursor: 'pointer' }}>
+                          {recommendation.action} →
+                        </button>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p style={{ color: '#a7f3d0', fontSize: '14px', margin: 0 }}>No low-scoring areas need attention right now. Keep your records up to date.</p>
+                )}
+              </section>
+
               {/* Component Scores */}
               <div style={{ marginBottom: '40px' }}>
                 <h2 style={{ fontSize: '24px', fontWeight: 'bold', color: '#f3f4f6', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -529,7 +594,7 @@ export default function HealthScore() {
                   />
                   <CircularProgress
                     value={Math.round(score.spendingBehaviour)}
-                    label="Spending Behavior"
+                    label="Category Variety"
                     color="#f59e0b"
                   />
                   <CircularProgress

@@ -3,19 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import { useAuthStore } from '../store/authStore'
 import { calendarAPI } from '../api/calendarAPI'
+import { mapCalendarDays, type CalendarDayExpense } from '../utils/calendarMetrics'
 import Toast from '../components/Toast'
-
-interface DayExpense {
-  date: number
-  amount: number
-  transactions: number
-}
 
 export default function SpendingCalendar() {
   const navigate = useNavigate()
   const { token } = useAuthStore()
   const [currentMonth, setCurrentMonth] = useState(new Date())
-  const [dayExpenses, setDayExpenses] = useState<Record<number, DayExpense>>({})
+  const [dayExpenses, setDayExpenses] = useState<Record<number, CalendarDayExpense>>({})
   const [selectedDay, setSelectedDay] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
@@ -32,18 +27,12 @@ export default function SpendingCalendar() {
       setLoading(true)
       const response = await calendarAPI.getMonthExpenses(currentMonth.getMonth() + 1, currentMonth.getFullYear())
 
-      const expenses: Record<number, DayExpense> = {}
-      const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate()
-
-      for (let i = 1; i <= daysInMonth; i++) {
-        expenses[i] = {
-          date: i,
-          amount: response?.calendar?.[i]?.total || 0,
-          transactions: response?.calendar?.[i]?.count || 0
-        }
+      if (!response?.success || !Array.isArray(response.calendar?.days)) {
+        throw new Error('Invalid calendar response')
       }
 
-      setDayExpenses(expenses)
+      const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate()
+      setDayExpenses(mapCalendarDays(response.calendar.days, daysInMonth))
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load calendar'
       console.error('Error loading calendar:', error)

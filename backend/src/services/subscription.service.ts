@@ -1,9 +1,23 @@
-import { Subscription } from '../models'
+import { Subscription, type ISubscription } from '../models'
 import Decimal from 'decimal.js'
 import logger from '../utils/logger'
 import { CreateSubscriptionInput, UpdateSubscriptionInput } from '../validators/schemas'
 
 export class SubscriptionService {
+  static getMonthlyEquivalent(amount: Decimal.Value, frequency: ISubscription['frequency']): Decimal {
+    const decimalAmount = new Decimal(amount)
+    switch (frequency) {
+      case 'daily':
+        return decimalAmount.times(365).div(12)
+      case 'weekly':
+        return decimalAmount.times(52).div(12)
+      case 'yearly':
+        return decimalAmount.div(12)
+      default:
+        return decimalAmount
+    }
+  }
+
   static async createSubscription(userId: string, data: CreateSubscriptionInput) {
     const sub = new Subscription({
       userId,
@@ -50,13 +64,7 @@ export class SubscriptionService {
     const subs = await Subscription.find({ userId, isActive: true })
     let total = new Decimal(0)
     for (const sub of subs) {
-      const amount = sub.amount instanceof Decimal ? sub.amount : new Decimal(String(sub.amount))
-      const monthlyAmount = sub.frequency === 'weekly'
-        ? amount.times(52).div(12)
-        : sub.frequency === 'yearly'
-          ? amount.div(12)
-          : amount
-      total = total.plus(monthlyAmount)
+      total = total.plus(this.getMonthlyEquivalent(String(sub.amount), sub.frequency))
     }
     return total.toNumber()
   }
@@ -66,7 +74,7 @@ export class SubscriptionService {
     let total = new Decimal(0)
     for (const sub of subs) {
       const amount = sub.amount instanceof Decimal ? sub.amount : new Decimal(String(sub.amount))
-      const multiplier = sub.frequency === 'monthly' ? 12 : sub.frequency === 'weekly' ? 52 : 1
+      const multiplier = sub.frequency === 'daily' ? 365 : sub.frequency === 'monthly' ? 12 : sub.frequency === 'weekly' ? 52 : 1
       total = total.plus(amount.times(multiplier))
     }
     return total.toNumber()

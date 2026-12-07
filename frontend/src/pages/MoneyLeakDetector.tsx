@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import { useAuthStore } from '../store/authStore'
 import { moneyLeakAPI } from '../api/moneyLeakAPI'
+import type { MoneyLeakSubscription } from '../api/moneyLeakAPI'
 import Toast from '../components/Toast'
 import { EXPENSE_CATEGORIES } from '../config/categories'
 
@@ -19,6 +20,7 @@ export default function MoneyLeakDetector() {
   const navigate = useNavigate()
   const { token } = useAuthStore()
   const [leaks, setLeaks] = useState<LeakItem[]>([])
+  const [subscriptions, setSubscriptions] = useState<MoneyLeakSubscription[]>([])
   const [loading, setLoading] = useState(true)
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
 
@@ -57,6 +59,7 @@ export default function MoneyLeakDetector() {
       }).sort((a: LeakItem, b: LeakItem) => b.monthlyImpact - a.monthlyImpact)
 
       setLeaks(leakData)
+      setSubscriptions(Array.isArray(response.subscriptions) ? response.subscriptions : [])
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load money leaks'
       console.error('Error loading leaks:', error)
@@ -78,6 +81,7 @@ export default function MoneyLeakDetector() {
   }
 
   const totalSmallExpenseSpend = leaks.reduce((sum, leak) => sum + leak.monthlyImpact, 0)
+  const monthlySubscriptionCommitments = subscriptions.reduce((sum, subscription) => sum + subscription.monthlyAmount, 0)
 
   return (
     <div className="app-sidebar-layout" style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
@@ -116,6 +120,46 @@ export default function MoneyLeakDetector() {
             <div style={{ fontSize: '64px', animation: 'float 3s ease-in-out infinite' }}>💰</div>
           </div>
         </div>
+
+        <section
+          aria-label="Recurring subscription commitments"
+          style={{
+            border: '1px solid rgba(6,182,212,0.3)',
+            borderRadius: '20px',
+            padding: '24px',
+            marginBottom: '32px',
+            background: 'linear-gradient(135deg, rgba(6,182,212,0.1), rgba(26,31,58,0.65))',
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'start', gap: '12px', marginBottom: '16px' }}>
+            <div>
+              <h2 style={{ fontSize: '20px', fontWeight: '700', color: '#f1f5f9' }}>Recurring subscriptions</h2>
+              <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '4px' }}>
+                Active subscriptions, converted to a monthly equivalent. Separate from recorded expenses.
+              </p>
+            </div>
+            <p style={{ fontSize: '24px', fontWeight: '700', color: '#67e8f9' }}>
+              ₹{monthlySubscriptionCommitments.toLocaleString('en-IN', { maximumFractionDigits: 2 })}<span style={{ fontSize: '13px', color: '#94a3b8' }}>/month</span>
+            </p>
+          </div>
+          {subscriptions.length > 0 ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '12px' }}>
+              {subscriptions.map((subscription) => (
+                <div key={subscription.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', borderRadius: '12px', background: 'rgba(15,23,42,0.75)', padding: '14px' }}>
+                  <div>
+                    <p style={{ fontSize: '14px', fontWeight: '600', color: '#f1f5f9' }}>{subscription.name}</p>
+                    <p style={{ fontSize: '12px', color: '#94a3b8', textTransform: 'capitalize', marginTop: '3px' }}>{subscription.frequency} · {subscription.category}</p>
+                  </div>
+                  <p style={{ whiteSpace: 'nowrap', fontSize: '14px', fontWeight: '700', color: '#67e8f9' }}>
+                    ₹{subscription.monthlyAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}/mo
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p style={{ fontSize: '13px', color: '#94a3b8' }}>No active subscriptions tracked.</p>
+          )}
+        </section>
 
         {/* Leaks Grid */}
         <div style={{

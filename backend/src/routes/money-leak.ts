@@ -10,8 +10,11 @@ router.use(authenticateToken)
 // ANALYZE MONEY LEAKS
 router.post('/analyze', asyncHandler(async (req: AuthRequest, res) => {
   const { threshold, limit } = AnalyzeMoneyLeaksSchema.parse(req.body)
-  const result = await MoneyLeakService.getTopMoneyLeaks(req.userId!, threshold, limit)
-  res.json({ success: true, data: result })
+  const [result, subscriptions] = await Promise.all([
+    MoneyLeakService.getTopMoneyLeaks(req.userId!, threshold, limit),
+    MoneyLeakService.getActiveSubscriptionCommitments(req.userId!),
+  ])
+  res.json({ success: true, data: result, subscriptions })
 }))
 
 export default router

@@ -6,6 +6,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
 import { expensesAPI } from '../api/expenses'
 import { EXPENSE_CATEGORIES } from '../config/categories'
 import { classifyExpenseCategory, type ExpenseClassification } from '../utils/expenseClassification'
+import { getSpendingOpportunities } from '../utils/spendingOpportunities'
 import Toast from '../components/Toast'
 
 interface Expense {
@@ -89,7 +90,7 @@ export default function NeedsVsWants() {
     { name: 'Unclassified', value: unclassifiedAmount, fill: '#64748b' },
   ].filter((entry) => entry.value > 0)
 
-  const wantsList = expenses.filter(e => e.type === 'want').sort((a, b) => b.amount - a.amount)
+  const spendingOpportunities = getSpendingOpportunities(expenses)
 
   return (
     <div className="app-sidebar-layout" style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
@@ -435,80 +436,100 @@ export default function NeedsVsWants() {
             animation: 'slideIn 0.6s ease-out'
           }}>
             <h3 style={{ fontSize: '18px', fontWeight: '600', color: '#f1f5f9', marginBottom: '24px' }}>
-              💡 Smart Suggestions to Cut Spending
+              💡 Where you could save this month
             </h3>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {wantsList.map((expense, idx) => {
+              {spendingOpportunities.wants.map((opportunity, idx) => {
+                const categoryConfig = EXPENSE_CATEGORIES[opportunity.category as keyof typeof EXPENSE_CATEGORIES]
+                const categoryLabel = categoryConfig?.label || opportunity.category
                 return (
                   <div
-                    key={expense.id}
+                    key={opportunity.category}
                     style={{
-                      background: 'linear-gradient(135deg, rgba(239,68,68,0.1) 0%, rgba(26,31,58,0.8) 100%)',
-                      border: '1px solid rgba(239,68,68,0.3)',
+                      background: 'linear-gradient(135deg, rgba(245,158,11,0.1) 0%, rgba(26,31,58,0.8) 100%)',
+                      border: '1px solid rgba(245,158,11,0.3)',
                       borderRadius: '14px',
                       padding: '16px',
                       animation: `slideIn 0.5s ease-out ${idx * 0.1}s backwards`,
-                      transition: 'all 0.3s'
-                    }}
-                    onMouseEnter={(e) => {
-                      (e.currentTarget as HTMLDivElement).style.transform = 'translateY(-2px)'
-                    }}
-                    onMouseLeave={(e) => {
-                      (e.currentTarget as HTMLDivElement).style.transform = 'translateY(0)'
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <span style={{ fontSize: '24px' }}>{expense.icon}</span>
+                        <span style={{ fontSize: '24px' }}>{categoryConfig?.icon || '📦'}</span>
                         <div>
                           <p style={{ fontSize: '14px', fontWeight: '600', color: '#f1f5f9' }}>
-                            {expense.name}
+                            {categoryLabel}
                           </p>
                           <p style={{ fontSize: '12px', color: '#94a3b8' }}>
-                            Current: ₹{expense.amount}
+                            {opportunity.transactionCount} transactions this month
                           </p>
                         </div>
                       </div>
+                      <p style={{ fontSize: '14px', fontWeight: '700', color: '#fbbf24', whiteSpace: 'nowrap' }}>
+                        ₹{opportunity.amount.toLocaleString('en-IN')}
+                      </p>
                     </div>
 
                     <div style={{
-                      background: 'rgba(100,116,139,0.1)',
-                      border: '1px solid rgba(100,116,139,0.3)',
+                      background: 'rgba(16,185,129,0.1)',
+                      border: '1px solid rgba(16,185,129,0.3)',
                       borderRadius: '10px',
                       padding: '12px',
-                      marginBottom: '12px'
                     }}>
                       <p style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>
-                        Recorded this month
+                        Suggested 10% reduction target
                       </p>
-                      <p style={{ fontSize: '18px', fontWeight: '700', color: '#cbd5e1' }}>
-                        ₹{expense.amount.toLocaleString('en-IN')}
+                      <p style={{ fontSize: '18px', fontWeight: '700', color: '#34d399' }}>
+                        About ₹{opportunity.targetSavings.toLocaleString('en-IN')} per month
                       </p>
                     </div>
 
                     <p style={{ fontSize: '12px', color: '#94a3b8', lineHeight: '1.5' }}>
-                      Review whether this expense is aligned with your current goals.
+                      Try setting a ₹{(opportunity.amount - opportunity.targetSavings).toLocaleString('en-IN')} limit for {categoryLabel.toLowerCase()} next month. This is a goal based on your recorded spending, not a guaranteed saving.
                     </p>
                   </div>
                 )
               })}
             </div>
 
-            {wantsList.length === 0 && (
-              <div style={{
-                textAlign: 'center',
-                padding: '40px 20px'
-              }}>
+            {spendingOpportunities.targetSavings > 0 && (
+              <p style={{ marginTop: '20px', padding: '14px', borderRadius: '10px', background: 'rgba(16,185,129,0.08)', color: '#a7f3d0', fontSize: '13px' }}>
+                Potential target next month: about ₹{spendingOpportunities.targetSavings.toLocaleString('en-IN')}, based on this month&apos;s spending.
+              </p>
+            )}
+
+            {spendingOpportunities.unclassified.length > 0 && (
+              <div style={{ marginTop: '20px', padding: '16px', borderRadius: '12px', border: '1px solid rgba(148,163,184,0.3)', background: 'rgba(100,116,139,0.08)' }}>
+                <h4 style={{ color: '#e2e8f0', fontSize: '14px', fontWeight: '700', marginBottom: '8px' }}>
+                  Review before cutting: unclassified spending
+                </h4>
+                <p style={{ color: '#94a3b8', fontSize: '12px', lineHeight: '1.5', marginBottom: '12px' }}>
+                  These categories are not confidently marked as needs or wants, so no savings claim is made for them.
+                </p>
+                {spendingOpportunities.unclassified.map((category) => {
+                  const categoryConfig = EXPENSE_CATEGORIES[category.category as keyof typeof EXPENSE_CATEGORIES]
+                  return (
+                    <div key={category.category} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '8px 0', color: '#cbd5e1', fontSize: '13px' }}>
+                      <span>{categoryConfig?.label || category.category} · {category.transactionCount} transactions</span>
+                      <strong>₹{category.amount.toLocaleString('en-IN')}</strong>
+                    </div>
+                  )
+                })}
+                <button
+                  type="button"
+                  onClick={() => navigate('/transactions')}
+                  style={{ marginTop: '8px', border: '1px solid rgba(167,139,250,0.4)', borderRadius: '8px', background: 'rgba(124,58,237,0.2)', color: '#ddd6fe', padding: '8px 12px', fontWeight: '600', cursor: 'pointer' }}
+                >
+                  Review transactions
+                </button>
+              </div>
+            )}
+
+            {spendingOpportunities.wants.length === 0 && spendingOpportunities.unclassified.length === 0 && (
+              <div style={{ textAlign: 'center', padding: '40px 20px' }}>
                 <p style={{ fontSize: '36px', marginBottom: '12px' }}>✨</p>
-                <p style={{ fontSize: '14px', fontWeight: '600', color: '#f1f5f9' }}>
-                  No wants to suggest!
-                </p>
-                <p style={{ fontSize: '12px', color: '#94a3b8' }}>
-                  {unclassifiedAmount > 0
-                    ? `Review ₹${unclassifiedAmount.toLocaleString('en-IN')} of unclassified spending to see how it fits your needs or wants.`
-                    : 'No expenses are currently classified as wants.'}
-                </p>
+                <p style={{ fontSize: '14px', fontWeight: '600', color: '#f1f5f9' }}>No spending opportunities found for this month.</p>
               </div>
             )}
           </div>
