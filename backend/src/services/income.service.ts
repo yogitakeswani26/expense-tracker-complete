@@ -1,15 +1,32 @@
-import { Income } from '../models'
+import { Income, type IIncome } from '../models'
 import { CreateIncomeInput, UpdateIncomeInput } from '../validators/schemas'
 import logger from '../utils/logger'
 import Decimal from 'decimal.js'
 
+const INCOME_SOURCE_TYPES: Record<string, IIncome['income_source']> = {
+  salary: 'Salary',
+  business: 'Business',
+  freelance: 'Business',
+  investment: 'Investments',
+  investments: 'Investments',
+  other: 'Other',
+  bonus: 'Other',
+  rental: 'Other',
+  gift: 'Other',
+}
+
+export function normalizeIncomeSource(source: string): IIncome['income_source'] {
+  return INCOME_SOURCE_TYPES[source.trim().toLowerCase()] || 'Other'
+}
+
 export class IncomeService {
   static async createIncome(userId: string, data: CreateIncomeInput) {
+    const source = data.source || data.income_source || 'Other'
     const income = new Income({
       userId,
       amount: new Decimal(data.amount),
-      source: data.source || data.income_source || 'Other',
-      income_source: data.income_source || data.source,
+      source,
+      income_source: data.income_source || normalizeIncomeSource(source),
       date: data.date ? new Date(data.date) : new Date(),
       notes: data.notes,
       isRecurring: data.isRecurring || false,
@@ -39,7 +56,10 @@ export class IncomeService {
     }
 
     if (data.amount) income.amount = new Decimal(data.amount)
-    if (data.source) income.source = data.source
+    if (data.source) {
+      income.source = data.source
+      if (!data.income_source) income.income_source = normalizeIncomeSource(data.source)
+    }
     if (data.income_source) income.income_source = data.income_source
     if (data.date) income.date = new Date(data.date)
     if (data.notes) income.notes = data.notes

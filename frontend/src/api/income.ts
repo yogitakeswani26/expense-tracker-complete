@@ -2,8 +2,17 @@ import { API_BASE_URL } from './client'
 import { getToken, useAuthStore } from '../store/authStore'
 import type { Income } from '../types'
 
+export interface IncomeInput {
+  amount: number
+  source: string
+  date?: string
+  notes?: string
+  isRecurring?: boolean
+  recurringPattern?: 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly'
+}
+
 export const incomeAPI = {
-  async create(data: any) {
+  async create(data: IncomeInput) {
     const { familyId } = useAuthStore.getState()
     const response = await fetch(`${API_BASE_URL}/income`, {
       method: 'POST',
@@ -13,7 +22,13 @@ export const incomeAPI = {
       },
       body: JSON.stringify({ ...data, familyId }),
     })
-    if (!response.ok) throw new Error('Failed to create income')
+    if (!response.ok) {
+      const error = await response.json()
+      const details = Array.isArray(error.details)
+        ? error.details.map((detail: { message?: string }) => detail.message).filter(Boolean).join('; ')
+        : error.error
+      throw new Error(details || `Failed to create income (${response.status})`)
+    }
     return response.json()
   },
 
@@ -52,7 +67,7 @@ export const incomeAPI = {
     }
   },
 
-  async update(id: string, data: any) {
+  async update(id: string, data: Partial<IncomeInput>) {
     const { familyId } = useAuthStore.getState()
     const response = await fetch(`${API_BASE_URL}/income/${id}`, {
       method: 'PATCH',

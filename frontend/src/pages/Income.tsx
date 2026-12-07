@@ -16,6 +16,7 @@ export default function IncomePage() {
   const [showForm, setShowForm] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [form, setForm] = useState({ amount: '', source: 'salary', notes: '' })
+  const [formError, setFormError] = useState('')
 
   useEffect(() => {
     if (!isAuthenticated) navigate('/login')
@@ -35,6 +36,7 @@ export default function IncomePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setFormError('')
     try {
       await incomeAPI.create({
         amount: parseFloat(form.amount),
@@ -45,8 +47,10 @@ export default function IncomePage() {
       setForm({ amount: '', source: 'salary', notes: '' })
       setShowForm(false)
       await loadIncomes()
-    } catch (err: any) {
-      console.error(err)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not save income. Please try again.'
+      console.error('Failed to create income:', error)
+      setFormError(message)
     }
   }
 
@@ -343,6 +347,11 @@ export default function IncomePage() {
             boxShadow: '0 12px 40px rgba(0, 0, 0, 0.2)',
           }}>
             <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'white', margin: 0, marginBottom: '16px' }}>➕ Add New Income</h2>
+            {formError && (
+              <p role="alert" style={{ margin: '0 0 16px', border: '1px solid rgba(248,113,113,0.4)', borderRadius: '8px', background: 'rgba(239,68,68,0.1)', color: '#fca5a5', padding: '12px', fontSize: '13px' }}>
+                {formError}
+              </p>
+            )}
             <form onSubmit={handleSubmit} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
               <input
                 type="number"
