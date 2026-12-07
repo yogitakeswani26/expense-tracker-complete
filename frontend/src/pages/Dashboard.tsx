@@ -6,6 +6,20 @@ import { analyticsAPI } from '../api/analytics'
 import { useAuthStore } from '../store/authStore'
 import { eventBus, EVENTS } from '../utils/eventBus'
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { getCategoryConfig } from '../config/categories'
+import {
+  calculateSavingsRate,
+  formatInr,
+  getCurrencyChangeTrend,
+  getPercentageChangeTrend,
+  getPercentagePointTrend,
+} from '../utils/dashboardMetrics'
+
+const trendBadgeStyles = {
+  positive: { color: '#86efac', background: 'rgba(34, 197, 94, 0.3)' },
+  negative: { color: '#fca5a5', background: 'rgba(239, 68, 68, 0.25)' },
+  neutral: { color: '#cbd5e1', background: 'rgba(148, 163, 184, 0.2)' },
+}
 
 export default function Dashboard() {
   const navigate = useNavigate()
@@ -49,16 +63,27 @@ export default function Dashboard() {
   if (loading) return <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}><Sidebar /><div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div></div></div>
 
   const fname = user?.name?.split(' ')[0] || 'User'
-  const income = data?.totalIncome || 0
-  const expense = data?.totalExpense || 0
+  const income = Number(data?.totalIncome) || 0
+  const expense = Number(data?.totalExpense) || 0
   const balance = income - expense
+  const monthlyTrends = data?.chartData || []
+  const previousMonth = monthlyTrends.length > 1 ? monthlyTrends[monthlyTrends.length - 2] : undefined
+  const previousIncome = previousMonth ? Number(previousMonth.income) || 0 : undefined
+  const previousExpense = previousMonth ? Number(previousMonth.expense) || 0 : undefined
+  const previousBalance = previousMonth
+    ? (Number(previousMonth.income) || 0) - (Number(previousMonth.expense) || 0)
+    : undefined
+  const savingsRate = calculateSavingsRate(income, expense)
+  const previousSavingsRate = previousMonth
+    ? calculateSavingsRate(Number(previousMonth.income) || 0, Number(previousMonth.expense) || 0)
+    : undefined
 
   // Format chart data from API - normalize keys for Recharts
-  const incomeExpenseData = (data?.chartData || []).map((item: any) => ({
+  const incomeExpenseData = monthlyTrends.map((item: any) => ({
     month: item.month,
-    income: item.income || 0,
-    expenses: item.expense || 0, // Backend returns 'expense', chart expects 'expenses'
-    savings: item.savings || 0
+    income: Number(item.income) || 0,
+    expenses: Number(item.expense) || 0, // Backend returns 'expense', chart expects 'expenses'
+    savings: Number(item.savings) || 0
   }))
   const categoryBreakdown = data?.categoryData || {}
 
@@ -75,13 +100,21 @@ export default function Dashboard() {
   }
 
   // Convert category breakdown to array for pie chart
-  const categoryChartData = Object.entries(categoryBreakdown).map(([name, data]: [string, any]) => ({
-    name: name.charAt(0).toUpperCase() + name.slice(1),
-    value: data.total || data || 0, // Backend returns objects with 'total' field
-    color: categoryColors[name as keyof typeof categoryColors] || '#8b5cf6'
-  }))
+  const categoryChartData = Object.entries(categoryBreakdown)
+    .map(([name, categoryData]: [string, any]) => {
+      const categoryId = name.toLowerCase()
+      const config = getCategoryConfig(categoryId)
+      const rawValue = typeof categoryData === 'object' && categoryData !== null
+        ? categoryData.total
+        : categoryData
+      return {
+        name: config?.label || name.charAt(0).toUpperCase() + name.slice(1),
+        value: Number(rawValue) || 0,
+        color: config?.solidColor || categoryColors[categoryId] || '#8b5cf6',
+      }
+    })
+    .filter((category) => Number.isFinite(category.value) && category.value > 0)
 
-  const sparkData: any[] = []
   const moods: any[] = []
   const transactions: any[] = []
 
@@ -89,32 +122,38 @@ export default function Dashboard() {
     {
       icon: '💰',
       label: 'Total Balance',
-      value: balance,
-      trend: '+12%',
+      value: formatInr(balance),
+      trend: getCurrencyChangeTrend(balance, previousBalance),
+      sparkData: incomeExpenseData.map((item: any) => ({ value: item.savings })),
       gradient: 'from-blue-500 to-blue-700',
       borderColor: 'border-blue-400/50'
     },
     {
       icon: '📈',
       label: 'Total Income',
-      value: income,
-      trend: '+6%',
+      value: formatInr(income),
+      trend: getPercentageChangeTrend(income, previousIncome, true),
+      sparkData: incomeExpenseData.map((item: any) => ({ value: item.income })),
       gradient: 'from-green-500 to-green-700',
       borderColor: 'border-green-400/50'
     },
     {
       icon: '📉',
       label: 'Total Expenses',
-      value: expense,
-      trend: '+5%',
+      value: formatInr(expense),
+      trend: getPercentageChangeTrend(expense, previousExpense, false),
+      sparkData: incomeExpenseData.map((item: any) => ({ value: item.expenses })),
       gradient: 'from-red-500 to-red-700',
       borderColor: 'border-red-400/50'
     },
     {
       icon: '💎',
-      label: 'Available to Save',
-      value: balance,
-      trend: '60%',
+      label: 'Savings Rate',
+      value: savingsRate === null ? '—' : `${savingsRate.toFixed(1)}%`,
+      trend: getPercentagePointTrend(savingsRate, previousSavingsRate),
+      sparkData: incomeExpenseData.map((item: any) => ({
+        value: calculateSavingsRate(item.income, item.expenses) ?? 0,
+      })),
       gradient: 'from-cyan-500 to-cyan-700',
       borderColor: 'border-cyan-400/50'
     },
@@ -168,7 +207,7 @@ export default function Dashboard() {
           </div>
 
           {/* STAT CARDS - PREMIUM STYLE */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '40px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '20px', marginBottom: '40px' }}>
             {statCards.map((card, i) => (
               <div
                 key={i}
@@ -193,19 +232,22 @@ export default function Dashboard() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
                   <span style={{ fontSize: '32px' }}>{card.icon}</span>
-                  <span style={{ fontSize: '12px', fontWeight: '700', color: '#86efac', background: 'rgba(34, 197, 94, 0.3)', padding: '6px 10px', borderRadius: '6px' }}>
-                    {card.trend}
+                  <span
+                    title="Compared with the previous month"
+                    style={{ fontSize: '11px', fontWeight: '700', ...trendBadgeStyles[card.trend.tone], padding: '6px 10px', borderRadius: '6px', textAlign: 'right' }}
+                  >
+                    {card.trend.label}
                   </span>
                 </div>
                 <p style={{ fontSize: '12px', color: '#d1d5db', fontWeight: '600', marginBottom: '4px', margin: 0 }}>
                   {card.label}
                 </p>
                 <h3 style={{ fontSize: '28px', fontWeight: '900', color: 'white', margin: 0, marginBottom: '12px' }}>
-                  ₹{(card.value).toLocaleString('en-IN')}
+                  {card.value}
                 </h3>
                 {/* Sparkline */}
                 <ResponsiveContainer width="100%" height={40}>
-                  <LineChart data={sparkData}>
+                  <LineChart data={card.sparkData}>
                     <Line type="monotone" dataKey="value" stroke={card.gradient.includes('green') ? '#10b981' : card.gradient.includes('red') ? '#ef4444' : card.gradient.includes('cyan') ? '#06b6d4' : '#3b82f6'} dot={false} isAnimationActive={true} />
                   </LineChart>
                 </ResponsiveContainer>
@@ -214,7 +256,7 @@ export default function Dashboard() {
           </div>
 
           {/* CHARTS ROW */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '24px', marginBottom: '40px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: '24px', marginBottom: '40px' }}>
             {/* Bar Chart */}
             <div style={{
               background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(255, 255, 255, 0.03) 100%)',
@@ -264,41 +306,66 @@ export default function Dashboard() {
               <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: 'white', margin: '0 0 20px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 🍰 Category-wise Spending
               </h3>
-              <ResponsiveContainer width="100%" height={280}>
-                <PieChart>
-                  <Pie
-                    data={categoryChartData}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
-                    label={({ name, value }) => {
-                      const numValue = typeof value === 'number' ? Math.round(value) : 0
-                      const formatted = numValue.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
-                      return `${name}: ₹${formatted}`
-                    }}
-                    outerRadius={90}
-                    innerRadius={40}
-                    fill="#8884d8"
-                    dataKey="value"
-                    animationBegin={0}
-                    animationDuration={800}
+              {categoryChartData.length === 0 ? (
+                <div style={{ height: '240px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9ca3af', fontSize: '14px' }}>
+                  No category spending to show yet
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                  <div style={{ height: '240px', minWidth: 0 }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={categoryChartData}
+                          cx="50%"
+                          cy="50%"
+                          outerRadius={78}
+                          innerRadius={42}
+                          dataKey="value"
+                          animationBegin={0}
+                          animationDuration={800}
+                        >
+                          {categoryChartData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: '#1f2937',
+                            border: '2px solid #f97316',
+                            borderRadius: '12px',
+                            color: 'white',
+                            padding: '8px 12px'
+                          }}
+                          formatter={(value) => formatInr(Number(value))}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div
+                    role="list"
+                    aria-label="Spending by category"
+                    style={{ display: 'flex', flexDirection: 'column', gap: '12px', minWidth: 0, maxHeight: '240px', overflowY: 'auto', paddingRight: '4px' }}
                   >
-                    {categoryChartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    {categoryChartData.map((category, index) => (
+                      <div
+                        key={`${category.name}-${index}`}
+                        role="listitem"
+                        title={`${category.name}: ${formatInr(category.value)}`}
+                        style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, fontSize: '13px' }}
+                      >
+                        <span style={{ width: '9px', height: '9px', borderRadius: '50%', flexShrink: 0, background: category.color }} />
+                        <span style={{ color: category.color, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
+                          {category.name}
+                        </span>
+                        <span style={{ color: 'white', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                          {formatInr(category.value)}
+                        </span>
+                      </div>
                     ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#1f2937',
-                      border: '2px solid #f97316',
-                      borderRadius: '12px',
-                      color: 'white',
-                      padding: '8px 12px'
-                    }}
-                    formatter={(value) => `₹${(value as number).toLocaleString('en-IN')}`}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
