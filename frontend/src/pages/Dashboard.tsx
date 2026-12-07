@@ -26,6 +26,7 @@ export default function Dashboard() {
   const { isAuthenticated, user } = useAuthStore()
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [search, setSearch] = useState('')
 
   useEffect(() => {
@@ -41,11 +42,15 @@ export default function Dashboard() {
   }, [isAuthenticated, navigate])
 
   const load = async () => {
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 30_000)
+    setLoadError('')
+
     try {
       const [overview, trends, categories] = await Promise.all([
-        analyticsAPI.getOverview().catch(() => ({ overview: { totalIncome: 0, totalExpense: 0 } })),
-        analyticsAPI.getTrends(6).catch(() => ({ trends: [] })),
-        analyticsAPI.getCategories().catch(() => ({ categories: {} }))
+        analyticsAPI.getOverview(controller.signal),
+        analyticsAPI.getTrends(6, controller.signal),
+        analyticsAPI.getCategories(undefined, controller.signal)
       ])
 
       setData({
@@ -53,14 +58,54 @@ export default function Dashboard() {
         chartData: trends.trends || [],
         categoryData: categories.categories || {}
       })
-    } catch (e) {
-      setData({ totalIncome: 0, totalExpense: 0, chartData: [], categoryData: {} })
+    } catch (error) {
+      controller.abort()
+      console.error('Failed to load dashboard:', error)
+      setData(null)
+      setLoadError(
+        controller.signal.aborted
+          ? 'Dashboard took too long to load. The server may be waking up or unavailable.'
+          : 'Dashboard data could not be loaded. Check your connection and try again.'
+      )
     } finally {
+      clearTimeout(timeoutId)
       setLoading(false)
     }
   }
 
-  if (loading) return <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}><Sidebar /><div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div></div></div>
+  if (loading) return (
+    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
+      <Sidebar />
+      <div style={{ marginLeft: '220px', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '16px', color: '#cbd5e1' }}>
+        <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }} />
+        <p style={{ margin: 0 }}>Loading dashboard data…</p>
+        <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>The server may take a moment to respond.</p>
+      </div>
+    </div>
+  )
+
+  if (loadError || !data) return (
+    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#0f172a' }}>
+      <Sidebar />
+      <div style={{ marginLeft: '220px', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+        <div style={{ maxWidth: '440px', textAlign: 'center', color: '#e2e8f0' }}>
+          <h2 style={{ margin: '0 0 12px', fontSize: '22px' }}>Dashboard didn’t load</h2>
+          <p role="alert" style={{ margin: '0 0 20px', color: '#94a3b8' }}>
+            {loadError || 'Dashboard data is not available right now.'}
+          </p>
+          <button
+            onClick={() => {
+              setLoading(true)
+              void load()
+            }}
+            style={{ border: 0, borderRadius: '8px', padding: '10px 18px', background: '#7c3aed', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    </div>
+  )
 
   const fname = user?.name?.split(' ')[0] || 'User'
   const income = Number(data?.totalIncome) || 0
