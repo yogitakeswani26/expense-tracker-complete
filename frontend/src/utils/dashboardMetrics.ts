@@ -5,6 +5,30 @@ export interface TrendComparison {
   tone: TrendTone
 }
 
+export interface DashboardMonth {
+  month: string
+  expenses: number
+  savings: number
+}
+
+export function summarizeDashboardMonths(months: DashboardMonth[]) {
+  const bestMonth = months.reduce<DashboardMonth | undefined>(
+    (best, month) => !best || month.savings > best.savings ? month : best,
+    undefined,
+  )
+
+  return {
+    totalExpenses: months.reduce((total, month) => total + month.expenses, 0),
+    netSavings: months.reduce((total, month) => total + month.savings, 0),
+    bestSavingMonth: bestMonth && bestMonth.savings > 0 ? bestMonth.month : null,
+  }
+}
+
+export function calculateGoalProgress(currentAmount: number, targetAmount: number): number {
+  if (!Number.isFinite(currentAmount) || !Number.isFinite(targetAmount) || targetAmount <= 0) return 0
+  return Math.min(100, Math.max(0, (currentAmount / targetAmount) * 100))
+}
+
 export function calculateSavingsRate(income: number, expenses: number): number | null {
   if (!Number.isFinite(income) || income <= 0 || !Number.isFinite(expenses)) return null
   return ((income - expenses) / income) * 100

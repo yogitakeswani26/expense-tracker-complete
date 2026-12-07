@@ -3,16 +3,23 @@ import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import Toast from '../components/Toast'
 import { analyticsAPI } from '../api/analytics'
+import { expensesAPI } from '../api/expenses'
+import { goalsAPI } from '../api/goals'
+import { healthAPI } from '../api/health'
+import { moodAPI } from '../api/mood'
 import { useAuthStore } from '../store/authStore'
 import { eventBus, EVENTS } from '../utils/eventBus'
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { getCategoryConfig } from '../config/categories'
+import type { Expense } from '../types'
 import {
+  calculateGoalProgress,
   calculateSavingsRate,
   formatInr,
   getCurrencyChangeTrend,
   getPercentageChangeTrend,
   getPercentagePointTrend,
+  summarizeDashboardMonths,
 } from '../utils/dashboardMetrics'
 
 const trendBadgeStyles = {
@@ -21,6 +28,19 @@ const trendBadgeStyles = {
   neutral: { color: '#cbd5e1', background: 'rgba(148, 163, 184, 0.2)' },
 }
 
+const moodScale = [
+  { emoji: '😢', label: 'Very Bad' },
+  { emoji: '😞', label: 'Bad' },
+  { emoji: '😕', label: 'Poor' },
+  { emoji: '😟', label: 'Worried' },
+  { emoji: '😐', label: 'Neutral' },
+  { emoji: '🙂', label: 'Ok' },
+  { emoji: '😊', label: 'Good' },
+  { emoji: '😄', label: 'Great' },
+  { emoji: '😁', label: 'Very Good' },
+  { emoji: '🤩', label: 'Amazing' },
+]
+
 export default function Dashboard() {
   const navigate = useNavigate()
   const { isAuthenticated, user } = useAuthStore()
@@ -28,14 +48,26 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [search, setSearch] = useState('')
+  const [recentExpenses, setRecentExpenses] = useState<Expense[] | null>(null)
+  const [recentExpensesError, setRecentExpensesError] = useState(false)
+  const [savingsGoals, setSavingsGoals] = useState<any[] | null>(null)
+  const [savingsGoalsError, setSavingsGoalsError] = useState(false)
+  const [healthScore, setHealthScore] = useState<number | null>(null)
+  const [healthScoreLoaded, setHealthScoreLoaded] = useState(false)
+  const [healthScoreError, setHealthScoreError] = useState(false)
+  const [moodEntries, setMoodEntries] = useState<any[] | null>(null)
+  const [moodEntriesError, setMoodEntriesError] = useState(false)
 
   useEffect(() => {
     if (!isAuthenticated) navigate('/login')
-    else load()
+    else {
+      load()
+      loadWidgets()
+    }
 
-    // Subscribe to real-time data updates
     const unsubscribe = eventBus.subscribe(EVENTS.DATA_CHANGED, () => {
-      load() // Refresh data when any change happens
+      load()
+      loadWidgets()
     })
 
     return unsubscribe
@@ -49,7 +81,7 @@ export default function Dashboard() {
     try {
       const [overview, trends, categories] = await Promise.all([
         analyticsAPI.getOverview(controller.signal),
-        analyticsAPI.getTrends(6, controller.signal),
+        analyticsAPI.getTrends(12, controller.signal),
         analyticsAPI.getCategories(undefined, controller.signal)
       ])
 
@@ -71,6 +103,53 @@ export default function Dashboard() {
       clearTimeout(timeoutId)
       setLoading(false)
     }
+  }
+
+  const loadWidgets = () => {
+    setRecentExpenses(null)
+    setRecentExpensesError(false)
+    void expensesAPI.getAll()
+      .then((expenses) => setRecentExpenses(expenses.slice(0, 3)))
+      .catch((error) => {
+        console.error('Failed to load recent expenses:', error)
+        setRecentExpensesError(true)
+        setRecentExpenses([])
+      })
+
+    setSavingsGoals(null)
+    setSavingsGoalsError(false)
+    void goalsAPI.getAll()
+      .then((response) => setSavingsGoals(Array.isArray(response.goals) ? response.goals : []))
+      .catch((error) => {
+        console.error('Failed to load savings goals:', error)
+        setSavingsGoalsError(true)
+        setSavingsGoals([])
+      })
+
+    setHealthScoreLoaded(false)
+    setHealthScoreError(false)
+    void healthAPI.getLatest()
+      .then((response) => {
+        const score = response.score?.score
+        const numericScore = score === undefined || score === null ? null : Number(score)
+        setHealthScore(numericScore !== null && Number.isFinite(numericScore) ? numericScore : null)
+      })
+      .catch((error) => {
+        console.error('Failed to load financial health score:', error)
+        setHealthScoreError(true)
+        setHealthScore(null)
+      })
+      .finally(() => setHealthScoreLoaded(true))
+
+    setMoodEntries(null)
+    setMoodEntriesError(false)
+    void moodAPI.getTrend(30)
+      .then((entries) => setMoodEntries(Array.isArray(entries) ? entries : []))
+      .catch((error) => {
+        console.error('Failed to load mood entries:', error)
+        setMoodEntriesError(true)
+        setMoodEntries([])
+      })
   }
 
   if (loading) return (
@@ -97,6 +176,7 @@ export default function Dashboard() {
             onClick={() => {
               setLoading(true)
               void load()
+              loadWidgets()
             }}
             style={{ border: 0, borderRadius: '8px', padding: '10px 18px', background: '#7c3aed', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
           >
@@ -130,6 +210,16 @@ export default function Dashboard() {
     expenses: Number(item.expense) || 0, // Backend returns 'expense', chart expects 'expenses'
     savings: Number(item.savings) || 0
   }))
+  const recap = summarizeDashboardMonths(incomeExpenseData)
+  const primaryGoal = savingsGoals?.[0]
+  const goalTarget = Number(primaryGoal?.targetAmount) || 0
+  const goalCurrent = Number(primaryGoal?.currentAmount) || 0
+  const goalProgress = calculateGoalProgress(goalCurrent, goalTarget)
+  const latestMood = moodEntries?.[moodEntries.length - 1]
+  const latestMoodScore = Number(latestMood?.mood)
+  const moodDetails = Number.isFinite(latestMoodScore)
+    ? moodScale[Math.min(9, Math.max(0, Math.round(latestMoodScore) - 1))]
+    : undefined
   const categoryBreakdown = data?.categoryData || {}
 
   // Category colors - matching the category config
@@ -159,9 +249,6 @@ export default function Dashboard() {
       }
     })
     .filter((category) => Number.isFinite(category.value) && category.value > 0)
-
-  const moods: any[] = []
-  const transactions: any[] = []
 
   const statCards = [
     {
@@ -209,8 +296,8 @@ export default function Dashboard() {
     { icon: '📊', label: 'Expense\nSimulator', path: '/analytics', bgGradient: '#16a34a, #15803d' },
     { icon: '🛍️', label: 'No-Buy List\nAvoid unnecessary', path: '/nobuy', bgGradient: '#dc2626, #991b1b' },
     { icon: '😔', label: 'Regret Spending\nTracker', path: '/regret', bgGradient: '#ea580c, #c2410c' },
-    { icon: '📅', label: 'Financial\nCalendar', path: '/budgets', bgGradient: '#2563eb, #1e40af' },
-    { icon: '🛒', label: 'Purchase\nHelper', path: '/budgets', bgGradient: '#0d9488, #0f766e' },
+    { icon: '📅', label: 'Financial\nCalendar', path: '/spending-calendar', bgGradient: '#2563eb, #1e40af' },
+    { icon: '🛒', label: 'Purchase\nHelper', path: '/needs-vs-wants', bgGradient: '#0d9488, #0f766e' },
   ]
 
   return (
@@ -425,7 +512,39 @@ export default function Dashboard() {
               backdropFilter: 'blur(10px)'
             }}>
               <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0' }}>📌 Your Savings Goal</h4>
-              <p style={{ fontSize: '14px', color: '#9ca3af', margin: 0 }}>Create your first saving goal to get started! ✨</p>
+              {savingsGoals === null ? (
+                <p style={{ fontSize: '14px', color: '#9ca3af', margin: 0 }}>Loading your goals…</p>
+              ) : savingsGoalsError ? (
+                <p role="alert" style={{ fontSize: '14px', color: '#fca5a5', margin: 0 }}>Your savings goals couldn't be loaded.</p>
+              ) : primaryGoal ? (
+                <>
+                  <p style={{ fontSize: '14px', color: 'white', fontWeight: '700', margin: '0 0 8px' }}>{primaryGoal.name}</p>
+                  <p style={{ fontSize: '12px', color: '#cbd5e1', margin: '0 0 10px' }}>
+                    {formatInr(goalCurrent)} of {formatInr(goalTarget)}
+                  </p>
+                  <div
+                    role="progressbar"
+                    aria-label={`${primaryGoal.name} progress`}
+                    aria-valuenow={Math.round(goalProgress)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    style={{ height: '8px', overflow: 'hidden', borderRadius: '8px', background: 'rgba(255,255,255,0.12)', marginBottom: '8px' }}
+                  >
+                    <div style={{ width: `${goalProgress}%`, height: '100%', background: '#818cf8', borderRadius: '8px' }} />
+                  </div>
+                  <p style={{ fontSize: '12px', color: '#a5b4fc', margin: '0 0 10px' }}>{Math.round(goalProgress)}% complete</p>
+                  <button onClick={() => navigate('/savings-goals')} style={{ border: 0, background: 'none', color: '#c4b5fd', padding: 0, cursor: 'pointer' }}>
+                    View goals →
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p style={{ fontSize: '14px', color: '#9ca3af', margin: '0 0 10px' }}>You haven't created a savings goal yet.</p>
+                  <button onClick={() => navigate('/savings-goals')} style={{ border: 0, background: 'none', color: '#c4b5fd', padding: 0, cursor: 'pointer' }}>
+                    Create a goal →
+                  </button>
+                </>
+              )}
             </div>
 
             {/* Financial Health */}
@@ -444,48 +563,71 @@ export default function Dashboard() {
               <div style={{ position: 'relative', width: '100px', height: '100px', marginBottom: '8px' }}>
                 <svg style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }} viewBox="0 0 100 100">
                   <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255, 255, 255, 0.1)" strokeWidth="6" />
-                  <circle cx="50" cy="50" r="45" fill="none" stroke="#10b981" strokeWidth="6" strokeDasharray="195 282" strokeLinecap="round" />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="45"
+                    fill="none"
+                    stroke={healthScore !== null && healthScore < 40 ? '#f87171' : healthScore !== null && healthScore < 70 ? '#fbbf24' : '#10b981'}
+                    strokeWidth="6"
+                    strokeDasharray={`${(Math.max(0, Math.min(100, healthScore || 0)) / 100) * 282.7} 282.7`}
+                    strokeLinecap="round"
+                  />
                 </svg>
                 <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <p style={{ fontSize: '24px', fontWeight: '900', color: 'white', margin: 0 }}>--</p>
+                  <p style={{ fontSize: '24px', fontWeight: '900', color: 'white', margin: 0 }}>
+                    {healthScoreLoaded ? healthScore ?? '—' : '…'}
+                  </p>
                 </div>
               </div>
-              <p style={{ fontSize: '12px', color: '#9ca3af', fontWeight: '600', margin: 0 }}>Add data to calculate score</p>
+              <p role={healthScoreError ? 'alert' : undefined} style={{ fontSize: '12px', color: healthScoreError ? '#fca5a5' : '#9ca3af', fontWeight: '600', margin: 0, textAlign: 'center' }}>
+                {healthScoreError
+                  ? 'Health score could not be loaded'
+                  : healthScoreLoaded && healthScore !== null
+                    ? 'out of 100'
+                    : healthScoreLoaded
+                      ? 'No score calculated yet'
+                      : 'Loading score…'}
+              </p>
+              {healthScoreLoaded && healthScore === null && !healthScoreError && (
+                <button onClick={() => navigate('/health-score')} style={{ border: 0, background: 'none', color: '#a7f3d0', padding: '8px 0 0', cursor: 'pointer' }}>
+                  Calculate score →
+                </button>
+              )}
             </div>
 
             {/* Mood Tracker */}
-            {moods.length > 0 ? (
-              <div style={{
-                background: 'linear-gradient(135deg, rgba(234, 179, 8, 0.2) 0%, rgba(255, 255, 255, 0.02) 100%)',
-                border: '2px solid rgba(234, 179, 8, 0.3)',
-                borderRadius: '16px',
-                padding: '20px',
-                backdropFilter: 'blur(10px)'
-              }}>
-                <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0' }}>😊 Money Mood Tracker</h4>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
-                  {moods.map((m, i) => (
-                    <div key={i} style={{ padding: '8px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px', textAlign: 'center' }}>
-                      <p style={{ fontSize: '20px', margin: '0 0 4px 0' }}>{m.emoji}</p>
-                      <p style={{ fontSize: '10px', color: '#d1d5db', fontWeight: '600', margin: 0 }}>{m.label}</p>
-                      <p style={{ fontSize: '10px', color: '#9ca3af', margin: 0 }}>{m.pct}%</p>
-                    </div>
-                  ))}
-                </div>
-                <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>Track your daily mood and spending patterns</p>
-              </div>
-            ) : (
-              <div style={{
-                background: 'linear-gradient(135deg, rgba(234, 179, 8, 0.2) 0%, rgba(255, 255, 255, 0.02) 100%)',
-                border: '2px solid rgba(234, 179, 8, 0.3)',
-                borderRadius: '16px',
-                padding: '20px',
-                backdropFilter: 'blur(10px)'
-              }}>
-                <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0' }}>😊 Money Mood Tracker</h4>
-                <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>Track your mood daily! Start logging moods in Mood Tracker 📱</p>
-              </div>
-            )}
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(234, 179, 8, 0.2) 0%, rgba(255, 255, 255, 0.02) 100%)',
+              border: '2px solid rgba(234, 179, 8, 0.3)',
+              borderRadius: '16px',
+              padding: '20px',
+              backdropFilter: 'blur(10px)'
+            }}>
+              <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0' }}>😊 Money Mood Tracker</h4>
+              {moodEntries === null ? (
+                <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>Loading recent check-ins…</p>
+              ) : moodEntriesError ? (
+                <p role="alert" style={{ fontSize: '12px', color: '#fca5a5', margin: 0 }}>Mood check-ins couldn't be loaded.</p>
+              ) : latestMood && moodDetails ? (
+                <>
+                  <p style={{ fontSize: '24px', margin: '0 0 4px' }}>{moodDetails.emoji} {moodDetails.label}</p>
+                  <p style={{ fontSize: '12px', color: '#9ca3af', margin: '0 0 12px' }}>
+                    Most recent check-in: {new Date(latestMood.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                  </p>
+                  <button onClick={() => navigate('/mood')} style={{ border: 0, background: 'none', color: '#fde68a', padding: 0, cursor: 'pointer' }}>
+                    View mood tracker →
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p style={{ fontSize: '12px', color: '#9ca3af', margin: '0 0 12px' }}>No mood check-ins in the last 30 days.</p>
+                  <button onClick={() => navigate('/mood')} style={{ border: 0, background: 'none', color: '#fde68a', padding: 0, cursor: 'pointer' }}>
+                    Log your mood →
+                  </button>
+                </>
+              )}
+            </div>
 
             {/* Recent Transactions */}
             <div style={{
@@ -497,20 +639,24 @@ export default function Dashboard() {
             }}>
               <h4 style={{ fontSize: '14px', color: '#d1d5db', fontWeight: '600', margin: '0 0 12px 0', display: 'flex', justifyContent: 'space-between' }}>
                 💜 Recent Transactions
-                <span style={{ fontSize: '12px', color: '#c084fc', cursor: 'pointer' }} onClick={() => navigate('/transactions')}>View All →</span>
+                <button onClick={() => navigate('/transactions')} style={{ border: 0, background: 'none', padding: 0, fontSize: '12px', color: '#c084fc', cursor: 'pointer' }}>View All →</button>
               </h4>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {transactions.length > 0 ? (
-                  transactions.map((tx, i) => (
-                    <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px' }}>
-                      <span style={{ fontSize: '12px', color: 'white' }}>{tx.name}</span>
-                      <span style={{ fontSize: '12px', fontWeight: '900', color: tx.type === 'income' ? '#86efac' : '#fca5a5' }}>
-                        {tx.type === 'income' ? '+' : '−'}₹{tx.amount}
+                {recentExpenses === null ? (
+                  <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>Loading recent expenses…</p>
+                ) : recentExpensesError ? (
+                  <p role="alert" style={{ fontSize: '12px', color: '#fca5a5', margin: 0 }}>Recent expenses couldn't be loaded.</p>
+                ) : recentExpenses.length > 0 ? (
+                  recentExpenses.map((tx, i) => (
+                    <div key={tx._id || tx.id || `${tx.date}-${i}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', padding: '8px', background: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px' }}>
+                      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '12px', color: 'white' }}>{tx.description || tx.category}</span>
+                      <span style={{ flexShrink: 0, fontSize: '12px', fontWeight: '900', color: '#fca5a5' }}>
+                        −{formatInr(Number(tx.amount) || 0)}
                       </span>
                     </div>
                   ))
                 ) : (
-                  <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>No transactions yet. Add your first expense! 💸</p>
+                  <p style={{ fontSize: '12px', color: '#9ca3af', margin: 0 }}>No expenses found for this account.</p>
                 )}
               </div>
             </div>
@@ -563,23 +709,27 @@ export default function Dashboard() {
             }}>
               <h3 style={{ fontSize: '16px', fontWeight: 'bold', color: 'white', margin: '0 0 16px 0', display: 'flex', justifyContent: 'space-between' }}>
                 🔔 Smart Alerts
-                <span style={{ fontSize: '12px', color: '#fed7aa' }}>View All →</span>
+                <button onClick={() => navigate('/analytics')} style={{ border: 0, background: 'none', padding: 0, fontSize: '12px', color: '#fed7aa', cursor: 'pointer' }}>View All →</button>
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {balance > 0 ? (
                   <div style={{ padding: '12px', background: 'rgba(34, 197, 94, 0.2)', borderRadius: '12px', border: '1px solid rgba(34, 197, 94, 0.3)' }}>
-                    <p style={{ fontSize: '12px', color: '#86efac', fontWeight: '600', margin: 0 }}>✅ You're saving well! Balance: ₹{balance.toLocaleString('en-IN')}</p>
+                    <p style={{ fontSize: '12px', color: '#86efac', fontWeight: '600', margin: 0 }}>✅ Positive net savings this month: {formatInr(balance)}</p>
                   </div>
-                ) : (
+                ) : balance < 0 ? (
                   <div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.2)', borderRadius: '12px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
                     <p style={{ fontSize: '12px', color: '#fca5a5', fontWeight: '600', margin: 0 }}>⚠️ Expenses exceed income. Time to reduce spending!</p>
                   </div>
+                ) : (
+                  <div style={{ padding: '12px', background: 'rgba(148, 163, 184, 0.15)', borderRadius: '12px', border: '1px solid rgba(148, 163, 184, 0.25)' }}>
+                    <p style={{ fontSize: '12px', color: '#cbd5e1', fontWeight: '600', margin: 0 }}>Income and expenses are currently balanced.</p>
+                  </div>
                 )}
                 <div style={{ padding: '12px', background: 'rgba(99, 102, 241, 0.2)', borderRadius: '12px', border: '1px solid rgba(99, 102, 241, 0.3)' }}>
-                  <p style={{ fontSize: '12px', color: '#c7d2fe', fontWeight: '600', margin: 0 }}>💰 Total Income: ₹{income.toLocaleString('en-IN')}</p>
+                  <p style={{ fontSize: '12px', color: '#c7d2fe', fontWeight: '600', margin: 0 }}>💰 Income this month: {formatInr(income)}</p>
                 </div>
                 <div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.2)', borderRadius: '12px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
-                  <p style={{ fontSize: '12px', color: '#fca5a5', fontWeight: '600', margin: 0 }}>📉 Total Spent: ₹{expense.toLocaleString('en-IN')}</p>
+                  <p style={{ fontSize: '12px', color: '#fca5a5', fontWeight: '600', margin: 0 }}>📉 Expenses this month: {formatInr(expense)}</p>
                 </div>
               </div>
             </div>
@@ -594,24 +744,24 @@ export default function Dashboard() {
               boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)'
             }}>
               <h3 style={{ fontSize: '16px', fontWeight: 'bold', color: 'white', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                🎁 This Year's Recap
+                🎁 Last 12 Months Recap
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <p style={{ color: '#d1d5db', fontSize: '14px', margin: 0 }}>Total Spend</p>
-                  <p style={{ color: 'white', fontWeight: 'bold', fontSize: '14px', margin: 0 }}>₹{expense.toLocaleString('en-IN')}</p>
+                  <p style={{ color: 'white', fontWeight: 'bold', fontSize: '14px', margin: 0 }}>{formatInr(recap.totalExpenses)}</p>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <p style={{ color: '#d1d5db', fontSize: '14px', margin: 0 }}>Total Saved</p>
-                  <p style={{ color: '#86efac', fontWeight: 'bold', fontSize: '14px', margin: 0 }}>₹{balance.toLocaleString('en-IN')}</p>
+                  <p style={{ color: '#d1d5db', fontSize: '14px', margin: 0 }}>Net Savings</p>
+                  <p style={{ color: recap.netSavings >= 0 ? '#86efac' : '#fca5a5', fontWeight: 'bold', fontSize: '14px', margin: 0 }}>{formatInr(recap.netSavings)}</p>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <p style={{ color: '#d1d5db', fontSize: '14px', margin: 0 }}>Best Month</p>
+                  <p style={{ color: '#d1d5db', fontSize: '14px', margin: 0 }}>Best Saving Month</p>
                   <p style={{ color: '#06b6d4', fontWeight: 'bold', fontSize: '14px', margin: 0 }}>
-                    {new Date().toLocaleString('en-IN', { month: 'long' })}
+                    {recap.bestSavingMonth || 'No surplus yet'}
                   </p>
                 </div>
-                <button style={{
+                <button onClick={() => navigate('/analytics')} style={{
                   width: '100%',
                   marginTop: '8px',
                   padding: '12px',
@@ -631,7 +781,7 @@ export default function Dashboard() {
                     e.currentTarget.style.transform = 'scale(1)'
                   }}
                 >
-                  View Money Wrapped → 🎉
+                  View Analytics →
                 </button>
               </div>
             </div>
