@@ -6,6 +6,7 @@ import { analyticsAPI } from '../api/analytics'
 import { useAuthStore } from '../store/authStore'
 import { EXPENSE_CATEGORIES, getCategoryConfig } from '../config/categories'
 import type { BudgetStatus } from '../types'
+import { normalizeBudgetStatuses } from '../utils/budgetStatus'
 
 export default function BudgetsPage() {
   const navigate = useNavigate()
@@ -33,7 +34,23 @@ export default function BudgetsPage() {
     try {
       setLoadError('')
       const statusRes = await analyticsAPI.getBudgetStatus()
-      setBudgetStatus(statusRes.status || [])
+      if (!Array.isArray(statusRes.status)) throw new Error('Invalid budget status response')
+      const statuses = statusRes.status
+      const needsMetadata = statuses.some((status: Partial<BudgetStatus>) =>
+        !status.budgetId ||
+        !['weekly', 'monthly', 'yearly'].includes(status.period || '') ||
+        status.alertThreshold == null,
+      )
+      const budgetRes = needsMetadata ? await budgetsAPI.getAll() : null
+      if (needsMetadata && !Array.isArray(budgetRes?.budgets)) {
+        throw new Error('Invalid budget list response')
+      }
+      const budgetMetadata = Array.isArray(budgetRes?.budgets) ? budgetRes.budgets : []
+      const normalizedStatuses = normalizeBudgetStatuses(statuses, budgetMetadata)
+      setBudgetStatus(normalizedStatuses)
+      setActionError(normalizedStatuses.some((status) => !status.budgetId)
+        ? 'Some budgets are missing their server IDs. Editing and deletion are unavailable until the backend is updated.'
+        : '')
     } catch (error) {
       console.error('Failed to load budgets:', error)
       setLoadError('Budgets could not be loaded. Check your connection and try again.')
@@ -540,13 +557,13 @@ export default function BudgetsPage() {
               const categoryColor = categoryConfig?.solidColor || '#8b5cf6'
               const categoryBackground = categoryConfig?.solidGradient || 'linear-gradient(135deg, #581c87 0%, #312e81 100%)'
               const statusInfo = getStatusInfo(status)
-              const actualPercentage = Math.max(0, status.percentage)
+              const actualPercentage = Math.max(0, Number(status.percentage) || 0)
               const spentPercentage = Math.min(100, actualPercentage)
               const remaining = status.limit - status.spent
 
               return (
                 <div
-                  key={status.budgetId}
+                  key={status.budgetId || `${status.category}-${status.period}-${status.limit}`}
                   style={{
                     background: categoryBackground,
                     border: `1px solid ${categoryColor}66`,
@@ -662,7 +679,7 @@ export default function BudgetsPage() {
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <button
                       onClick={() => handleDelete(status.budgetId)}
-                      disabled={deletingBudgetId === status.budgetId}
+                      disabled={!status.budgetId || deletingBudgetId === status.budgetId}
                       style={{
                         flex: 1,
                         padding: '10px 12px',
@@ -672,7 +689,7 @@ export default function BudgetsPage() {
                         color: '#fca5a5',
                         fontSize: '12px',
                         fontWeight: '600',
-                        cursor: deletingBudgetId === status.budgetId ? 'wait' : 'pointer',
+                        cursor: !status.budgetId ? 'not-allowed' : deletingBudgetId === status.budgetId ? 'wait' : 'pointer',
                         transition: 'all 0.3s ease'
                       }}
                       onMouseEnter={(e) => {
@@ -688,6 +705,7 @@ export default function BudgetsPage() {
                     </button>
                     <button
                       onClick={() => startEditing(status)}
+                      disabled={!status.budgetId}
                       style={{
                         flex: 1,
                         padding: '10px 12px',
@@ -697,7 +715,8 @@ export default function BudgetsPage() {
                         color: '#c4b5fd',
                         fontSize: '12px',
                         fontWeight: '600',
-                        cursor: 'pointer',
+                        cursor: status.budgetId ? 'pointer' : 'not-allowed',
+                        opacity: status.budgetId ? 1 : 0.6,
                         transition: 'all 0.3s ease'
                       }}
                       onMouseEnter={(e) => {
