@@ -4,19 +4,25 @@ import Sidebar from '../components/Sidebar'
 import { budgetsAPI } from '../api/budgets'
 import { analyticsAPI } from '../api/analytics'
 import { useAuthStore } from '../store/authStore'
-import type { Budget, BudgetStatus } from '../types'
+import { EXPENSE_CATEGORIES, getCategoryConfig } from '../config/categories'
+import type { BudgetStatus } from '../types'
 
 export default function BudgetsPage() {
   const navigate = useNavigate()
   const { isAuthenticated } = useAuthStore()
-  const [budgets, setBudgets] = useState<Budget[]>([])
   const [budgetStatus, setBudgetStatus] = useState<BudgetStatus[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [formError, setFormError] = useState('')
   const [showForm, setShowForm] = useState(false)
+  const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [deletingBudgetId, setDeletingBudgetId] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [filterPeriod, setFilterPeriod] = useState<'all' | 'weekly' | 'monthly' | 'yearly'>('all')
   const [filterStatus, setFilterStatus] = useState<'all' | 'ok' | 'warning' | 'exceeded'>('all')
-  const [form, setForm] = useState({ category: 'food', limit: '', period: 'monthly', alertThreshold: 80 })
+  const [form, setForm] = useState({ category: 'food', limit: '', period: 'monthly', alertThreshold: '80' })
 
   useEffect(() => {
     if (!isAuthenticated) navigate('/login')
@@ -25,85 +31,109 @@ export default function BudgetsPage() {
 
   const loadBudgets = async () => {
     try {
-      const [budgetRes, statusRes] = await Promise.all([
-        budgetsAPI.getAll(),
-        analyticsAPI.getBudgetStatus(),
-      ])
-      setBudgets(budgetRes.budgets || [])
+      setLoadError('')
+      const statusRes = await analyticsAPI.getBudgetStatus()
       setBudgetStatus(statusRes.status || [])
-    } catch (err: any) {
-      console.error(err)
+    } catch (error) {
+      console.error('Failed to load budgets:', error)
+      setLoadError('Budgets could not be loaded. Check your connection and try again.')
     } finally {
       setLoading(false)
     }
   }
 
+  const closeForm = () => {
+    setShowForm(false)
+    setEditingBudgetId(null)
+    setForm({ category: 'food', limit: '', period: 'monthly', alertThreshold: '80' })
+    setFormError('')
+  }
+
+  const startEditing = (budget: BudgetStatus) => {
+    setForm({
+      category: budget.category,
+      limit: String(budget.limit),
+      period: budget.period,
+      alertThreshold: String(budget.alertThreshold),
+    })
+    setEditingBudgetId(budget.budgetId)
+    setFormError('')
+    setShowForm(true)
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setFormError('')
+    const limit = Number(form.limit)
+    const alertThreshold = Number(form.alertThreshold)
+    if (!Number.isFinite(limit) || limit <= 0) {
+      setFormError('Enter a budget limit greater than zero.')
+      return
+    }
+    if (!Number.isFinite(alertThreshold) || alertThreshold < 0 || alertThreshold > 100) {
+      setFormError('Alert threshold must be between 0 and 100%.')
+      return
+    }
+
+    setSaving(true)
     try {
-      await budgetsAPI.create({
-        category: form.category,
-        limit: parseFloat(form.limit),
-        period: form.period,
-        alertThreshold: form.alertThreshold,
-      })
-      setForm({ category: 'food', limit: '', period: 'monthly', alertThreshold: 80 })
-      setShowForm(false)
+      if (editingBudgetId) {
+        await budgetsAPI.update(editingBudgetId, { limit, period: form.period, alertThreshold })
+      } else {
+        await budgetsAPI.create({ category: form.category, limit, period: form.period, alertThreshold })
+      }
+      setActionError('')
+      closeForm()
       await loadBudgets()
-    } catch (err: any) {
-      console.error(err)
+    } catch (error) {
+      console.error('Failed to save budget:', error)
+      setFormError('Budget could not be saved. Check your connection and try again.')
+    } finally {
+      setSaving(false)
     }
   }
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (budgetId: string) => {
     if (confirm('Delete this budget?')) {
+      setDeletingBudgetId(budgetId)
       try {
-        await budgetsAPI.delete(id)
+        await budgetsAPI.delete(budgetId)
+        setActionError('')
         await loadBudgets()
-      } catch (err: any) {
-        console.error(err)
+      } catch (error) {
+        console.error('Failed to delete budget:', error)
+        setActionError('Budget could not be deleted. Try again.')
+      } finally {
+        setDeletingBudgetId(null)
       }
     }
   }
 
-  const categoryIcons: Record<string, string> = {
-    food: '🍕',
-    transport: '🚗',
-    utilities: '⚡',
-    entertainment: '🎬',
-    shopping: '🛍️',
-  }
-
-  const categoryColors: Record<string, { gradient: string; border: string; text: string; progress: string }> = {
-    food: { gradient: 'from-red-900/40 to-red-800/10', border: 'border-red-500/30', text: 'text-red-300', progress: 'bg-red-500' },
-    transport: { gradient: 'from-orange-900/40 to-orange-800/10', border: 'border-orange-500/30', text: 'text-orange-300', progress: 'bg-orange-500' },
-    utilities: { gradient: 'from-yellow-900/40 to-yellow-800/10', border: 'border-yellow-500/30', text: 'text-yellow-300', progress: 'bg-yellow-500' },
-    entertainment: { gradient: 'from-purple-900/40 to-purple-800/10', border: 'border-purple-500/30', text: 'text-purple-300', progress: 'bg-purple-500' },
-    shopping: { gradient: 'from-pink-900/40 to-pink-800/10', border: 'border-pink-500/30', text: 'text-pink-300', progress: 'bg-pink-500' },
-  }
-
   const getStatusInfo = (budget: BudgetStatus) => {
     if (budget.isExceeded) {
-      return { label: 'EXCEEDED', color: 'text-red-300 bg-red-900/30', icon: '⚠️', status: 'exceeded' }
+      return { label: 'EXCEEDED', color: '#fca5a5', backgroundColor: 'rgba(127, 29, 29, 0.35)', icon: '⚠️', status: 'exceeded' }
     }
     if (budget.alert) {
-      return { label: 'WARNING', color: 'text-yellow-300 bg-yellow-900/30', icon: '🔔', status: 'warning' }
+      return { label: 'WARNING', color: '#fde047', backgroundColor: 'rgba(113, 63, 18, 0.35)', icon: '🔔', status: 'warning' }
     }
-    return { label: 'ON TRACK', color: 'text-green-300 bg-green-900/30', icon: '✅', status: 'ok' }
+    return { label: 'ON TRACK', color: '#86efac', backgroundColor: 'rgba(20, 83, 45, 0.35)', icon: '✅', status: 'ok' }
   }
 
   const filteredBudgets = budgetStatus.filter((budget) => {
-    const matchesSearch = budget.category.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesPeriod = filterPeriod === 'all' || budgets.find((b) => b.category === budget.category)?.period === filterPeriod
+    const query = searchQuery.trim().toLowerCase()
+    const categoryLabel = getCategoryConfig(budget.category)?.label || budget.category
+    const matchesSearch = !query || `${budget.category} ${categoryLabel}`.toLowerCase().includes(query)
+    const matchesPeriod = filterPeriod === 'all' || budget.period === filterPeriod
     const statusInfo = getStatusInfo(budget)
     const matchesStatus = filterStatus === 'all' || statusInfo.status === filterStatus
     return matchesSearch && matchesPeriod && matchesStatus
   })
 
-  const totalBudget = budgetStatus.reduce((sum, b) => sum + b.limit, 0)
-  const totalSpent = budgetStatus.reduce((sum, b) => sum + b.spent, 0)
-  const overBudgetCount = budgetStatus.filter((b) => b.isExceeded).length
-  const warningCount = budgetStatus.filter((b) => b.alert && !b.isExceeded).length
+  const totalBudget = filteredBudgets.reduce((sum, budget) => sum + budget.limit, 0)
+  const totalSpent = filteredBudgets.reduce((sum, budget) => sum + budget.spent, 0)
+  const remainingBudget = totalBudget - totalSpent
+  const overBudgetCount = filteredBudgets.filter((budget) => budget.isExceeded).length
+  const warningCount = filteredBudgets.filter((budget) => budget.alert && !budget.isExceeded).length
 
   return (
     <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
@@ -111,9 +141,9 @@ export default function BudgetsPage() {
       <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
         {/* Header */}
         <header style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: 'rgba(15, 23, 42, 0.95)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
-        <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '32px 32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '32px 32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
           <div>
-            <h1 style={{ fontSize: '36px', fontWeight: 'bold', color: 'white', margin: 0, marginBottom: '4px' }}>
+            <h1 style={{ fontSize: 'clamp(24px, 3vw, 36px)', fontWeight: 'bold', color: 'white', margin: 0, marginBottom: '4px' }}>
               📊 Budget Management
             </h1>
             <p style={{ fontSize: '14px', color: '#9ca3af', margin: 0 }}>Set and track your spending limits</p>
@@ -128,6 +158,7 @@ export default function BudgetsPage() {
               color: 'white',
               cursor: 'pointer',
               fontSize: '14px',
+              whiteSpace: 'nowrap',
               fontWeight: '500',
               transition: 'all 0.3s ease'
             }}
@@ -146,13 +177,22 @@ export default function BudgetsPage() {
       </header>
 
       <main style={{ maxWidth: '1400px', margin: '0 auto', padding: '32px' }}>
+        {loadError && (
+          <div role="alert" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', marginBottom: '20px', padding: '14px 16px', borderRadius: '10px', color: '#fecaca', background: 'rgba(127, 29, 29, 0.3)', border: '1px solid rgba(248, 113, 113, 0.35)' }}>
+            <span>{loadError}</span>
+            <button onClick={() => { setLoading(true); void loadBudgets() }} style={{ border: 0, borderRadius: '7px', padding: '8px 12px', color: 'white', background: '#7c3aed', cursor: 'pointer' }}>
+              Retry
+            </button>
+          </div>
+        )}
+        {actionError && <p role="alert" style={{ margin: '0 0 20px', color: '#fca5a5' }}>{actionError}</p>}
         {/* Overview Cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px', marginBottom: '32px' }}>
           {[
-            { icon: '💰', label: 'Total Budget', value: totalBudget, gradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)' },
-            { icon: '📉', label: 'Total Spent', value: totalSpent, gradient: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)' },
-            { icon: '💎', label: 'Remaining', value: totalBudget - totalSpent, gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' },
-            { icon: '⚠️', label: 'Over Budget', value: overBudgetCount, gradient: 'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)', isCount: true },
+            { icon: '💰', label: 'Total Budget', value: totalBudget, note: `${filteredBudgets.length} matching budgets`, gradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)' },
+            { icon: '📉', label: 'Total Spent', value: totalSpent, note: 'Across matching budgets', gradient: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)' },
+            { icon: '💎', label: 'Remaining', value: remainingBudget, note: 'Budget minus spent', gradient: remainingBudget >= 0 ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)' },
+            { icon: '⚠️', label: 'Over Budget', value: overBudgetCount, note: `${warningCount} approaching limit`, gradient: 'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)', isCount: true },
           ].map((card, i) => (
             <div
               key={i}
@@ -163,14 +203,13 @@ export default function BudgetsPage() {
                 padding: '24px',
                 backdropFilter: 'blur(10px)',
                 transition: 'all 0.3s ease',
-                cursor: 'pointer',
                 boxShadow: '0 12px 40px rgba(0, 0, 0, 0.3)',
               }}
-              onMouseEnter={(e: any) => {
+              onMouseEnter={(e) => {
                 e.currentTarget.style.transform = 'translateY(-8px)'
                 e.currentTarget.style.boxShadow = '0 24px 50px rgba(0, 0, 0, 0.4)'
               }}
-              onMouseLeave={(e: any) => {
+              onMouseLeave={(e) => {
                 e.currentTarget.style.transform = 'translateY(0)'
                 e.currentTarget.style.boxShadow = '0 12px 40px rgba(0, 0, 0, 0.3)'
               }}
@@ -178,12 +217,12 @@ export default function BudgetsPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
                 <span style={{ fontSize: '28px' }}>{card.icon}</span>
                 <span style={{ fontSize: '11px', fontWeight: '700', color: 'rgba(255, 255, 255, 0.8)', background: 'rgba(255, 255, 255, 0.2)', padding: '4px 8px', borderRadius: '6px' }}>
-                  {i === 2 ? '↑ 15%' : i === 3 ? '📊' : '↑ 12%'}
+                  {card.note}
                 </span>
               </div>
               <p style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.8)', fontWeight: '600', margin: '0 0 8px 0' }}>{card.label}</p>
               <h3 style={{ fontSize: '28px', fontWeight: '900', color: 'white', margin: 0 }}>
-                {card.isCount ? card.value : `₹${(card.value as number).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
+                {card.isCount ? card.value : `₹${card.value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
               </h3>
             </div>
           ))}
@@ -216,7 +255,11 @@ export default function BudgetsPage() {
           />
           <select
             value={filterPeriod}
-            onChange={(e) => setFilterPeriod(e.target.value as any)}
+            onChange={(e) => {
+              const value = e.currentTarget.value
+              if (value === 'all' || value === 'weekly' || value === 'monthly' || value === 'yearly') setFilterPeriod(value)
+            }}
+            aria-label="Filter by period"
             style={{
               padding: '12px 16px',
               backgroundColor: 'rgba(255, 255, 255, 0.08)',
@@ -225,6 +268,7 @@ export default function BudgetsPage() {
               color: 'white',
               fontSize: '14px',
               cursor: 'pointer',
+              colorScheme: 'dark',
               transition: 'all 0.3s ease'
             }}
             onFocus={(e) => {
@@ -243,7 +287,11 @@ export default function BudgetsPage() {
           </select>
           <select
             value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value as any)}
+            onChange={(e) => {
+              const value = e.currentTarget.value
+              if (value === 'all' || value === 'ok' || value === 'warning' || value === 'exceeded') setFilterStatus(value)
+            }}
+            aria-label="Filter by budget status"
             style={{
               padding: '12px 16px',
               backgroundColor: 'rgba(255, 255, 255, 0.08)',
@@ -252,6 +300,7 @@ export default function BudgetsPage() {
               color: 'white',
               fontSize: '14px',
               cursor: 'pointer',
+              colorScheme: 'dark',
               transition: 'all 0.3s ease'
             }}
             onFocus={(e) => {
@@ -269,7 +318,8 @@ export default function BudgetsPage() {
             <option value="exceeded" style={{ backgroundColor: '#0f172a' }}>Exceeded</option>
           </select>
           <button
-            onClick={() => setShowForm(!showForm)}
+            onClick={() => showForm ? closeForm() : setShowForm(true)}
+            aria-expanded={showForm}
             style={{
               padding: '12px 20px',
               background: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
@@ -283,20 +333,20 @@ export default function BudgetsPage() {
               gridColumn: 'auto',
               boxShadow: '0 8px 20px rgba(168, 85, 247, 0.3)',
             }}
-            onMouseEnter={(e: any) => {
+            onMouseEnter={(e) => {
               e.currentTarget.style.transform = 'scale(1.05)'
               e.currentTarget.style.boxShadow = '0 12px 30px rgba(168, 85, 247, 0.4)'
             }}
-            onMouseLeave={(e: any) => {
+            onMouseLeave={(e) => {
               e.currentTarget.style.transform = 'scale(1)'
               e.currentTarget.style.boxShadow = '0 8px 20px rgba(168, 85, 247, 0.3)'
             }}
           >
-            {showForm ? '✕ Cancel' : '➕ Add Budget'}
+            {showForm ? '✕ Close Form' : '➕ Add Budget'}
           </button>
         </div>
 
-        {/* Create Form */}
+        {/* Budget Form */}
         {showForm && (
           <div
             style={{
@@ -309,105 +359,75 @@ export default function BudgetsPage() {
               boxShadow: '0 12px 40px rgba(0, 0, 0, 0.2)',
             }}
           >
-            <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'white', margin: 0, marginBottom: '20px' }}>➕ Create New Budget</h2>
+            <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'white', margin: 0, marginBottom: '20px' }}>
+              {editingBudgetId ? '✏️ Edit Budget' : '➕ Create New Budget'}
+            </h2>
             <form onSubmit={handleSubmit}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '20px' }}>
-                <select
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  style={{
-                    padding: '12px 16px',
-                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                    border: '2px solid rgba(168, 85, 247, 0.3)',
-                    borderRadius: '8px',
-                    color: 'white',
-                    fontSize: '14px',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <option value="food" style={{ backgroundColor: '#0f172a' }}>🍕 Food</option>
-                  <option value="transport" style={{ backgroundColor: '#0f172a' }}>🚗 Transport</option>
-                  <option value="utilities" style={{ backgroundColor: '#0f172a' }}>⚡ Utilities</option>
-                  <option value="entertainment" style={{ backgroundColor: '#0f172a' }}>🎬 Entertainment</option>
-                  <option value="shopping" style={{ backgroundColor: '#0f172a' }}>🛍️ Shopping</option>
-                </select>
-                <input
-                  type="number"
-                  placeholder="Budget Limit (₹)"
-                  value={form.limit}
-                  onChange={(e) => setForm({ ...form, limit: e.target.value })}
-                  style={{
-                    padding: '12px 16px',
-                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                    border: '2px solid rgba(168, 85, 247, 0.3)',
-                    borderRadius: '8px',
-                    color: 'white',
-                    fontSize: '14px',
-                    transition: 'all 0.3s ease'
-                  }}
-                  onFocus={(e) => {
-                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
-                    e.currentTarget.style.borderColor = 'rgba(168, 85, 247, 0.6)'
-                  }}
-                  onBlur={(e) => {
-                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
-                    e.currentTarget.style.borderColor = 'rgba(168, 85, 247, 0.3)'
-                  }}
-                  required
-                />
-                <select
-                  value={form.period}
-                  onChange={(e) => setForm({ ...form, period: e.target.value })}
-                  style={{
-                    padding: '12px 16px',
-                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                    border: '2px solid rgba(168, 85, 247, 0.3)',
-                    borderRadius: '8px',
-                    color: 'white',
-                    fontSize: '14px',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s ease'
-                  }}
-                  onFocus={(e) => {
-                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
-                    e.currentTarget.style.borderColor = 'rgba(168, 85, 247, 0.6)'
-                  }}
-                  onBlur={(e) => {
-                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
-                    e.currentTarget.style.borderColor = 'rgba(168, 85, 247, 0.3)'
-                  }}
-                >
-                  <option value="weekly" style={{ backgroundColor: '#0f172a' }}>Weekly</option>
-                  <option value="monthly" style={{ backgroundColor: '#0f172a' }}>Monthly</option>
-                  <option value="yearly" style={{ backgroundColor: '#0f172a' }}>Yearly</option>
-                </select>
-                <input
-                  type="number"
-                  placeholder="Alert Threshold (%)"
-                  value={form.alertThreshold}
-                  onChange={(e) => setForm({ ...form, alertThreshold: parseInt(e.target.value) })}
-                  style={{
-                    padding: '12px 16px',
-                    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                    border: '2px solid rgba(168, 85, 247, 0.3)',
-                    borderRadius: '8px',
-                    color: 'white',
-                    fontSize: '14px',
-                    transition: 'all 0.3s ease'
-                  }}
-                  onFocus={(e) => {
-                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)'
-                    e.currentTarget.style.borderColor = 'rgba(168, 85, 247, 0.6)'
-                  }}
-                  onBlur={(e) => {
-                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.08)'
-                    e.currentTarget.style.borderColor = 'rgba(168, 85, 247, 0.3)'
-                  }}
-                />
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '7px', color: '#cbd5e1', fontSize: '12px', fontWeight: 600 }}>
+                  Category
+                  <select
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                    disabled={Boolean(editingBudgetId)}
+                    style={{ padding: '12px 16px', backgroundColor: 'rgba(255, 255, 255, 0.08)', border: '2px solid rgba(168, 85, 247, 0.3)', borderRadius: '8px', color: 'white', fontSize: '14px', cursor: editingBudgetId ? 'not-allowed' : 'pointer', colorScheme: 'dark', opacity: editingBudgetId ? 0.65 : 1 }}
+                  >
+                    {!Object.keys(EXPENSE_CATEGORIES).includes(form.category) && (
+                      <option value={form.category} style={{ backgroundColor: '#0f172a' }}>{form.category}</option>
+                    )}
+                    {Object.entries(EXPENSE_CATEGORIES).map(([id, category]) => (
+                      <option key={id} value={id} style={{ backgroundColor: '#0f172a' }}>{category.icon} {category.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '7px', color: '#cbd5e1', fontSize: '12px', fontWeight: 600 }}>
+                  Budget limit (₹)
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    placeholder="e.g. 10000"
+                    value={form.limit}
+                    onChange={(e) => setForm({ ...form, limit: e.target.value })}
+                    style={{ padding: '12px 16px', backgroundColor: 'rgba(255, 255, 255, 0.08)', border: '2px solid rgba(168, 85, 247, 0.3)', borderRadius: '8px', color: 'white', fontSize: '14px' }}
+                    required
+                  />
+                </label>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '7px', color: '#cbd5e1', fontSize: '12px', fontWeight: 600 }}>
+                  Budget period
+                  <select
+                    value={form.period}
+                    onChange={(e) => {
+                      const value = e.currentTarget.value
+                      if (value === 'weekly' || value === 'monthly' || value === 'yearly') setForm({ ...form, period: value })
+                    }}
+                    style={{ padding: '12px 16px', backgroundColor: 'rgba(255, 255, 255, 0.08)', border: '2px solid rgba(168, 85, 247, 0.3)', borderRadius: '8px', color: 'white', fontSize: '14px', cursor: 'pointer', colorScheme: 'dark' }}
+                  >
+                    <option value="weekly" style={{ backgroundColor: '#0f172a' }}>Weekly</option>
+                    <option value="monthly" style={{ backgroundColor: '#0f172a' }}>Monthly</option>
+                    <option value="yearly" style={{ backgroundColor: '#0f172a' }}>Yearly</option>
+                  </select>
+                </label>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '7px', color: '#cbd5e1', fontSize: '12px', fontWeight: 600 }}>
+                  Alert me at (%)
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="1"
+                    placeholder="80"
+                    value={form.alertThreshold}
+                    onChange={(e) => setForm({ ...form, alertThreshold: e.target.value })}
+                    style={{ padding: '12px 16px', backgroundColor: 'rgba(255, 255, 255, 0.08)', border: '2px solid rgba(168, 85, 247, 0.3)', borderRadius: '8px', color: 'white', fontSize: '14px' }}
+                    required
+                  />
+                </label>
               </div>
+              {formError && <p role="alert" style={{ margin: '0 0 16px', color: '#fca5a5', fontSize: '13px' }}>{formError}</p>}
               <div style={{ display: 'flex', gap: '12px' }}>
                 <button
                   type="submit"
+                  disabled={saving}
                   style={{
                     flex: 1,
                     padding: '12px 20px',
@@ -417,24 +437,25 @@ export default function BudgetsPage() {
                     color: 'white',
                     fontWeight: '600',
                     fontSize: '14px',
-                    cursor: 'pointer',
+                    cursor: saving ? 'wait' : 'pointer',
+                    opacity: saving ? 0.7 : 1,
                     transition: 'all 0.3s ease',
                     boxShadow: '0 8px 20px rgba(168, 85, 247, 0.3)',
                   }}
-                  onMouseEnter={(e: any) => {
+                  onMouseEnter={(e) => {
                     e.currentTarget.style.transform = 'translateY(-2px)'
                     e.currentTarget.style.boxShadow = '0 12px 30px rgba(168, 85, 247, 0.4)'
                   }}
-                  onMouseLeave={(e: any) => {
+                  onMouseLeave={(e) => {
                     e.currentTarget.style.transform = 'translateY(0)'
                     e.currentTarget.style.boxShadow = '0 8px 20px rgba(168, 85, 247, 0.3)'
                   }}
                 >
-                  💾 Create Budget
+                  {saving ? 'Saving…' : editingBudgetId ? 'Save Changes' : '💾 Create Budget'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowForm(false)}
+                  onClick={closeForm}
                   style={{
                     flex: 1,
                     padding: '12px 20px',
@@ -456,7 +477,7 @@ export default function BudgetsPage() {
                     e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)'
                   }}
                 >
-                  ✕ Cancel
+                  Cancel
                 </button>
               </div>
             </form>
@@ -468,6 +489,10 @@ export default function BudgetsPage() {
           <div style={{ textAlign: 'center', padding: '48px 0', color: '#9ca3af' }}>
             <div style={{ display: 'inline-block', width: '32px', height: '32px', borderRadius: '50%', border: '2px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div>
             <p style={{ marginTop: '16px' }}>Loading your budgets...</p>
+          </div>
+        ) : loadError && budgetStatus.length === 0 ? (
+          <div style={{ padding: '48px 32px', borderRadius: '16px', textAlign: 'center', color: '#cbd5e1', background: 'rgba(255,255,255,0.04)' }}>
+            Budget data is unavailable until the request succeeds.
           </div>
         ) : filteredBudgets.length === 0 ? (
           <div
@@ -499,49 +524,59 @@ export default function BudgetsPage() {
                 Create Your First Budget
               </button>
             )}
+            {budgetStatus.length > 0 && (
+              <button
+                onClick={() => { setSearchQuery(''); setFilterPeriod('all'); setFilterStatus('all') }}
+                style={{ marginTop: '16px', padding: '10px 20px', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '8px', color: 'white', background: 'rgba(255,255,255,0.08)', cursor: 'pointer' }}
+              >
+                Clear Filters
+              </button>
+            )}
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '24px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 350px), 1fr))', gap: '24px' }}>
             {filteredBudgets.map((status) => {
-              const colors = categoryColors[status.category] || categoryColors.food
+              const categoryConfig = getCategoryConfig(status.category)
+              const categoryColor = categoryConfig?.solidColor || '#8b5cf6'
+              const categoryBackground = categoryConfig?.solidGradient || 'linear-gradient(135deg, #581c87 0%, #312e81 100%)'
               const statusInfo = getStatusInfo(status)
-              const spentPercentage = Math.min(100, (status.spent / status.limit) * 100)
+              const actualPercentage = Math.max(0, status.percentage)
+              const spentPercentage = Math.min(100, actualPercentage)
               const remaining = status.limit - status.spent
 
               return (
                 <div
-                  key={status.category}
+                  key={status.budgetId}
                   style={{
-                    background: `linear-gradient(135deg, ${colors.gradient})`,
-                    border: `1px solid ${colors.border}`,
+                    background: categoryBackground,
+                    border: `1px solid ${categoryColor}66`,
                     borderRadius: '16px',
                     padding: '20px',
                     backdropFilter: 'blur(10px)',
                     transition: 'all 0.3s ease',
                     animation: 'slideIn 0.4s ease-out',
-                    cursor: 'pointer'
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = colors.border.replace('0.3', '0.5')
+                    e.currentTarget.style.borderColor = `${categoryColor}99`
                     e.currentTarget.style.transform = 'translateY(-8px)'
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = colors.border
+                    e.currentTarget.style.borderColor = `${categoryColor}66`
                     e.currentTarget.style.transform = 'translateY(0)'
                   }}
                 >
                   {/* Category Header */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <span style={{ fontSize: '24px' }}>{categoryIcons[status.category] || '📌'}</span>
+                      <span style={{ fontSize: '24px' }}>{categoryConfig?.icon || '📌'}</span>
                       <div>
-                        <p style={{ fontSize: '14px', color: '#d1d5db', margin: 0, textTransform: 'capitalize' }}>{status.category}</p>
+                        <p style={{ fontSize: '14px', color: '#d1d5db', margin: 0 }}>{categoryConfig?.label || status.category}</p>
                         <p style={{ fontSize: '12px', color: '#9ca3af', margin: '4px 0 0 0' }}>
-                          {budgets.find((b) => b.category === status.category)?.period || 'Monthly'}
+                          {status.period.charAt(0).toUpperCase() + status.period.slice(1)}
                         </p>
                       </div>
                     </div>
-                    <span style={{ padding: '6px 12px', borderRadius: '6px', fontSize: '11px', fontWeight: 'bold', color: statusInfo.color.split(' ')[0], backgroundColor: statusInfo.color.split(' ')[1] }}>
+                    <span style={{ padding: '6px 12px', borderRadius: '6px', fontSize: '11px', fontWeight: 'bold', color: statusInfo.color, backgroundColor: statusInfo.backgroundColor }}>
                       {statusInfo.icon} {statusInfo.label}
                     </span>
                   </div>
@@ -558,8 +593,8 @@ export default function BudgetsPage() {
                       color: status.isExceeded ? '#fca5a5' : '#fde047'
                     }}>
                       {status.isExceeded
-                        ? `⚠️ Over budget by ₹${(Math.abs(status.remaining) as number).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
-                        : `🔔 At ${status.percentage.toFixed(0)}% of your budget`
+                        ? `⚠️ Over budget by ₹${Math.abs(status.remaining).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+                        : `🔔 At ${status.percentage.toFixed(0)}% used · alert at ${status.alertThreshold}%`
                       }
                     </div>
                   )}
@@ -568,17 +603,17 @@ export default function BudgetsPage() {
                   <div style={{ marginBottom: '16px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                       <span style={{ fontSize: '12px', color: '#9ca3af', fontWeight: '600' }}>Budget Used</span>
-                      <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'white' }}>{spentPercentage.toFixed(0)}%</span>
+                      <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'white' }}>{actualPercentage.toFixed(0)}%</span>
                     </div>
                     <div style={{ height: '6px', backgroundColor: 'rgba(255, 255, 255, 0.1)', borderRadius: '3px', overflow: 'hidden' }}>
                       <div
                         style={{
                           height: '100%',
-                          backgroundColor: status.isExceeded ? '#ef4444' : status.alert ? '#eab308' : colors.progress,
+                          backgroundColor: status.isExceeded ? '#ef4444' : status.alert ? '#eab308' : categoryColor,
                           borderRadius: '3px',
                           width: `${spentPercentage}%`,
                           transition: 'width 0.3s ease',
-                          boxShadow: status.isExceeded ? '0 0 10px rgba(239, 68, 68, 0.5)' : status.alert ? '0 0 10px rgba(234, 179, 8, 0.5)' : `0 0 10px ${colors.progress}50`
+                          boxShadow: status.isExceeded ? '0 0 10px rgba(239, 68, 68, 0.5)' : status.alert ? '0 0 10px rgba(234, 179, 8, 0.5)' : `0 0 10px ${categoryColor}80`
                         }}
                       />
                     </div>
@@ -589,13 +624,13 @@ export default function BudgetsPage() {
                     <div style={{ padding: '12px', backgroundColor: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
                       <p style={{ fontSize: '11px', color: '#9ca3af', margin: '0 0 4px 0', fontWeight: '600' }}>Budget Limit</p>
                       <p style={{ fontSize: '16px', fontWeight: 'bold', color: 'white', margin: 0 }}>
-                        ₹{(status.limit as number).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                        ₹{status.limit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                       </p>
                     </div>
                     <div style={{ padding: '12px', backgroundColor: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
                       <p style={{ fontSize: '11px', color: '#9ca3af', margin: '0 0 4px 0', fontWeight: '600' }}>Total Spent</p>
                       <p style={{ fontSize: '16px', fontWeight: 'bold', color: '#fca5a5', margin: 0 }}>
-                        ₹{(status.spent as number).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                        ₹{status.spent.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                       </p>
                     </div>
                   </div>
@@ -604,21 +639,21 @@ export default function BudgetsPage() {
                   <div style={{ padding: '12px', backgroundColor: remaining >= 0 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)', borderRadius: '8px', border: remaining >= 0 ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(239, 68, 68, 0.3)', marginBottom: '16px' }}>
                     <p style={{ fontSize: '11px', color: '#9ca3af', margin: '0 0 4px 0', fontWeight: '600' }}>Remaining Balance</p>
                     <p style={{ fontSize: '18px', fontWeight: 'bold', color: remaining >= 0 ? '#86efac' : '#fca5a5', margin: 0 }}>
-                      ₹{(remaining as number).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                      ₹{remaining.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                     </p>
                   </div>
 
-                  {/* Budget vs Actual Comparison */}
+                  {/* Alert threshold */}
                   <div style={{ marginBottom: '16px', padding: '12px', backgroundColor: 'rgba(255, 255, 255, 0.05)', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
-                    <p style={{ fontSize: '12px', color: '#d1d5db', fontWeight: '600', margin: '0 0 8px 0' }}>Budget vs Actual</p>
+                    <p style={{ fontSize: '12px', color: '#d1d5db', fontWeight: '600', margin: '0 0 8px 0' }}>Alert Threshold</p>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                       <div>
-                        <p style={{ fontSize: '10px', color: '#9ca3af', margin: 0 }}>Budget</p>
-                        <p style={{ fontSize: '14px', fontWeight: 'bold', color: '#d1d5db', margin: '4px 0 0 0' }}>{((status.limit / (status.limit + status.limit * 0.2)) * 100).toFixed(0)}%</p>
+                        <p style={{ fontSize: '10px', color: '#9ca3af', margin: 0 }}>Alert at</p>
+                        <p style={{ fontSize: '14px', fontWeight: 'bold', color: '#d1d5db', margin: '4px 0 0 0' }}>{status.alertThreshold}%</p>
                       </div>
                       <div>
-                        <p style={{ fontSize: '10px', color: '#9ca3af', margin: 0 }}>Actual</p>
-                        <p style={{ fontSize: '14px', fontWeight: 'bold', color: '#fca5a5', margin: '4px 0 0 0' }}>{spentPercentage.toFixed(0)}%</p>
+                        <p style={{ fontSize: '10px', color: '#9ca3af', margin: 0 }}>Current usage</p>
+                        <p style={{ fontSize: '14px', fontWeight: 'bold', color: status.alert ? '#fde047' : '#d1d5db', margin: '4px 0 0 0' }}>{status.percentage.toFixed(0)}%</p>
                       </div>
                     </div>
                   </div>
@@ -626,7 +661,8 @@ export default function BudgetsPage() {
                   {/* Quick Actions */}
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <button
-                      onClick={() => handleDelete(status.category)}
+                      onClick={() => handleDelete(status.budgetId)}
+                      disabled={deletingBudgetId === status.budgetId}
                       style={{
                         flex: 1,
                         padding: '10px 12px',
@@ -636,7 +672,7 @@ export default function BudgetsPage() {
                         color: '#fca5a5',
                         fontSize: '12px',
                         fontWeight: '600',
-                        cursor: 'pointer',
+                        cursor: deletingBudgetId === status.budgetId ? 'wait' : 'pointer',
                         transition: 'all 0.3s ease'
                       }}
                       onMouseEnter={(e) => {
@@ -648,9 +684,10 @@ export default function BudgetsPage() {
                         e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.3)'
                       }}
                     >
-                      🗑️ Delete
+                      {deletingBudgetId === status.budgetId ? 'Deleting…' : '🗑️ Delete'}
                     </button>
                     <button
+                      onClick={() => startEditing(status)}
                       style={{
                         flex: 1,
                         padding: '10px 12px',

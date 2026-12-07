@@ -41,7 +41,8 @@ export interface Income {
 }
 
 export interface Budget {
-  id: string
+  id?: string
+  _id?: string
   userId: string
   category: string
   limit: number
@@ -85,8 +86,11 @@ export interface CategoryAnalysis {
 }
 
 export interface BudgetStatus {
+  budgetId: string
   category: string
+  period: 'weekly' | 'monthly' | 'yearly'
   limit: number
+  alertThreshold: number
   spent: number
   remaining: number
   percentage: number

@@ -32,9 +32,9 @@ export class BudgetService {
     const budget = await Budget.findOne({ _id: budgetId, userId })
     if (!budget) throw new AppError('Not found', 404)
 
-    if (data.limit) budget.limit = new Decimal(data.limit)
-    if (data.period) budget.period = data.period
-    if (data.alertThreshold) budget.alertThreshold = data.alertThreshold
+    if (data.limit !== undefined) budget.limit = new Decimal(data.limit)
+    if (data.period !== undefined) budget.period = data.period
+    if (data.alertThreshold !== undefined) budget.alertThreshold = data.alertThreshold
 
     await budget.save()
     logger.info(`✅ Budget updated: ${budgetId}`)

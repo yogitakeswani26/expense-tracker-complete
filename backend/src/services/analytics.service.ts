@@ -247,11 +247,14 @@ export class AnalyticsService {
       const percentage = (spent / limit) * 100
 
       status.push({
+        budgetId: budget._id.toString(),
         category: budget.category,
+        period: budget.period,
         limit,
+        alertThreshold: budget.alertThreshold,
         spent,
-        remaining: Math.max(0, limit - spent),
-        percentage: Math.min(100, percentage),
+        remaining: limit - spent,
+        percentage,
         isExceeded: spent > limit,
         alert: percentage >= budget.alertThreshold,
       })

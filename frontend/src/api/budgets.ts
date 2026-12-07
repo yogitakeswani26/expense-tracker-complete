@@ -32,7 +32,7 @@ export const budgetsAPI = {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${getToken()}`,
       },
-      body: JSON.stringify({ ...data, familyId }),
+      body: JSON.stringify(familyId ? { ...data, familyId } : data),
     })
     if (!response.ok) throw new Error('Failed to update budget')
     return response.json()
