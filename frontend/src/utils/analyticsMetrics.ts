@@ -1,5 +1,20 @@
+import type { CategoryAnalysis, Expense } from '../types'
+
 export interface MonthlyExpense {
   expense: number
+}
+
+export interface DailySpending {
+  date: string
+  totalExpense: number
+  transactionCount: number
+  transactions: Array<{
+    id?: string
+    amount: number
+    category: string
+    subcategory?: string
+    description: string
+  }>
 }
 
 export type ExpenseTrendDirection = 'increasing' | 'decreasing' | 'stable' | 'new' | 'insufficient'
@@ -10,6 +25,68 @@ export interface ExpenseTrend {
   percentChange: number | null
   direction: ExpenseTrendDirection
   label: string
+}
+
+export function aggregateExpenseRecords(expenses: Expense[]): {
+  categories: CategoryAnalysis
+  dailySpending: DailySpending[]
+  totalExpense: number
+} {
+  const categories: CategoryAnalysis = {}
+  const dailySpending = new Map<string, DailySpending>()
+  let totalExpense = 0
+
+  for (const expense of expenses) {
+    const amount = Number(expense.amount)
+    const date = new Date(expense.date)
+    if (!Number.isFinite(amount) || !Number.isFinite(date.getTime())) {
+      throw new Error('Expense record contains an invalid amount or date')
+    }
+
+    const category = expense.main_category?.trim() || expense.category?.trim() || 'Other'
+    const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+    totalExpense += amount
+
+    if (!categories[category]) {
+      categories[category] = { count: 0, total: 0, average: 0, latest: expense.date, percentage: 0 }
+    }
+    categories[category].count += 1
+    categories[category].total += amount
+    if (date.getTime() > new Date(categories[category].latest).getTime()) {
+      categories[category].latest = expense.date
+    }
+
+    let day = dailySpending.get(dateKey)
+    if (!day) {
+      day = {
+        date: dateKey,
+        totalExpense: 0,
+        transactionCount: 0,
+        transactions: [],
+      }
+      dailySpending.set(dateKey, day)
+    }
+    day.totalExpense += amount
+    day.transactionCount += 1
+    day.transactions.push({
+      id: expense.id || expense._id,
+      amount,
+      category,
+      subcategory: expense.sub_category || expense.subcategory,
+      description: expense.description,
+    })
+  }
+
+  for (const category of Object.values(categories)) {
+    category.average = category.count > 0 ? category.total / category.count : 0
+    category.percentage = totalExpense > 0 ? (category.total / totalExpense) * 100 : 0
+  }
+
+  return {
+    categories,
+    dailySpending: [...dailySpending.values()].sort((a, b) => b.date.localeCompare(a.date)),
+    totalExpense,
+  }
 }
 
 export function compareLatestMonthToPreviousAverage(months: MonthlyExpense[]): ExpenseTrend {

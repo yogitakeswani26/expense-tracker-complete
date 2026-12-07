@@ -9,7 +9,16 @@ interface HealthScore {
   budgetDiscipline: number
   spendingBehaviour: number
   debtStatus: number
-  date: string
+  createdAt?: string
+  date?: string
+}
+
+function formatCalculationDate(value?: string) {
+  if (!value) return 'Not available'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? 'Not available'
+    : date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 // Circular Progress Component with inline styles
@@ -468,11 +477,7 @@ export default function HealthScore() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{ fontSize: '14px', color: '#9ca3af' }}>Last Calculated</span>
                       <span style={{ fontSize: '14px', fontWeight: '600', color: '#e5e7eb' }}>
-                        {new Date(score.date).toLocaleDateString('en-US', {
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric'
-                        })}
+                        {formatCalculationDate(score.createdAt || score.date)}
                       </span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>

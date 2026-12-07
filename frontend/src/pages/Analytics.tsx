@@ -2,9 +2,17 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import { analyticsAPI } from '../api/analytics'
+import { expensesAPI } from '../api/expenses'
 import { useAuthStore } from '../store/authStore'
+import { getCategoryConfig } from '../config/categories'
 import type { CategoryAnalysis } from '../types'
-import { compareLatestMonthToPreviousAverage, formatCompactInr } from '../utils/analyticsMetrics'
+import {
+  aggregateExpenseRecords,
+  compareLatestMonthToPreviousAverage,
+  formatCompactInr,
+  type DailySpending,
+} from '../utils/analyticsMetrics'
+import { formatInr } from '../utils/dashboardMetrics'
 
 type TimePeriod = '1M' | '3M' | '6M' | '1Y'
 
@@ -16,7 +24,8 @@ export default function AnalyticsPage() {
   const [summary, setSummary] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [weekdayData, setWeekdayData] = useState<{ day: string; spending: number }[]>([])
+  const [dailySpending, setDailySpending] = useState<DailySpending[]>([])
+  const [expandedDate, setExpandedDate] = useState<string | null>(null)
   const [timePeriod, setTimePeriod] = useState<TimePeriod>('6M')
 
   useEffect(() => {
@@ -33,16 +42,24 @@ export default function AnalyticsPage() {
       const endDate = new Date()
       const startDate = new Date(endDate.getFullYear(), endDate.getMonth() - months + 1, 1)
       const filters = { startDate: startDate.toISOString(), endDate: endDate.toISOString() }
-      const [catRes, trendsRes, summaryRes, weekdayRes] = await Promise.all([
-        analyticsAPI.getCategories(filters),
+      const [trendsRes, summaryRes, expenses] = await Promise.all([
         analyticsAPI.getTrends(months),
         analyticsAPI.getSummary(filters),
-        analyticsAPI.getWeekdays(months),
+        expensesAPI.getByDateRange(filters.startDate, filters.endDate),
       ])
-      setCategories(catRes.categories)
+      const expenseData = aggregateExpenseRecords(expenses)
+      const totalIncome = Number(summaryRes.summary?.totalIncome) || 0
+      setCategories(expenseData.categories)
       setTrends(trendsRes.trends || [])
-      setSummary(summaryRes.summary)
-      setWeekdayData(weekdayRes?.weekdays || [])
+      setSummary({
+        ...summaryRes.summary,
+        totalExpense: expenseData.totalExpense,
+        totalIncome,
+        transactionCount: expenses.length,
+        savings: totalIncome - expenseData.totalExpense,
+      })
+      setDailySpending(expenseData.dailySpending)
+      setExpandedDate(null)
     } catch (err: any) {
       console.error(err)
       setError('Could not load analytics for this period. Please try again.')
@@ -51,29 +68,19 @@ export default function AnalyticsPage() {
     }
   }
 
-  const getHeatmapData = () => {
-    const maxSpending = Math.max(...weekdayData.map((day) => day.spending), 0)
-    return weekdayData.map((day) => ({
-      ...day,
-      intensity: maxSpending > 0 ? Math.min(4, Math.ceil(day.spending / maxSpending * 4)) : 0,
-    }))
-  }
-
   // Get top spending categories
   const getTopCategories = () => {
     if (!categories) return []
     return Object.entries(categories)
-      .sort(([, a], [, b]) => (b as any).total - (a as any).total)
+      .sort(([, a], [, b]) => b.total - a.total)
       .slice(0, 5)
-      .map(([name, data]: [string, any]) => ({
+      .map(([name, data]) => ({
         name: name.charAt(0).toUpperCase() + name.slice(1),
         value: data.total,
         percentage: data.percentage || 0,
       }))
   }
 
-  // Get heatmap visualization
-  const heatmapData = getHeatmapData()
   const expenseTrend = compareLatestMonthToPreviousAverage(trends)
   const priorMonthExpenses = trends.slice(0, -1).map((trend) => Number(trend.expense) || 0)
   const highestPriorMonth = priorMonthExpenses.length > 0 ? Math.max(...priorMonthExpenses) : null
@@ -259,7 +266,7 @@ export default function AnalyticsPage() {
               </div>
               <p style={{ fontSize: '12px', fontWeight: '600', color: '#9ca3af', marginBottom: '4px' }}>NET SAVINGS</p>
               <p style={{ fontSize: '24px', fontWeight: 'bold', color: summary.savings >= 0 ? '#86efac' : '#fca5a5' }}>
-                ₹{summary.savings?.toLocaleString('en-IN', { maximumFractionDigits: 0 }) || 0}
+                {summary.savings < 0 ? '−' : ''}₹{Math.abs(Number(summary.savings) || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
               </p>
             </div>
           </div>
@@ -324,9 +331,12 @@ export default function AnalyticsPage() {
               <h2 style={{ fontSize: '18px', fontWeight: 'bold', color: 'white', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 🥧 Category Breakdown
               </h2>
+              <p style={{ fontSize: '12px', color: '#9ca3af', margin: '-10px 0 16px' }}>
+                Totals are calculated from the expense records in this date range.
+              </p>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 {Object.entries(categories)
-                  .sort(([, a], [, b]) => (b as any).total - (a as any).total)
+                  .sort(([, a], [, b]) => b.total - a.total)
                   .slice(0, 4)
                   .map(([category, data]: [string, any], idx) => {
                     const colors = ['#ff6b6b', '#ffa500', '#4169e1', '#9370db']
@@ -342,7 +352,9 @@ export default function AnalyticsPage() {
                         />
                         <div>
                           <p style={{ fontSize: '13px', color: '#d1d5db', marginBottom: '2px', textTransform: 'capitalize' }}>{category}</p>
-                          <p style={{ fontSize: '12px', color: '#9ca3af' }}>{data.percentage?.toFixed(1) || 0}% ({formatCompactInr(data.total)})</p>
+                          <p style={{ fontSize: '12px', color: '#9ca3af' }}>
+                            {data.count} {data.count === 1 ? 'transaction' : 'transactions'} · {data.percentage?.toFixed(1) || 0}% ({formatInr(data.total)})
+                          </p>
                         </div>
                       </div>
                     )
@@ -357,7 +369,7 @@ export default function AnalyticsPage() {
                   <div>
                     <p style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '4px' }}>Avg per Category</p>
                     <p style={{ fontSize: '16px', fontWeight: 'bold', color: 'white' }}>
-                      {formatCompactInr(summary.totalExpense / Math.max(1, Object.keys(categories).length))}
+                      {formatInr(summary.totalExpense / Math.max(1, Object.keys(categories).length))}
                     </p>
                   </div>
                 </div>
@@ -365,7 +377,7 @@ export default function AnalyticsPage() {
             </div>
           )}
 
-          {/* Spending Heatmap */}
+          {/* Daily transaction breakdown */}
           <div
             style={{
               background: 'linear-gradient(135deg, rgba(246, 194, 125, 0.1) 0%, rgba(246, 194, 125, 0.05) 100%)',
@@ -376,47 +388,61 @@ export default function AnalyticsPage() {
             }}
           >
             <h2 style={{ fontSize: '18px', fontWeight: 'bold', color: 'white', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              🔥 Spending Heatmap (by Day)
+              🗓️ Daily Spending
             </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '8px', marginBottom: '16px' }}>
-              {heatmapData.map((data, idx) => {
-                const intensities = [
-                  'rgba(255,255,255,0.05)',
-                  'rgba(34, 197, 94, 0.2)',
-                  'rgba(34, 197, 94, 0.4)',
-                  'rgba(34, 197, 94, 0.6)',
-                  'rgba(34, 197, 94, 0.8)',
-                ]
-                return (
-                  <div
-                    key={idx}
-                    style={{
-                      background: intensities[data.intensity],
-                      border: '1px solid rgba(34, 197, 94, 0.3)',
-                      borderRadius: '8px',
-                      padding: '12px',
-                      textAlign: 'center',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s',
-                    }}
-                    onMouseOver={(e) => {
-                      e.currentTarget.style.borderColor = 'rgba(34, 197, 94, 0.6)'
-                      e.currentTarget.style.transform = 'scale(1.05)'
-                    }}
-                    onMouseOut={(e) => {
-                      e.currentTarget.style.borderColor = 'rgba(34, 197, 94, 0.3)'
-                      e.currentTarget.style.transform = 'scale(1)'
-                    }}
-                  >
-                    <p style={{ fontSize: '12px', fontWeight: '600', color: '#d1d5db', marginBottom: '4px' }}>{data.day}</p>
-                    <p style={{ fontSize: '12px', color: '#9ca3af' }}>{formatCompactInr(data.spending)}</p>
-                  </div>
-                )
-              })}
-            </div>
-            <div style={{ fontSize: '11px', color: '#9ca3af', textAlign: 'center' }}>
-              Darker shade indicates higher spending
-            </div>
+            <p style={{ color: '#9ca3af', fontSize: '12px', margin: '-10px 0 16px' }}>
+              {dailySpending.length} days with expenses · {Number(summary?.transactionCount || 0)} transactions
+            </p>
+            {dailySpending.length === 0 ? (
+              <p style={{ color: '#9ca3af', padding: '24px 0', textAlign: 'center' }}>
+                No expense transactions in this date range.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '480px', overflowY: 'auto', paddingRight: '4px' }}>
+                {dailySpending.map((day) => {
+                  const expanded = expandedDate === day.date
+                  const displayDate = new Date(`${day.date}T00:00:00`)
+                  return (
+                    <div key={day.date} style={{ border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', overflow: 'hidden' }}>
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        onClick={() => setExpandedDate(expanded ? null : day.date)}
+                        style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '12px', background: 'rgba(255,255,255,0.04)', color: 'white', border: 0, textAlign: 'left', cursor: 'pointer' }}
+                      >
+                        <span>
+                          <span style={{ display: 'block', fontWeight: 600 }}>
+                            {displayDate.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+                          </span>
+                          <span style={{ display: 'block', color: '#9ca3af', fontSize: '12px', marginTop: '3px' }}>
+                            {day.transactionCount} {day.transactionCount === 1 ? 'transaction' : 'transactions'}
+                          </span>
+                        </span>
+                        <span style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{formatInr(day.totalExpense)}</span>
+                      </button>
+                      {expanded && (
+                        <div style={{ padding: '4px 12px 12px' }}>
+                          {day.transactions.map((transaction, index) => (
+                            <div key={transaction.id || `${day.date}-${index}`} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', paddingTop: '10px', marginTop: '8px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                              <div style={{ minWidth: 0 }}>
+                                <p style={{ color: '#e5e7eb', fontSize: '13px', margin: 0, overflowWrap: 'anywhere' }}>{transaction.description}</p>
+                                <p style={{ color: '#9ca3af', fontSize: '11px', margin: '4px 0 0' }}>
+                                  {getCategoryConfig(transaction.category)?.label || transaction.category}
+                                  {transaction.subcategory ? ` · ${transaction.subcategory}` : ''}
+                                </p>
+                              </div>
+                              <span style={{ color: '#fca5a5', fontSize: '13px', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                                {formatInr(transaction.amount)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
         </div>
 
@@ -454,7 +480,7 @@ export default function AnalyticsPage() {
                       }}
                     />
                   </div>
-                  <p style={{ fontSize: '12px', color: '#9ca3af', marginTop: '4px' }}>{formatCompactInr(cat.value)}</p>
+                  <p style={{ fontSize: '12px', color: '#9ca3af', marginTop: '4px' }}>{formatInr(cat.value)}</p>
                 </div>
               ))}
             </div>

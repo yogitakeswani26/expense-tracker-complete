@@ -8,6 +8,21 @@ export const expensesAPI = {
     return response.data.expenses || []
   },
 
+  getByDateRange: async (startDate: string, endDate: string): Promise<Expense[]> => {
+    const pageSize = 500
+    const expenses: Expense[] = []
+
+    for (let skip = 0; ; skip += pageSize) {
+      const response = await client.get('/expenses', {
+        params: { startDate, endDate, skip, limit: pageSize },
+      })
+      const page = response.data.expenses
+      if (!Array.isArray(page)) throw new Error('Invalid expenses response')
+      expenses.push(...page)
+      if (page.length < pageSize) return expenses
+    }
+  },
+
   create: async (expense: Partial<Expense>) => {
     const { familyId } = useAuthStore.getState()
     const payload = familyId ? { ...expense, familyId } : expense

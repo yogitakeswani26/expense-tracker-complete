@@ -46,7 +46,7 @@ export default function Regret() {
           {/* Stats Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '32px' }}>
             {[
-              { icon: '💸', label: 'Total Regretted', value: `₹${stats ? (stats.totalRegrettedAmount as number).toLocaleString('en-IN') : '0'}`, gradient: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)' },
+              { icon: '💸', label: 'Total Regretted', value: `₹${(Number(stats?.totalRegrettedAmount) || 0).toLocaleString('en-IN')}`, gradient: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)' },
               { icon: '📊', label: 'Entries', value: regrets.length, gradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)' },
               { icon: '😢', label: 'Avg Regret Level', value: regrets.length > 0 ? (regrets.reduce((sum, r) => sum + r.regretLevel, 0) / regrets.length).toFixed(1) : '0', gradient: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)' },
               { icon: '⚠️', label: 'High Regrets', value: regrets.filter((r) => r.regretLevel >= 4).length, gradient: 'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)' },
