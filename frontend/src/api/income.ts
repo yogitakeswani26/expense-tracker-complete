@@ -1,6 +1,7 @@
 import { API_BASE_URL } from './client'
 import { getToken, useAuthStore } from '../store/authStore'
 import type { Income } from '../types'
+import { normalizeIncomeRecord, type RawIncomeRecord } from '../utils/incomeMetrics'
 
 export interface IncomeInput {
   amount: number
@@ -41,7 +42,9 @@ export const incomeAPI = {
       headers: { Authorization: `Bearer ${getToken()}` },
     })
     if (!response.ok) throw new Error('Failed to fetch income')
-    return response.json()
+    const data = await response.json()
+    if (!Array.isArray(data.incomes)) throw new Error('Invalid income response')
+    return { ...data, incomes: data.incomes.map((income: RawIncomeRecord) => normalizeIncomeRecord(income)) }
   },
 
   async getByDateRange(startDate: string, endDate: string): Promise<Income[]> {
@@ -62,7 +65,7 @@ export const incomeAPI = {
 
       const data = await response.json()
       if (!Array.isArray(data.incomes)) throw new Error('Invalid income response')
-      incomes.push(...data.incomes)
+      incomes.push(...data.incomes.map((income: RawIncomeRecord) => normalizeIncomeRecord(income)))
       if (data.incomes.length < pageSize) return incomes
     }
   },
@@ -86,7 +89,13 @@ export const incomeAPI = {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${getToken()}` },
     })
-    if (!response.ok) throw new Error('Failed to delete income')
+    if (!response.ok) {
+      const error = await response.json()
+      const details = Array.isArray(error.details)
+        ? error.details.map((detail: { message?: string }) => detail.message).filter(Boolean).join('; ')
+        : error.error
+      throw new Error(details || `Failed to delete income (${response.status})`)
+    }
     return response.json()
   },
 }

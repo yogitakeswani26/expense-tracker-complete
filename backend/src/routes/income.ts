@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { Income } from '../models'
 import { IncomeService } from '../services/income.service'
 import { CreateIncomeSchema, GetIncomeSchema, UpdateIncomeSchema } from '../validators/schemas'
 import { asyncHandler, AppError } from '../middleware/errorHandler'
@@ -45,12 +46,10 @@ router.patch('/:id', asyncHandler(async (req: AuthRequest, res) => {
 
 // DELETE INCOME
 router.delete('/:id', asyncHandler(async (req: AuthRequest, res) => {
-  const { Income } = await import('../models.js')
-  const income = await Income.findById(req.params.id)
-  if (!income || income.userId.toString() !== req.userId) {
+  const result = await Income.deleteOne({ _id: req.params.id, userId: req.userId })
+  if (result.deletedCount === 0) {
     throw new AppError('Not found', 404)
   }
-  await Income.deleteOne({ _id: req.params.id })
   res.json({ success: true })
 }))
 

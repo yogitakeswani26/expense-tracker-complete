@@ -17,6 +17,7 @@ export default function IncomePage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [form, setForm] = useState({ amount: '', source: 'salary', notes: '' })
   const [formError, setFormError] = useState('')
+  const [actionError, setActionError] = useState('')
 
   useEffect(() => {
     if (!isAuthenticated) navigate('/login')
@@ -56,11 +57,14 @@ export default function IncomePage() {
 
   const handleDelete = async (id: string) => {
     if (confirm('Delete this income entry?')) {
+      setActionError('')
       try {
         await incomeAPI.delete(id)
         await loadIncomes()
-      } catch (err: any) {
-        console.error(err)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Could not delete income. Please try again.'
+        console.error('Failed to delete income:', error)
+        setActionError(message)
       }
     }
   }
@@ -154,6 +158,12 @@ export default function IncomePage() {
             }}
           />
         </div>
+
+        {actionError && (
+          <p role="alert" style={{ margin: '-16px 0 24px', border: '1px solid rgba(248,113,113,0.4)', borderRadius: '8px', background: 'rgba(239,68,68,0.1)', color: '#fca5a5', padding: '12px', fontSize: '13px' }}>
+            {actionError}
+          </p>
+        )}
 
         {/* Stat Cards - 4 columns */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '32px' }}>

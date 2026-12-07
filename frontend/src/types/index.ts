@@ -28,6 +28,7 @@ export interface Expense {
 
 export interface Income {
   id: string
+  _id?: string
   userId: string
   amount: number
   currency: string
