@@ -1,9 +1,11 @@
 import { Request, Response, NextFunction } from 'express'
+import type { IncomingHttpHeaders } from 'http'
 import { AuthService } from '../services/auth.service'
 import logger from '../utils/logger'
 
 export interface AuthRequest extends Request {
   userId?: string
+  headers: IncomingHttpHeaders
   body: any
   params: Record<string, string>
   query: Record<string, any>
