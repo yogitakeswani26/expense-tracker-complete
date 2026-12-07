@@ -1,4 +1,5 @@
-import axios from 'axios'
+import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
+import { useAuthStore } from '../store/authStore'
 
 const configuredApiUrl = import.meta.env.VITE_API_URL
 export const API_BASE_URL = (configuredApiUrl || 'https://expense-tracker-backend-2c6u.onrender.com/api/v1').replace(/\/$/, '')
@@ -14,6 +15,9 @@ const client = axios.create({
   },
 })
 
+type RetriableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean }
+let refreshRequest: Promise<string> | null = null
+
 // Add token to requests
 client.interceptors.request.use((config) => {
   const token = localStorage.getItem('token')
@@ -26,15 +30,51 @@ client.interceptors.request.use((config) => {
 // Handle auth errors globally
 client.interceptors.response.use(
   (response) => response,
-  (error) => {
-    // If token is invalid/expired, logout and redirect to login
-    if (error.response?.status === 401) {
-      console.warn('Authentication failed, redirecting to login')
-      localStorage.removeItem('token')
-      localStorage.removeItem('familyId')
-      window.location.href = '/login'
+  async (error: AxiosError) => {
+    const request = error.config as RetriableRequestConfig | undefined
+    const isAuthEndpoint = /\/auth\/(login|signup|refresh)$/.test(request?.url || '')
+    if (error.response?.status !== 401 || !request || isAuthEndpoint) {
+      return Promise.reject(error)
     }
-    return Promise.reject(error)
+
+    if (request._retry) {
+      useAuthStore.getState().logout()
+      window.location.href = '/login'
+      return Promise.reject(error)
+    }
+
+    const refreshToken = useAuthStore.getState().refreshToken || localStorage.getItem('refreshToken')
+    if (!refreshToken) {
+      useAuthStore.getState().logout()
+      window.location.href = '/login'
+      return Promise.reject(error)
+    }
+
+    request._retry = true
+    try {
+      if (!refreshRequest) {
+        refreshRequest = axios
+          .post(`${API_BASE_URL}/auth/refresh`, { refreshToken })
+          .then(({ data }) => {
+            if (typeof data.accessToken !== 'string' || !data.accessToken) {
+              throw new Error('Refresh response did not contain an access token')
+            }
+            useAuthStore.getState().setToken(data.accessToken)
+            return data.accessToken
+          })
+          .finally(() => {
+            refreshRequest = null
+          })
+      }
+
+      const accessToken = await refreshRequest
+      request.headers.Authorization = `Bearer ${accessToken}`
+      return client(request)
+    } catch (refreshError) {
+      useAuthStore.getState().logout()
+      window.location.href = '/login'
+      return Promise.reject(refreshError)
+    }
   }
 )
 

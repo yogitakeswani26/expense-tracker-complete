@@ -4,10 +4,12 @@ import type { User } from '../types'
 interface AuthState {
   user: User | null
   token: string | null
+  refreshToken: string | null
   familyId: string | null
   isAuthenticated: boolean
   setUser: (user: User) => void
   setToken: (token: string) => void
+  setRefreshToken: (token: string) => void
   setFamilyId: (familyId: string) => void
   logout: () => void
   hydrate: () => void
@@ -19,6 +21,11 @@ const getInitialToken = () => {
   return localStorage.getItem('token')
 }
 
+const getInitialRefreshToken = () => {
+  if (typeof window === 'undefined') return null
+  return localStorage.getItem('refreshToken')
+}
+
 const getInitialFamilyId = () => {
   if (typeof window === 'undefined') return null
   return localStorage.getItem('familyId')
@@ -27,6 +34,7 @@ const getInitialFamilyId = () => {
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   token: getInitialToken(),
+  refreshToken: getInitialRefreshToken(),
   familyId: getInitialFamilyId(),
   isAuthenticated: !!getInitialToken(),
 
@@ -42,6 +50,11 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ token, isAuthenticated: true })
   },
 
+  setRefreshToken: (refreshToken) => {
+    localStorage.setItem('refreshToken', refreshToken)
+    set({ refreshToken })
+  },
+
   setFamilyId: (familyId) => {
     localStorage.setItem('familyId', familyId)
     set({ familyId })
@@ -49,15 +62,18 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   logout: () => {
     localStorage.removeItem('token')
+    localStorage.removeItem('refreshToken')
     localStorage.removeItem('familyId')
-    set({ user: null, token: null, familyId: null, isAuthenticated: false })
+    set({ user: null, token: null, refreshToken: null, familyId: null, isAuthenticated: false })
   },
 
   hydrate: () => {
     const token = localStorage.getItem('token')
+    const refreshToken = localStorage.getItem('refreshToken')
     const familyId = localStorage.getItem('familyId')
     set({
       token,
+      refreshToken,
       familyId,
       isAuthenticated: !!token,
     })

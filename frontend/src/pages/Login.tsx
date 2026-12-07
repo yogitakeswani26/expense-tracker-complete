@@ -12,6 +12,7 @@ export default function Login() {
   const [error, setError] = useState('')
   const navigate = useNavigate()
   const setToken = useAuthStore((s) => s.setToken)
+  const setRefreshToken = useAuthStore((s) => s.setRefreshToken)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -59,6 +60,7 @@ export default function Login() {
 
       if (data.success && data.accessToken) {
         setToken(data.accessToken)
+        if (data.refreshToken) setRefreshToken(data.refreshToken)
         if (data.user) {
           useAuthStore.getState().setUser(data.user)
         }
