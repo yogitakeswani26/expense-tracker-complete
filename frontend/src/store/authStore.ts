@@ -31,8 +31,10 @@ export const useAuthStore = create<AuthState>((set) => ({
   isAuthenticated: !!getInitialToken(),
 
   setUser: (user) => {
-    set({ user })
-    if (user.familyId) localStorage.setItem('familyId', user.familyId)
+    const familyId = user.familyId || null
+    if (familyId) localStorage.setItem('familyId', familyId)
+    else localStorage.removeItem('familyId')
+    set({ user, familyId })
   },
 
   setToken: (token) => {

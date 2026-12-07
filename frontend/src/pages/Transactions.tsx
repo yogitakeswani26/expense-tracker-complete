@@ -89,7 +89,19 @@ export default function Transactions() {
       eventBus.emit(EVENTS.DATA_CHANGED, { type: 'transaction', action: 'added' })
     } catch (e: any) {
       console.error('Failed to add expense:', e)
-      showToast(`Error: ${e.response?.data?.error || e.message || 'Failed to add expense'}`, 'error')
+      const details = e.response?.data?.details
+      const validationDetails = Array.isArray(details)
+        ? details
+            .map((detail: { path?: string; message?: string }) =>
+              [detail.path, detail.message].filter(Boolean).join(': ')
+            )
+            .filter(Boolean)
+            .join('; ')
+        : ''
+      showToast(
+        `Error: ${validationDetails || e.response?.data?.error || e.message || 'Failed to add expense'}`,
+        'error'
+      )
     }
   }
 

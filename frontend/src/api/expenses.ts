@@ -10,13 +10,15 @@ export const expensesAPI = {
 
   create: async (expense: Partial<Expense>) => {
     const { familyId } = useAuthStore.getState()
-    const response = await client.post('/expenses', { ...expense, familyId })
+    const payload = familyId ? { ...expense, familyId } : expense
+    const response = await client.post('/expenses', payload)
     return response.data
   },
 
   update: async (id: string, expense: Partial<Expense>) => {
     const { familyId } = useAuthStore.getState()
-    const response = await client.patch(`/expenses/${id}`, { ...expense, familyId })
+    const payload = familyId ? { ...expense, familyId } : expense
+    const response = await client.patch(`/expenses/${id}`, payload)
     return response.data
   },
 

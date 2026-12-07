@@ -12,7 +12,7 @@ export const authAPI = {
     return response.data
   },
 
-  getProfile: async (): Promise<User> => {
+  getProfile: async (): Promise<{ success: boolean; user: User }> => {
     const response = await client.get('/auth/profile')
     return response.data
   },

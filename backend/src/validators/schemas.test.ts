@@ -1,5 +1,34 @@
 import { describe, expect, it } from '@jest/globals'
-import { CreateUdhaarSchema, SettleUdhaarSchema } from './schemas'
+import { CreateExpenseSchema, CreateUdhaarSchema, SettleUdhaarSchema } from './schemas'
+
+describe('Expense request schemas', () => {
+  it('accepts a category/subcategory expense with no family ID', () => {
+    expect(CreateExpenseSchema.parse({
+      description: 'beauty',
+      amount: 8000,
+      category: 'personal',
+      main_category: 'Personal Care',
+      sub_category: 'Hair Salon & Cuts',
+      date: '2026-12-07T00:00:00.000Z',
+    })).toMatchObject({
+      description: 'beauty',
+      amount: 8000,
+      main_category: 'Personal Care',
+      sub_category: 'Hair Salon & Cuts',
+    })
+  })
+
+  it('rejects a null family ID instead of treating it as absent', () => {
+    expect(CreateExpenseSchema.safeParse({
+      description: 'beauty',
+      amount: 8000,
+      category: 'personal',
+      main_category: 'Personal Care',
+      sub_category: 'Hair Salon & Cuts',
+      familyId: null,
+    }).success).toBe(false)
+  })
+})
 
 describe('Udhaar request schemas', () => {
   it('accepts and trims a free-text counterparty name', () => {

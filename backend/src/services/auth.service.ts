@@ -205,6 +205,7 @@ export class AuthService {
       if (!user) {
         throw new AppError('User not found', 404)
       }
+      const family = await Family.findOne({ owner: user._id }).select('_id')
 
       return {
         success: true,
@@ -212,6 +213,7 @@ export class AuthService {
           id: user._id,
           email: user.email,
           name: user.name,
+          familyId: family?._id,
           age: user.age,
           phone: user.phone,
           occupation: user.occupation,

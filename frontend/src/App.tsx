@@ -45,7 +45,8 @@ function App() {
       if (!currentToken) return
 
       try {
-        await authAPI.getProfile()
+        const response = await authAPI.getProfile()
+        if (response.user) useAuthStore.getState().setUser(response.user)
       } catch (error) {
         const status = error && typeof error === 'object' && 'response' in error
           ? (error.response as { status?: number } | undefined)?.status
