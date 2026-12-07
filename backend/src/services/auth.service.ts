@@ -3,8 +3,17 @@ import jwt from 'jsonwebtoken'
 import { User, Family } from '../models'
 import logger from '../utils/logger'
 
-const JWT_SECRET = process.env.JWT_SECRET || 'secret'
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'refresh-secret'
+const JWT_SECRET = process.env.JWT_SECRET
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET
+
+if (!JWT_SECRET || !JWT_REFRESH_SECRET) {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET and JWT_REFRESH_SECRET must be configured in production')
+  }
+}
+
+const DEVELOPMENT_JWT_SECRET = JWT_SECRET || 'development-only-access-secret'
+const DEVELOPMENT_JWT_REFRESH_SECRET = JWT_REFRESH_SECRET || 'development-only-refresh-secret'
 const JWT_EXPIRY = '15m'
 const REFRESH_EXPIRY = '7d'
 
@@ -107,15 +116,15 @@ export class AuthService {
   }
 
   static generateTokens(userId: string) {
-    const accessToken = jwt.sign({ userId }, JWT_SECRET, { expiresIn: JWT_EXPIRY })
-    const refreshToken = jwt.sign({ userId }, JWT_REFRESH_SECRET, { expiresIn: REFRESH_EXPIRY })
+    const accessToken = jwt.sign({ userId }, DEVELOPMENT_JWT_SECRET, { expiresIn: JWT_EXPIRY })
+    const refreshToken = jwt.sign({ userId }, DEVELOPMENT_JWT_REFRESH_SECRET, { expiresIn: REFRESH_EXPIRY })
 
     return { accessToken, refreshToken }
   }
 
   static verifyAccessToken(token: string) {
     try {
-      const decoded = jwt.verify(token, JWT_SECRET) as { userId: string }
+      const decoded = jwt.verify(token, DEVELOPMENT_JWT_SECRET) as { userId: string }
       return decoded
     } catch (error) {
       throw new Error('Invalid or expired token')
@@ -124,7 +133,7 @@ export class AuthService {
 
   static verifyRefreshToken(token: string) {
     try {
-      const decoded = jwt.verify(token, JWT_REFRESH_SECRET) as { userId: string }
+      const decoded = jwt.verify(token, DEVELOPMENT_JWT_REFRESH_SECRET) as { userId: string }
       return decoded
     } catch (error) {
       throw new Error('Invalid or expired refresh token')
@@ -134,7 +143,7 @@ export class AuthService {
   static refreshAccessToken(refreshToken: string) {
     try {
       const decoded = this.verifyRefreshToken(refreshToken)
-      const newAccessToken = jwt.sign({ userId: decoded.userId }, JWT_SECRET, {
+      const newAccessToken = jwt.sign({ userId: decoded.userId }, DEVELOPMENT_JWT_SECRET, {
         expiresIn: JWT_EXPIRY,
       })
       return newAccessToken

@@ -272,9 +272,28 @@ export default function RegretTracker() {
     }
   }).filter(c => c.count > 0)
 
+  const currentDate = new Date()
+  const weeksInMonth = Math.ceil(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0).getDate() / 7)
   const spendingPatterns = {
-    byWeek: Array.from({ length: 4 }, (_, i) => ({ week: `Week ${i + 1}`, amount: Math.floor(Math.random() * 5000 + 2000) })),
-    byDay: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => ({ day, amount: Math.floor(Math.random() * 2000 + 500) }))
+    byWeek: Array.from({ length: weeksInMonth }, (_, index) => {
+      const start = new Date(currentDate.getFullYear(), currentDate.getMonth(), index * 7 + 1)
+      const end = new Date(currentDate.getFullYear(), currentDate.getMonth(), index * 7 + 8)
+      return {
+        week: `Week ${index + 1}`,
+        amount: regrets
+          .filter((regret) => {
+            const date = new Date(regret.createdAt)
+            return date >= start && date < end
+          })
+          .reduce((sum, regret) => sum + regret.amount, 0),
+      }
+    }),
+    byDay: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, index) => ({
+      day,
+      amount: regrets
+        .filter((regret) => (new Date(regret.createdAt).getDay() + 6) % 7 === index)
+        .reduce((sum, regret) => sum + regret.amount, 0),
+    })),
   }
 
   return (

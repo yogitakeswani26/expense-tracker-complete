@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import { useAuthStore } from '../store/authStore'
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
+import { expensesAPI } from '../api/expenses'
+import { EXPENSE_CATEGORIES } from '../config/categories'
 
 interface Expense {
   id: string
@@ -11,6 +13,7 @@ interface Expense {
   category: string
   type: 'need' | 'want'
   icon: string
+  date: string
 }
 
 export default function NeedsVsWants() {
@@ -20,20 +23,6 @@ export default function NeedsVsWants() {
   const [loading, setLoading] = useState(true)
   const [viewType, setViewType] = useState<'pie' | 'list' | 'suggestions'>('pie')
 
-  const needsCategories = ['food', 'utilities', 'health', 'transport', 'education']
-  const wantsCategories = ['entertainment', 'shopping']
-
-  const categoryIcons: Record<string, string> = {
-    food: '🍔',
-    transport: '🚗',
-    entertainment: '🎮',
-    utilities: '⚡',
-    shopping: '🛍️',
-    health: '💊',
-    education: '📚',
-    other: '📌'
-  }
-
   useEffect(() => {
     if (!isAuthenticated) navigate('/login')
     else load()
@@ -41,24 +30,33 @@ export default function NeedsVsWants() {
 
   const load = async () => {
     try {
-      // Mock expenses data
-      const mockExpenses: Expense[] = [
-        // Needs
-        { id: '1', name: 'Groceries', amount: 2500, category: 'food', type: 'need', icon: '🍔' },
-        { id: '2', name: 'Electricity Bill', amount: 1200, category: 'utilities', type: 'need', icon: '⚡' },
-        { id: '3', name: 'Medical Checkup', amount: 500, category: 'health', type: 'need', icon: '💊' },
-        { id: '4', name: 'Metro Pass', amount: 1300, category: 'transport', type: 'need', icon: '🚗' },
-        { id: '5', name: 'College Fees', amount: 25000, category: 'education', type: 'need', icon: '📚' },
-        { id: '6', name: 'Lunch', amount: 350, category: 'food', type: 'need', icon: '🍔' },
-
-        // Wants
-        { id: '7', name: 'Netflix Subscription', amount: 199, category: 'entertainment', type: 'want', icon: '🎮' },
-        { id: '8', name: 'New T-Shirt', amount: 1200, category: 'shopping', type: 'want', icon: '🛍️' },
-        { id: '9', name: 'Movie Tickets', amount: 600, category: 'entertainment', type: 'want', icon: '🎮' },
-        { id: '10', name: 'Gaming Console', amount: 35000, category: 'shopping', type: 'want', icon: '🛍️' },
-        { id: '11', name: 'Coffee', amount: 150, category: 'entertainment', type: 'want', icon: '🎮' }
-      ]
-      setExpenses(mockExpenses)
+      const monthStart = new Date()
+      monthStart.setDate(1)
+      monthStart.setHours(0, 0, 0, 0)
+      const essentialCategories = new Set([
+        'food', 'transport', 'utilities', 'health', 'education', 'housing', 'insurance',
+        'food & dining', 'utilities & bills', 'healthcare',
+      ])
+      const data = await expensesAPI.getAll()
+      setExpenses(data
+        .filter((expense) => new Date(expense.date) >= monthStart)
+        .map((expense) => {
+          const category = String(expense.main_category || expense.category || 'other')
+          const normalizedCategory = category.toLowerCase()
+          const categoryId = Object.entries(EXPENSE_CATEGORIES)
+            .find(([, config]) => config.label.toLowerCase() === normalizedCategory)?.[0]
+            || normalizedCategory
+          const config = EXPENSE_CATEGORIES[categoryId as keyof typeof EXPENSE_CATEGORIES]
+          return {
+            id: expense.id || expense._id || `${expense.date}-${expense.description}`,
+            name: expense.description,
+            amount: Number(expense.amount) || 0,
+            category: categoryId,
+            type: essentialCategories.has(categoryId) || essentialCategories.has(normalizedCategory) ? 'need' : 'want',
+            icon: config?.icon || '📦',
+            date: expense.date,
+          }
+        }))
     } catch (error) {
       console.error('Error loading expenses:', error)
     } finally {
@@ -166,7 +164,7 @@ export default function NeedsVsWants() {
               ₹{totalAmount.toLocaleString('en-IN')}
             </p>
             <p style={{ fontSize: '12px', color: '#c4b5fd', marginTop: '8px' }}>
-              This month
+              {new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
             </p>
           </div>
         </div>

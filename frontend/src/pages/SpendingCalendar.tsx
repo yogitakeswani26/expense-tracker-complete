@@ -18,7 +18,6 @@ export default function SpendingCalendar() {
   const [dayExpenses, setDayExpenses] = useState<Record<number, DayExpense>>({})
   const [selectedDay, setSelectedDay] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
 
   const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -31,7 +30,6 @@ export default function SpendingCalendar() {
   const load = async () => {
     try {
       setLoading(true)
-      setError(null)
       const response = await calendarAPI.getMonthExpenses(currentMonth.getMonth() + 1, currentMonth.getFullYear())
 
       const expenses: Record<number, DayExpense> = {}
@@ -49,7 +47,6 @@ export default function SpendingCalendar() {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load calendar'
       console.error('Error loading calendar:', error)
-      setError(message)
       setToast({ message, type: 'error' })
     } finally {
       setLoading(false)
@@ -69,7 +66,6 @@ export default function SpendingCalendar() {
 
   const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate()
   const firstDayOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1).getDay()
-  const previousMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1)
 
   const maxExpense = Math.max(...Object.values(dayExpenses).map(d => d.amount))
   const minExpense = Math.min(...Object.values(dayExpenses).map(d => d.amount))

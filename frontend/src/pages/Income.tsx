@@ -5,7 +5,7 @@ import CategorySelector from '../components/CategorySelector'
 import { PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts'
 import { incomeAPI } from '../api/income'
 import { useAuthStore } from '../store/authStore'
-import { INCOME_SOURCES, getIncomeSourceConfig } from '../config/categories'
+import { getIncomeSourceConfig } from '../config/categories'
 import type { Income } from '../types'
 
 export default function IncomePage() {
@@ -89,24 +89,6 @@ export default function IncomePage() {
       return map.set(inc.source, existing)
     }, new Map()).values()
   )
-
-  // Colors for pie chart - using gradient colors extracted from income source configs
-  const getSourceColor = (source: string) => {
-    const config = getIncomeSourceConfig(source)
-    // Map gradient colors to solid colors
-    const colorMap: Record<string, string> = {
-      'from-green-500': '#10b981',
-      'from-blue-500': '#3b82f6',
-      'from-purple-500': '#a855f7',
-      'from-pink-500': '#ec4899',
-      'from-orange-500': '#f97316',
-      'from-cyan-500': '#06b6d4',
-      'from-indigo-500': '#6366f1',
-      'from-red-500': '#ef4444'
-    }
-    const gradientKey = config?.color?.split(' ')[0] || 'from-orange-500'
-    return colorMap[gradientKey] || '#06b6d4'
-  }
 
   const COLORS = ['#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316']
 

@@ -21,7 +21,6 @@ export default function SmartInsights() {
   const { token } = useAuthStore()
   const [insights, setInsights] = useState<Insight[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
 
   useEffect(() => {
@@ -32,7 +31,6 @@ export default function SmartInsights() {
   const load = async () => {
     try {
       setLoading(true)
-      setError(null)
       const response = await insightsAPI.getInsights()
 
       let insightsList: Insight[] = []
@@ -87,7 +85,6 @@ export default function SmartInsights() {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load insights'
       console.error('Error loading insights:', error)
-      setError(message)
       setToast({ message, type: 'error' })
     } finally {
       setLoading(false)

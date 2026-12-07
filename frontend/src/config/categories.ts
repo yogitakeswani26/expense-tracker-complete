@@ -11,13 +11,13 @@ export const EXPENSE_CATEGORIES = {
     subcategories: [
       { id: 'restaurant', label: 'Restaurants' },
       { id: 'groceries', label: 'Groceries' },
-      { id: 'coffee', label: 'Coffee & Tea' },
+      { id: 'coffee', label: 'Coffee & Snacks' },
       { id: 'delivery', label: 'Food Delivery' },
-      { id: 'snacks', label: 'Snacks & Beverages' }
+      { id: 'snacks', label: 'Fast Food' }
     ]
   },
   transport: {
-    label: 'Transportation',
+    label: 'Transport',
     icon: '🚗',
     color: 'from-blue-500 to-blue-700',
     borderColor: 'border-blue-400/50',
@@ -29,8 +29,8 @@ export const EXPENSE_CATEGORIES = {
       { id: 'parking', label: 'Parking' },
       { id: 'taxi', label: 'Taxi/Uber' },
       { id: 'public', label: 'Public Transport' },
-      { id: 'maintenance', label: 'Vehicle Maintenance' },
-      { id: 'insurance', label: 'Vehicle Insurance' }
+      { id: 'maintenance', label: 'Car Maintenance' },
+      { id: 'insurance', label: 'Car Insurance' }
     ]
   },
   entertainment: {
@@ -42,11 +42,11 @@ export const EXPENSE_CATEGORIES = {
     solidColor: '#f97316',
     solidGradient: 'linear-gradient(135deg, #f97316 0%, #c2410c 100%)',
     subcategories: [
-      { id: 'movies', label: 'Movies & Shows' },
+      { id: 'movies', label: 'Movies & Theater' },
       { id: 'gaming', label: 'Gaming' },
-      { id: 'music', label: 'Music & Concerts' },
+      { id: 'music', label: 'Music & Audio' },
       { id: 'hobbies', label: 'Hobbies' },
-      { id: 'sports', label: 'Sports & Fitness' }
+      { id: 'sports', label: 'Sports Events' }
     ]
   },
   utilities: {
@@ -60,8 +60,8 @@ export const EXPENSE_CATEGORIES = {
     subcategories: [
       { id: 'electricity', label: 'Electricity' },
       { id: 'water', label: 'Water' },
-      { id: 'internet', label: 'Internet & Phone' },
-      { id: 'gas', label: 'Gas' },
+      { id: 'internet', label: 'Internet & WiFi' },
+      { id: 'gas', label: 'Gas/Heating' },
       { id: 'subscriptions', label: 'Subscriptions' }
     ]
   },
@@ -74,15 +74,14 @@ export const EXPENSE_CATEGORIES = {
     solidColor: '#ec4899',
     solidGradient: 'linear-gradient(135deg, #ec4899 0%, #be185d 100%)',
     subcategories: [
-      { id: 'clothing', label: 'Clothing & Fashion' },
-      { id: 'electronics', label: 'Electronics' },
-      { id: 'home', label: 'Home & Garden' },
-      { id: 'personal', label: 'Personal Care' },
-      { id: 'gifts', label: 'Gifts & Presents' }
+      { id: 'clothing', label: 'Clothing & Apparel' },
+      { id: 'electronics', label: 'Electronics & Gadgets' },
+      { id: 'home', label: 'Home Goods' },
+      { id: 'personal', label: 'Beauty Products' },
     ]
   },
   health: {
-    label: 'Health & Wellness',
+    label: 'Healthcare',
     icon: '🏥',
     color: 'from-green-500 to-green-700',
     borderColor: 'border-green-400/50',
@@ -90,9 +89,9 @@ export const EXPENSE_CATEGORIES = {
     solidColor: '#10b981',
     solidGradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
     subcategories: [
-      { id: 'medical', label: 'Medical Expenses' },
-      { id: 'medicines', label: 'Medicines & Pharmacy' },
-      { id: 'gym', label: 'Gym & Fitness' },
+      { id: 'medical', label: 'Doctor & Medical' },
+      { id: 'medicines', label: 'Pharmacy & Medicines' },
+      { id: 'gym', label: 'Fitness & Gym' },
       { id: 'dental', label: 'Dental Care' },
       { id: 'wellness', label: 'Wellness & Spa' }
     ]
@@ -106,11 +105,30 @@ export const EXPENSE_CATEGORIES = {
     solidColor: '#8b5cf6',
     solidGradient: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)',
     subcategories: [
-      { id: 'tuition', label: 'Tuition & Fees' },
-      { id: 'books', label: 'Books & Materials' },
+      { id: 'tuition', label: 'Tuition & School Fees' },
+      { id: 'books', label: 'Books & Supplies' },
       { id: 'courses', label: 'Online Courses' },
       { id: 'training', label: 'Training & Workshops' }
     ]
+  },
+  gifts: {
+    label: 'Gifts & Donations',
+    icon: '🎁',
+    color: 'from-rose-500 to-rose-700',
+    borderColor: 'border-rose-400/50',
+    bgColor: 'rgba(244, 63, 94, 0.15)',
+    solidColor: '#f43f5e',
+    solidGradient: 'linear-gradient(135deg, #f43f5e 0%, #be123c 100%)',
+    subcategories: [
+      { id: 'gifts', label: 'Gifts for Others' },
+      { id: 'charity', label: 'Charity & Donations' },
+      { id: 'religious', label: 'Religious Donations' },
+      { id: 'birthday', label: 'Birthday Celebrations' },
+      { id: 'wedding', label: 'Wedding Gifts' },
+      { id: 'celebrations', label: 'Celebrations' },
+      { id: 'fundraising', label: 'Fundraising' },
+      { id: 'community', label: 'Community Support' },
+    ],
   },
   other: {
     label: 'Other',
@@ -122,8 +140,13 @@ export const EXPENSE_CATEGORIES = {
     solidGradient: 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)',
     subcategories: [
       { id: 'misc', label: 'Miscellaneous' },
-      { id: 'donation', label: 'Donations' },
-      { id: 'investment', label: 'Investments' }
+      { id: 'pet-food', label: 'Pet Care & Food' },
+      { id: 'pet-medical', label: 'Pet Medical' },
+      { id: 'bank-fees', label: 'Bank Fees' },
+      { id: 'late-fees', label: 'Late Fees & Penalties' },
+      { id: 'tips', label: 'Tips & Gratuity' },
+      { id: 'uncategorized', label: 'Uncategorized' },
+      { id: 'other-expenses', label: 'Other Expenses' },
     ]
   }
 }

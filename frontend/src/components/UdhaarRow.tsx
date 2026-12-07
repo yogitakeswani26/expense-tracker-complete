@@ -1,4 +1,4 @@
-import { useState, ReactNode } from 'react'
+import { useState } from 'react'
 import { ChevronRight, X } from 'lucide-react'
 
 interface UdhaarRowProps {
@@ -11,7 +11,6 @@ interface UdhaarRowProps {
   onSettle?: () => void
   onSettle2?: (amount: number, notes: string) => void
   settleButtonLabel?: string
-  variant?: 'primary' | 'secondary'
 }
 
 export default function UdhaarRow({
@@ -23,8 +22,7 @@ export default function UdhaarRow({
   description,
   onSettle,
   onSettle2,
-  settleButtonLabel = 'Settle',
-  variant = 'primary'
+  settleButtonLabel = 'Settle'
 }: UdhaarRowProps) {
   const [showModal, setShowModal] = useState(false)
   const [settleAmount, setSettleAmount] = useState(amount.toString())

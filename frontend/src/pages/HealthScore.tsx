@@ -183,9 +183,8 @@ const HealthTrendChart = ({ history }: { history: { date: string; score: number 
     )
   }
 
-  const maxScore = Math.max(...history.map(h => h.score), 100)
-  const minScore = Math.min(...history.map(h => h.score), 0)
-  const range = maxScore - minScore || 1
+  const maxScore = Math.max(...history.map(h => h.score))
+  const range = 100
 
   return (
     <div style={{
@@ -196,7 +195,7 @@ const HealthTrendChart = ({ history }: { history: { date: string; score: number 
     }}>
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px', height: '192px', marginBottom: '24px' }}>
         {history.map((item, idx) => {
-          const percentage = ((item.score - minScore) / range) * 100
+          const percentage = (item.score / range) * 100
           const isPositive = idx === 0 || item.score >= (history[idx - 1]?.score || item.score)
 
           return (
@@ -358,67 +357,19 @@ export default function HealthScore() {
     setLoading(true)
     setError(null)
     try {
-      const res = await healthAPI.getLatest()
-      if (res?.score) {
-        setScore(res.score)
-        // Create 7-day history
-        const mockHistory: { date: string; score: number }[] = []
-        for (let i = 6; i >= 0; i--) {
-          const date = new Date()
-          date.setDate(date.getDate() - i)
-          const variation = Math.floor(Math.random() * 15) - 7
-          mockHistory.push({
-            date: date.toISOString().split('T')[0],
-            score: Math.max(0, Math.min(100, res.score.score + variation))
-          })
-        }
-        setHistory(mockHistory)
-      } else {
-        // Fallback data
-        const fallbackScore: HealthScore = {
-          score: 72,
-          savingRate: 68,
-          budgetDiscipline: 75,
-          spendingBehaviour: 70,
-          debtStatus: 72,
-          date: new Date().toISOString()
-        }
-        setScore(fallbackScore)
-
-        const fallbackHistory: { date: string; score: number }[] = []
-        for (let i = 6; i >= 0; i--) {
-          const date = new Date()
-          date.setDate(date.getDate() - i)
-          fallbackHistory.push({
-            date: date.toISOString().split('T')[0],
-            score: 70 + Math.floor(Math.random() * 10)
-          })
-        }
-        setHistory(fallbackHistory)
-      }
+      const latest = await healthAPI.getLatest()
+      const currentScore = latest?.score || (await healthAPI.calculate())?.score
+      setScore(currentScore || null)
+      const historyResponse = await healthAPI.getHistory()
+      setHistory((historyResponse?.scores || []).map((item: any) => ({
+        date: item.createdAt || item.date,
+        score: item.score,
+      })))
     } catch (err: any) {
       console.error('Error loading health score:', err)
-      // Fallback data on error
-      const fallbackScore: HealthScore = {
-        score: 72,
-        savingRate: 68,
-        budgetDiscipline: 75,
-        spendingBehaviour: 70,
-        debtStatus: 72,
-        date: new Date().toISOString()
-      }
-      setScore(fallbackScore)
-
-      const fallbackHistory: { date: string; score: number }[] = []
-      for (let i = 6; i >= 0; i--) {
-        const date = new Date()
-        date.setDate(date.getDate() - i)
-        fallbackHistory.push({
-          date: date.toISOString().split('T')[0],
-          score: 70 + Math.floor(Math.random() * 10)
-        })
-      }
-      setHistory(fallbackHistory)
+      setScore(null)
+      setHistory([])
+      setError('Could not load your financial health score. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -427,19 +378,8 @@ export default function HealthScore() {
   const handleRecalculate = async () => {
     setRecalculating(true)
     try {
-      const res = await healthAPI.calculate()
-      if (res?.score) {
-        setScore(res.score)
-        const newHistory = [...history]
-        newHistory.push({
-          date: new Date().toISOString().split('T')[0],
-          score: res.score.score
-        })
-        if (newHistory.length > 7) {
-          newHistory.shift()
-        }
-        setHistory(newHistory)
-      }
+      await healthAPI.calculate()
+      await loadData()
     } catch (err: any) {
       console.error('Error recalculating score:', err)
       setError('Failed to recalculate score')
@@ -599,7 +539,7 @@ export default function HealthScore() {
               <div style={{ marginBottom: '40px' }}>
                 <h2 style={{ fontSize: '24px', fontWeight: 'bold', color: '#f3f4f6', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span>📈</span>
-                  7-Day Health Trend
+                  Recent Score History
                 </h2>
                 <HealthTrendChart history={history} />
               </div>

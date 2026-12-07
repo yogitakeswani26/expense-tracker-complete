@@ -6,6 +6,12 @@ interface ToastMessage {
   type: 'success' | 'error' | 'info'
 }
 
+interface ToastProps {
+  message?: string
+  type?: 'success' | 'error' | 'info'
+  onClose?: () => void
+}
+
 let toastId = 0
 
 export const showToast = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
@@ -19,7 +25,7 @@ export const showToast = (message: string, type: 'success' | 'error' | 'info' = 
   window.dispatchEvent(event)
 }
 
-export default function Toast() {
+export default function Toast({ message, type = 'info', onClose }: ToastProps) {
   const [toasts, setToasts] = useState<ToastMessage[]>([])
 
   useEffect(() => {
@@ -48,6 +54,27 @@ export default function Toast() {
       flexDirection: 'column',
       gap: '12px'
     }}>
+      {message && (
+        <div
+          onClick={onClose}
+          style={{
+            background: type === 'success'
+              ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
+              : type === 'error'
+                ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
+                : 'linear-gradient(135deg, #3b82f6 0%, #1e40af 100%)',
+            color: 'white',
+            padding: '14px 20px',
+            borderRadius: '10px',
+            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
+            fontSize: '13px',
+            fontWeight: 600,
+            cursor: onClose ? 'pointer' : 'default',
+          }}
+        >
+          {message}
+        </div>
+      )}
       {toasts.map(toast => {
         const bgColor = {
           success: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',

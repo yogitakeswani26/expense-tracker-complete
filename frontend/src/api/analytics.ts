@@ -45,6 +45,16 @@ export const analyticsAPI = {
     return response.json()
   },
 
+  async getWeekdays(months?: number) {
+    const params = new URLSearchParams()
+    if (months) params.append('months', String(months))
+    const response = await fetch(`${API_BASE_URL}/analytics/weekdays?${params}`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    })
+    if (!response.ok) throw new Error('Failed to fetch weekday spending')
+    return response.json()
+  },
+
   async getInsights() {
     const response = await fetch(`${API_BASE_URL}/analytics/insights`, {
       headers: { Authorization: `Bearer ${getToken()}` },

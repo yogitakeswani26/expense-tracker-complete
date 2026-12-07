@@ -43,6 +43,15 @@ router.get('/trends', asyncHandler(async (req: AuthRequest, res) => {
   res.json({ success: true, trends })
 }))
 
+router.get('/weekdays', asyncHandler(async (req: AuthRequest, res) => {
+  const parsedMonths = Number(req.query.months || 6)
+  const months = Number.isInteger(parsedMonths) && parsedMonths > 0 && parsedMonths <= 24
+    ? parsedMonths
+    : 6
+  const weekdays = await AnalyticsService.getSpendByWeekday(req.userId!, months)
+  res.json({ success: true, weekdays })
+}))
+
 // GET AI INSIGHTS
 router.get('/insights', asyncHandler(async (req: AuthRequest, res) => {
   const insights = await SpendingInsightService.generateInsights(req.userId!)
@@ -74,7 +83,11 @@ router.get('/weekly', asyncHandler(async (req: AuthRequest, res) => {
 
 // GET EXPENSE COMPARISON
 router.get('/comparison', asyncHandler(async (req: AuthRequest, res) => {
-  const comparison = await ExpenseComparisonService.compareMonths(req.userId!, new Date().toISOString().slice(0, 7), '2024-11')
+  const now = new Date()
+  const month2 = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  const previousMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  const month1 = `${previousMonthDate.getFullYear()}-${String(previousMonthDate.getMonth() + 1).padStart(2, '0')}`
+  const comparison = await ExpenseComparisonService.compareMonths(req.userId!, month1, month2)
   res.json({ success: true, comparison })
 }))
 

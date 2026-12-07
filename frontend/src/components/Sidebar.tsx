@@ -23,6 +23,7 @@ export default function Sidebar() {
     { icon: '💳', label: 'Udhaar Tracker', path: '/udhaar-tracker' },
     { icon: '🏷️', label: 'Custom Categories', path: '/custom-categories' },
     { icon: '💡', label: 'Smart Insights', path: '/smart-insights' },
+    { icon: '⚖️', label: 'Needs vs Wants', path: '/needs-vs-wants' },
 
     // Wellness Features
     { icon: '🏆', label: 'Challenges', path: '/challenges' },

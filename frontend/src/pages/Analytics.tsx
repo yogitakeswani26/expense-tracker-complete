@@ -14,41 +14,48 @@ export default function AnalyticsPage() {
   const [trends, setTrends] = useState<any[]>([])
   const [summary, setSummary] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [weekdayData, setWeekdayData] = useState<{ day: string; spending: number }[]>([])
   const [timePeriod, setTimePeriod] = useState<TimePeriod>('6M')
 
   useEffect(() => {
     if (!isAuthenticated) navigate('/login')
     else loadAnalytics()
-  }, [isAuthenticated, navigate])
+  }, [isAuthenticated, navigate, timePeriod])
 
   const loadAnalytics = async () => {
     try {
+      setLoading(true)
+      setError('')
       const monthsMap = { '1M': 1, '3M': 3, '6M': 6, '1Y': 12 }
       const months = monthsMap[timePeriod]
-      const [catRes, trendsRes, summaryRes] = await Promise.all([
-        analyticsAPI.getCategories(),
+      const endDate = new Date()
+      const startDate = new Date(endDate.getFullYear(), endDate.getMonth() - months + 1, 1)
+      const filters = { startDate: startDate.toISOString(), endDate: endDate.toISOString() }
+      const [catRes, trendsRes, summaryRes, weekdayRes] = await Promise.all([
+        analyticsAPI.getCategories(filters),
         analyticsAPI.getTrends(months),
-        analyticsAPI.getSummary(),
+        analyticsAPI.getSummary(filters),
+        analyticsAPI.getWeekdays(months),
       ])
       setCategories(catRes.categories)
       setTrends(trendsRes.trends || [])
       setSummary(summaryRes.summary)
+      setWeekdayData(weekdayRes?.weekdays || [])
     } catch (err: any) {
       console.error(err)
+      setError('Could not load analytics for this period. Please try again.')
     } finally {
       setLoading(false)
     }
   }
 
-  // Calculate heatmap data for days of week
   const getHeatmapData = () => {
-    const daysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-    const data = daysOfWeek.map((day) => ({
-      day,
-      spending: Math.floor(Math.random() * 2000) + 500,
-      intensity: Math.floor(Math.random() * 5),
+    const maxSpending = Math.max(...weekdayData.map((day) => day.spending), 0)
+    return weekdayData.map((day) => ({
+      ...day,
+      intensity: maxSpending > 0 ? Math.min(4, Math.ceil(day.spending / maxSpending * 4)) : 0,
     }))
-    return data
   }
 
   // Calculate trend prediction
@@ -132,7 +139,6 @@ export default function AnalyticsPage() {
               key={period}
               onClick={() => {
                 setTimePeriod(period)
-                loadAnalytics()
               }}
               style={{
                 padding: '8px 16px',
@@ -162,6 +168,12 @@ export default function AnalyticsPage() {
             </button>
           ))}
         </div>
+
+        {error && (
+          <div style={{ color: '#fecaca', background: 'rgba(127,29,29,0.3)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '8px', padding: '12px 16px', marginBottom: '24px' }}>
+            {error}
+          </div>
+        )}
 
         {/* 5 Stat Cards */}
         {summary && (

@@ -1,32 +1,25 @@
-import { API_BASE_URL } from './client'
-import { getToken } from '../store/authStore'
+import client from './client'
+
+interface MonthComparisonResponse {
+  byCategory: {
+    month1: Record<string, number>
+    month2: Record<string, number>
+    comparison: Record<string, {
+      month1: number
+      month2: number
+      change: number
+      changePercent: number
+    }>
+  }
+  comparison: {
+    totalExpense1: number
+    totalExpense2: number
+  }
+}
 
 export const comparisonAPI = {
-  async getOverview() {
-    const response = await fetch(`${API_BASE_URL}/analytics/overview`, {
-      headers: { 'Authorization': `Bearer ${getToken()}` },
-    })
-    if (!response.ok) throw new Error('Failed to fetch overview')
-    return response.json()
-  },
-
-  async getCategories(filters?: any) {
-    const params = new URLSearchParams()
-    if (filters?.startDate) params.append('startDate', filters.startDate)
-    if (filters?.endDate) params.append('endDate', filters.endDate)
-
-    const response = await fetch(`${API_BASE_URL}/analytics/categories?${params}`, {
-      headers: { 'Authorization': `Bearer ${getToken()}` },
-    })
-    if (!response.ok) throw new Error('Failed to fetch categories')
-    return response.json()
-  },
-
-  async getComparison(period: string = 'month') {
-    const response = await fetch(`${API_BASE_URL}/analytics/spending`, {
-      headers: { 'Authorization': `Bearer ${getToken()}` },
-    })
-    if (!response.ok) throw new Error('Failed to fetch comparison data')
-    return response.json()
+  async getComparison(month1: string, month2: string): Promise<MonthComparisonResponse> {
+    const response = await client.post('/expense-comparison/months', { month1, month2 })
+    return response.data.data
   },
 }

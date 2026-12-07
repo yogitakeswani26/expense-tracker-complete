@@ -17,6 +17,18 @@ export const RefreshTokenSchema = z.object({
   refreshToken: z.string().min(1, 'Refresh token required'),
 })
 
+export const UpdateProfileSchema = z.object({
+  name: z.string().min(2).optional(),
+  age: z.number().int().min(13).max(120).optional(),
+  phone: z.string().regex(/^[0-9]{10}$/).optional(),
+  occupation: z.string().min(1).optional(),
+  monthlyIncome: z.number().nonnegative().optional(),
+  address: z.string().optional(),
+  city: z.string().optional(),
+  country: z.string().optional(),
+  avatar: z.string().url().optional(),
+})
+
 // EXPENSES
 const expenseBaseSchema = z.object({
   amount: z.number().positive('Amount must be positive').multipleOf(0.01, 'Invalid precision'),
@@ -96,6 +108,17 @@ export const CreateBudgetSchema = z.object({
 
 export const UpdateBudgetSchema = CreateBudgetSchema.partial()
 
+export const CreateSubscriptionSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  amount: z.number().positive(),
+  category: z.string().trim().min(1).max(50),
+  frequency: z.enum(['weekly', 'monthly', 'yearly']).default('monthly'),
+  nextBillingDate: z.string().datetime().optional(),
+  notes: z.string().max(500).optional(),
+})
+
+export const UpdateSubscriptionSchema = CreateSubscriptionSchema.partial()
+
 // ANALYTICS
 export const GetAnalyticsSchema = z.object({
   startDate: z.string().datetime().optional(),
@@ -130,6 +153,8 @@ export type CreateIncomeInput = z.infer<typeof CreateIncomeSchema>
 export type UpdateIncomeInput = z.infer<typeof UpdateIncomeSchema>
 export type CreateBudgetInput = z.infer<typeof CreateBudgetSchema>
 export type UpdateBudgetInput = z.infer<typeof UpdateBudgetSchema>
+export type CreateSubscriptionInput = z.infer<typeof CreateSubscriptionSchema>
+export type UpdateSubscriptionInput = z.infer<typeof UpdateSubscriptionSchema>
 export type GetAnalyticsInput = z.infer<typeof GetAnalyticsSchema>
 export type CreateSettlementInput = z.infer<typeof CreateSettlementSchema>
 export type GetCategoryAnalysisInput = z.infer<typeof GetCategoryAnalysisSchema>

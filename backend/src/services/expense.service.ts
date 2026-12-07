@@ -2,16 +2,21 @@ import { Expense, User } from '../models'
 import { CreateExpenseInput, UpdateExpenseInput, GetExpensesInput } from '../validators/schemas'
 import logger from '../utils/logger'
 import Decimal from 'decimal.js'
+import { mapLegacyCategory } from '../constants/categories'
 
 export class ExpenseService {
   static async createExpense(userId: string, data: CreateExpenseInput & { familyId?: string }) {
+    const categoryData = data.main_category && data.sub_category
+      ? { main_category: data.main_category, sub_category: data.sub_category }
+      : mapLegacyCategory(data.category || 'other')
+
     const expense = new Expense({
       familyId: data.familyId,
       createdBy: userId,
       amount: new Decimal(data.amount),
-      category: data.category || `${data.main_category} - ${data.sub_category}`,
-      main_category: data.main_category,
-      sub_category: data.sub_category,
+      category: data.category || categoryData.main_category,
+      main_category: categoryData.main_category,
+      sub_category: categoryData.sub_category,
       description: data.description,
       date: data.date ? new Date(data.date) : new Date(),
       tags: data.tags || [],

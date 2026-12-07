@@ -10,4 +10,9 @@ export const healthAPI = {
     const response = await client.get('/health/latest')
     return response.data
   },
+
+  async getHistory() {
+    const response = await client.get('/health/history')
+    return response.data
+  },
 }

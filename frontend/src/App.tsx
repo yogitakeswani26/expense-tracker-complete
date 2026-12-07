@@ -29,6 +29,7 @@ import SpendingCalendar from './pages/SpendingCalendar'
 import UdhaarTracker from './pages/UdhaarTracker'
 import CustomCategories from './pages/CustomCategories'
 import SmartInsights from './pages/SmartInsights'
+import NeedsVsWants from './pages/NeedsVsWants'
 
 function App() {
   const { hydrate, token, logout } = useAuthStore()
@@ -101,6 +102,7 @@ function App() {
         <Route path="/udhaar-tracker" element={isAuth ? <UdhaarTracker /> : <Navigate to="/login" />} />
         <Route path="/custom-categories" element={isAuth ? <CustomCategories /> : <Navigate to="/login" />} />
         <Route path="/smart-insights" element={isAuth ? <SmartInsights /> : <Navigate to="/login" />} />
+        <Route path="/needs-vs-wants" element={isAuth ? <NeedsVsWants /> : <Navigate to="/login" />} />
 
         <Route path="/" element={<Navigate to={isAuth ? '/dashboard' : '/login'} />} />
       </Routes>

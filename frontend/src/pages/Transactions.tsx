@@ -15,6 +15,7 @@ export default function Transactions() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filterCategory, setFilterCategory] = useState('all')
+  const [filterDays, setFilterDays] = useState(0)
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
     description: '',
@@ -59,11 +60,18 @@ export default function Transactions() {
     }
 
     try {
+      const categoryConfig = getCategoryConfig(formData.category)
+      const subcategoryConfig = categoryConfig?.subcategories.find(
+        (subcategory) => subcategory.id === formData.subcategory
+      )
+
       const newExpense = await expensesAPI.create({
         description: formData.description.trim(),
         amount: amount,
         category: formData.category,
         subcategory: formData.subcategory || undefined,
+        main_category: categoryConfig?.label,
+        sub_category: subcategoryConfig?.label,
         date: new Date(formData.date).toISOString()
       })
 
@@ -102,8 +110,12 @@ export default function Transactions() {
   const filteredExpenses = expenses.filter(exp => {
     const matchesSearch = exp.description.toLowerCase().includes(search.toLowerCase()) ||
       exp.amount.toString().includes(search)
-    const matchesCategory = filterCategory === 'all' || exp.category === filterCategory
-    return matchesSearch && matchesCategory
+    const matchesCategory = filterCategory === 'all'
+      || exp.category === filterCategory
+      || exp.main_category === EXPENSE_CATEGORIES[filterCategory as keyof typeof EXPENSE_CATEGORIES]?.label
+    const matchesDate = filterDays === 0
+      || new Date(exp.date) >= new Date(Date.now() - filterDays * 86400000)
+    return matchesSearch && matchesCategory && matchesDate
   })
 
   const categories = Object.keys(EXPENSE_CATEGORIES)
@@ -196,21 +208,18 @@ export default function Transactions() {
               { label: '📅 7 Days', days: 7 },
               { label: '📆 30 Days', days: 30 },
               { label: '📊 90 Days', days: 90 },
-              { label: '📈 All Time', days: 999 }
+              { label: '📈 All Time', days: 0 }
             ].map((filter) => (
               <button
                 key={filter.days}
-                onClick={() => {
-                  const date = new Date()
-                  date.setDate(date.getDate() - filter.days)
-                  // Filter logic would go here - for now just show all
-                }}
+                onClick={() => setFilterDays(filter.days)}
                 style={{
                   padding: '8px 16px',
                   backgroundColor: 'rgba(124, 58, 237, 0.2)',
                   border: '1px solid rgba(124, 58, 237, 0.4)',
                   borderRadius: '8px',
                   color: '#c084fc',
+                  opacity: filterDays === filter.days ? 1 : 0.75,
                   cursor: 'pointer',
                   fontSize: '12px',
                   fontWeight: '600',

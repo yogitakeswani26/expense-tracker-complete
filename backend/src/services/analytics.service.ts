@@ -8,7 +8,7 @@ export class AnalyticsService {
   static async getDashboardOverview(userId: string) {
     const now = new Date()
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0)
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999)
 
     const totalExpense = await ExpenseService.getTotalSpent(userId, startOfMonth, endOfMonth)
     const totalIncome = await IncomeService.getTotalIncome(userId, startOfMonth, endOfMonth)
@@ -34,11 +34,14 @@ export class AnalyticsService {
   }
 
   static async getSpendingBreakdown(userId: string, filters?: any) {
+    const dateFilter = {
+      ...(filters?.startDate && { $gte: filters.startDate }),
+      ...(filters?.endDate && { $lte: filters.endDate }),
+    }
     const expenses = await Expense.find({
       createdBy: userId,
       isDeleted: false,
-      ...(filters?.startDate && { date: { $gte: filters.startDate } }),
-      ...(filters?.endDate && { date: { $lte: filters.endDate } }),
+      ...(Object.keys(dateFilter).length > 0 && { date: dateFilter }),
     })
 
     const breakdown = await this.getCategoryBreakdown(expenses)
@@ -46,11 +49,14 @@ export class AnalyticsService {
   }
 
   static async getCategoryAnalysis(userId: string, filters?: any) {
+    const dateFilter = {
+      ...(filters?.startDate && { $gte: filters.startDate }),
+      ...(filters?.endDate && { $lte: filters.endDate }),
+    }
     const expenses = await Expense.find({
       createdBy: userId,
       isDeleted: false,
-      ...(filters?.startDate && { date: { $gte: filters.startDate } }),
-      ...(filters?.endDate && { date: { $lte: filters.endDate } }),
+      ...(Object.keys(dateFilter).length > 0 && { date: dateFilter }),
     }).sort({ date: -1 })
 
     const analysis: Record<string, any> = {}
@@ -80,6 +86,27 @@ export class AnalyticsService {
     }
 
     return analysis
+  }
+
+  static async getWeekdayBreakdown(userId: string, startDate: Date, endDate: Date) {
+    const expenses = await Expense.find({
+      createdBy: userId,
+      isDeleted: false,
+      date: { $gte: startDate, $lte: endDate },
+    }).select('amount date')
+    const totals = Array.from({ length: 7 }, () => new Decimal(0))
+
+    for (const expense of expenses) {
+      const mondayFirstIndex = (expense.date.getDay() + 6) % 7
+      const amount = expense.amount instanceof Decimal ? expense.amount : new Decimal(String(expense.amount))
+      totals[mondayFirstIndex] = totals[mondayFirstIndex].plus(amount)
+    }
+
+    const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+    return labels.map((day, index) => ({
+      day,
+      spending: totals[index].toNumber(),
+    }))
   }
 
   static async getMonthlyTrend(userId: string, months: number = 6) {
@@ -140,11 +167,15 @@ export class AnalyticsService {
 
     // Insight 1: Spending trend
     if (thisMonthExpense > lastMonthExpense) {
-      const increase = (((thisMonthExpense - lastMonthExpense) / lastMonthExpense) * 100).toFixed(1)
+      const increase = lastMonthExpense > 0
+        ? (((thisMonthExpense - lastMonthExpense) / lastMonthExpense) * 100).toFixed(1)
+        : 'new'
       insights.push({
         type: 'warning',
         title: '📈 Spending Increase',
-        message: `Your spending increased by ${increase}% compared to last month`,
+        message: increase === 'new'
+          ? 'You had no recorded spending last month, but have spending this month.'
+          : `Your spending increased by ${increase}% compared to last month`,
         action: 'Review categories with unusual spending',
       })
     } else if (thisMonthExpense < lastMonthExpense) {
@@ -194,7 +225,24 @@ export class AnalyticsService {
     const status = []
 
     for (const budget of budgets) {
-      const spent = await ExpenseService.getTotalSpent(userId, startOfMonth)
+      let startDate = startOfMonth
+      if (budget.period === 'weekly') {
+        startDate = new Date(now)
+        startDate.setDate(now.getDate() - now.getDay())
+        startDate.setHours(0, 0, 0, 0)
+      } else if (budget.period === 'yearly') {
+        startDate = new Date(now.getFullYear(), 0, 1)
+      }
+      const matchingExpenses = await Expense.find({
+        createdBy: userId,
+        category: budget.category,
+        date: { $gte: startDate, $lte: now },
+        isDeleted: false,
+      }).select('amount')
+      const spent = matchingExpenses.reduce((sum, expense) => {
+        const amount = expense.amount instanceof Decimal ? expense.amount : new Decimal(String(expense.amount))
+        return sum.plus(amount)
+      }, new Decimal(0)).toNumber()
       const limit = budget.limit instanceof Decimal ? budget.limit.toNumber() : Number(budget.limit)
       const percentage = (spent / limit) * 100
 
@@ -210,6 +258,12 @@ export class AnalyticsService {
     }
 
     return status
+  }
+
+  static async getSpendByWeekday(userId: string, months: number) {
+    const endDate = new Date()
+    const startDate = new Date(endDate.getFullYear(), endDate.getMonth() - months + 1, 1)
+    return this.getWeekdayBreakdown(userId, startDate, endDate)
   }
 
   static async getSpendSummary(userId: string, filters?: any) {

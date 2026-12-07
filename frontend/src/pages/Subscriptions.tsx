@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import { subscriptionsAPI } from '../api/subscriptions'
 import { useAuthStore } from '../store/authStore'
-import { PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 
 interface Subscription {
   _id: string
@@ -91,8 +91,12 @@ export default function SubscriptionsPage() {
 
     try {
       if (editingId) {
-        // Update functionality - if API supports it
-        // await subscriptionsAPI.update(editingId, { ... })
+        await subscriptionsAPI.update(editingId, {
+          name: form.name,
+          amount: parseFloat(form.amount),
+          category: form.category,
+          frequency: form.frequency as Subscription['frequency'],
+        })
       } else {
         await subscriptionsAPI.create({
           name: form.name,
@@ -153,7 +157,12 @@ export default function SubscriptionsPage() {
   const categoryData = Object.entries(
     subscriptions.reduce(
       (acc, sub) => {
-        acc[sub.category] = (acc[sub.category] || 0) + sub.amount
+        const monthlyAmount = sub.frequency === 'weekly'
+          ? sub.amount * 52 / 12
+          : sub.frequency === 'yearly'
+            ? sub.amount / 12
+            : sub.amount
+        acc[sub.category] = (acc[sub.category] || 0) + monthlyAmount
         return acc
       },
       {} as Record<string, number>
@@ -163,16 +172,6 @@ export default function SubscriptionsPage() {
     value: amount,
     color: CATEGORY_COLORS[category]?.chart || '#6b7280',
   }))
-
-  // Prepare monthly trend data for line chart (mock data for last 6 months)
-  const trendData = [
-    { month: 'Jul', cost: monthly * 0.85 },
-    { month: 'Aug', cost: monthly * 0.92 },
-    { month: 'Sep', cost: monthly * 0.88 },
-    { month: 'Oct', cost: monthly * 0.95 },
-    { month: 'Nov', cost: monthly * 0.98 },
-    { month: 'Dec', cost: monthly },
-  ]
 
   return (
     <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
@@ -215,7 +214,6 @@ export default function SubscriptionsPage() {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
                 <span style={{ fontSize: '28px' }}>{card.icon}</span>
-                <span style={{ fontSize: '11px', fontWeight: '700', color: 'rgba(255,255,255,0.8)', background: 'rgba(255,255,255,0.2)', padding: '4px 8px', borderRadius: '6px' }}>↑ 12%</span>
               </div>
               <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '12px', fontWeight: '600', margin: '0 0 8px 0' }}>{card.label}</p>
               <h3 style={{ fontSize: '28px', fontWeight: '900', color: 'white', margin: 0 }}>
@@ -286,7 +284,7 @@ export default function SubscriptionsPage() {
 
                 {/* Amount */}
                 <div>
-                  <label className="block text-sm font-semibold text-gray-200 mb-2">Monthly Amount (₹)</label>
+                  <label className="block text-sm font-semibold text-gray-200 mb-2">Amount per billing period (₹)</label>
                   <input
                     type="number"
                     placeholder="0.00"
@@ -351,7 +349,7 @@ export default function SubscriptionsPage() {
 
         {/* Charts Section */}
         {subscriptions.length > 0 && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 gap-5">
             {/* Category Breakdown Pie Chart */}
             <div className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 border border-white/10 rounded-2xl p-6 backdrop-blur-md">
               <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">📊 Category Breakdown</h3>
@@ -392,35 +390,6 @@ export default function SubscriptionsPage() {
               </div>
             </div>
 
-            {/* Monthly Trend Line Chart */}
-            <div className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 border border-white/10 rounded-2xl p-6 backdrop-blur-md">
-              <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">📈 Monthly Trend</h3>
-              <div style={{ width: '100%', height: 300 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={trendData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.1)" />
-                    <XAxis dataKey="month" stroke="rgba(255, 255, 255, 0.5)" />
-                    <YAxis stroke="rgba(255, 255, 255, 0.5)" />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                        borderRadius: '8px',
-                      }}
-                      formatter={(value) => `₹${value.toLocaleString('en-IN')}`}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="cost"
-                      stroke="#a855f7"
-                      dot={{ fill: '#a855f7', r: 5 }}
-                      activeDot={{ r: 7 }}
-                      strokeWidth={2}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
           </div>
         )}
 
@@ -472,8 +441,9 @@ export default function SubscriptionsPage() {
 
                     {/* Amount */}
                     <div className="mb-4 pb-4 border-b border-white/5">
-                      <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Monthly Cost</p>
+                      <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Billing Amount</p>
                       <p className={`text-2xl font-bold ${colors.text}`}>₹{sub.amount.toLocaleString('en-IN')}</p>
+                      <p className="text-xs text-gray-400 mt-1 capitalize">per {sub.frequency.replace('ly', '')}</p>
                     </div>
 
                     {/* Next Billing & Actions */}

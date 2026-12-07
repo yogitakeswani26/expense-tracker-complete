@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { AuthService } from '../services/auth.service'
-import { SignupSchema, LoginSchema } from '../validators/schemas'
+import { SignupSchema, LoginSchema, RefreshTokenSchema, UpdateProfileSchema } from '../validators/schemas'
 import { asyncHandler, AppError } from '../middleware/errorHandler'
 import { authenticateToken } from '../middleware/auth'
 
@@ -36,11 +36,7 @@ router.post(
 router.post(
   '/refresh',
   asyncHandler(async (req, res) => {
-    const { refreshToken } = req.body
-
-    if (!refreshToken) {
-      throw new AppError('Refresh token required', 400)
-    }
+    const { refreshToken } = RefreshTokenSchema.parse(req.body)
 
     const accessToken = AuthService.refreshAccessToken(refreshToken)
 
@@ -61,16 +57,8 @@ router.put(
   '/profile',
   authenticateToken,
   asyncHandler(async (req, res) => {
-    const { name, age, phone, occupation, monthlyIncome, address, city, country, avatar } = req.body
-
-    // Basic validation
-    if (phone && !/^[0-9]{10}$/.test(phone)) {
-      throw new AppError('Invalid phone number. Must be 10 digits.', 400)
-    }
-
-    if (age && (age < 13 || age > 120)) {
-      throw new AppError('Age must be between 13 and 120.', 400)
-    }
+    const { name, age, phone, occupation, monthlyIncome, address, city, country, avatar } =
+      UpdateProfileSchema.parse(req.body)
 
     const result = await AuthService.updateProfile(req.userId!, {
       name,

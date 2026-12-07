@@ -16,4 +16,9 @@ router.get('/latest', asyncHandler(async (req: AuthRequest, res) => {
   res.json({ success: true, score })
 }))
 
+router.get('/history', asyncHandler(async (req: AuthRequest, res) => {
+  const scores = await HealthScoreService.getScoreHistory(req.userId!)
+  res.json({ success: true, scores })
+}))
+
 export default router

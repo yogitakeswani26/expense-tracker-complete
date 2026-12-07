@@ -22,10 +22,7 @@ export default function CustomCategories() {
   const [newName, setNewName] = useState('')
   const [newIcon, setNewIcon] = useState('📌')
   const [newColor, setNewColor] = useState('#7c3aed')
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
-  const [submitting, setSubmitting] = useState(false)
 
   const availableIcons = ['🍔', '🚗', '🎮', '⚡', '🛍️', '💊', '📚', '🏥', '✈️', '🎓', '💇', '🏠', '🎬', '📱', '🎵']
   const availableColors = ['#7c3aed', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#ec4899', '#14b8a6']
@@ -38,7 +35,6 @@ export default function CustomCategories() {
   const load = async () => {
     try {
       setLoading(true)
-      setError(null)
       const response = await categoriesAPI.getCustomCategories()
       if (response?.categories) {
         const formattedCategories = response.categories.map((cat: any) => ({
@@ -54,7 +50,6 @@ export default function CustomCategories() {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load categories'
       console.error('Error loading categories:', error)
-      setError(message)
       setToast({ message, type: 'error' })
     } finally {
       setLoading(false)
@@ -68,7 +63,6 @@ export default function CustomCategories() {
     }
 
     try {
-      setSubmitting(true)
       await categoriesAPI.createCategory(newName, newIcon, newColor, 'other', '')
       setToast({ message: 'Category created successfully', type: 'success' })
       setNewName('')
@@ -79,13 +73,11 @@ export default function CustomCategories() {
       const message = error instanceof Error ? error.message : 'Failed to create category'
       setToast({ message, type: 'error' })
     } finally {
-      setSubmitting(false)
     }
   }
 
   const handleDelete = async (id: string) => {
     try {
-      setSubmitting(true)
       await categoriesAPI.deleteCategory(id)
       setToast({ message: 'Category deleted successfully', type: 'success' })
       load()
@@ -93,7 +85,6 @@ export default function CustomCategories() {
       const message = error instanceof Error ? error.message : 'Failed to delete category'
       setToast({ message, type: 'error' })
     } finally {
-      setSubmitting(false)
     }
   }
 

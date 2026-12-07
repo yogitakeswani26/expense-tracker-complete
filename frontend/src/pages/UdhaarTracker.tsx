@@ -22,7 +22,6 @@ export default function UdhaarTracker() {
   const [newPerson, setNewPerson] = useState('')
   const [newAmount, setNewAmount] = useState('')
   const [newType, setNewType] = useState<'owe' | 'owed'>('owe')
-  const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -34,7 +33,6 @@ export default function UdhaarTracker() {
   const load = async () => {
     try {
       setLoading(true)
-      setError(null)
       const response = await udhaarAPI.getAll()
       if (response?.udhaar) {
         setUdhaarList(response.udhaar)
@@ -42,7 +40,6 @@ export default function UdhaarTracker() {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load udhaar'
       console.error('Error loading udhaar:', error)
-      setError(message)
       setToast({ message, type: 'error' })
     } finally {
       setLoading(false)

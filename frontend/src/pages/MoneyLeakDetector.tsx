@@ -19,7 +19,6 @@ export default function MoneyLeakDetector() {
   const { token } = useAuthStore()
   const [leaks, setLeaks] = useState<LeakItem[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
 
   useEffect(() => {
@@ -30,7 +29,6 @@ export default function MoneyLeakDetector() {
   const load = async () => {
     try {
       setLoading(true)
-      setError(null)
       const response = await moneyLeakAPI.analyze(500, 10)
 
       if (response?.data) {
@@ -72,7 +70,6 @@ export default function MoneyLeakDetector() {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load money leaks'
       console.error('Error loading leaks:', error)
-      setError(message)
       setToast({ message, type: 'error' })
     } finally {
       setLoading(false)

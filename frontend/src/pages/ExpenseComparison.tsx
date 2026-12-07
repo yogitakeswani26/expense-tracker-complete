@@ -4,7 +4,7 @@ import Sidebar from '../components/Sidebar'
 import { useAuthStore } from '../store/authStore'
 import { comparisonAPI } from '../api/comparisonAPI'
 import Toast from '../components/Toast'
-import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
+import { EXPENSE_CATEGORIES } from '../config/categories'
 
 interface MonthData {
   month: string
@@ -12,17 +12,29 @@ interface MonthData {
   categories: Record<string, number>
 }
 
+function getMonthKey(monthOffset: number) {
+  const date = new Date()
+  date.setDate(1)
+  date.setMonth(date.getMonth() - monthOffset)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+}
+
 export default function ExpenseComparison() {
   const navigate = useNavigate()
   const { token } = useAuthStore()
-  const [month1, setMonth1] = useState('November')
-  const [month2, setMonth2] = useState('December')
+  const [month1, setMonth1] = useState(getMonthKey(1))
+  const [month2, setMonth2] = useState(getMonthKey(0))
   const [comparison, setComparison] = useState<any>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
 
-  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  const months = Array.from({ length: 24 }, (_, offset) => {
+    const date = new Date()
+    date.setDate(1)
+    date.setMonth(date.getMonth() - offset)
+    const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+    return { value, label: date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) }
+  })
 
   const categoryIcons: Record<string, string> = {
     food: '🍔',
@@ -43,38 +55,37 @@ export default function ExpenseComparison() {
   const load = async () => {
     try {
       setLoading(true)
-      setError(null)
-      const response = await comparisonAPI.getComparison()
-
-      const categories = ['food', 'transport', 'entertainment', 'utilities', 'shopping', 'health', 'education', 'other']
+      const response = await comparisonAPI.getComparison(month1, month2)
+      const categories = response.byCategory.comparison
+      const selectedMonth1 = months.find((month) => month.value === month1)?.label || month1
+      const selectedMonth2 = months.find((month) => month.value === month2)?.label || month2
 
       const monthData1: MonthData = {
-        month: month1,
-        total: response?.summary?.total || 0,
-        categories: response?.categories || {}
+        month: selectedMonth1,
+        total: response.comparison.totalExpense1,
+        categories: response.byCategory.month1,
       }
 
       const monthData2: MonthData = {
-        month: month2,
-        total: response?.summary?.total || 0,
-        categories: response?.categories || {}
+        month: selectedMonth2,
+        total: response.comparison.totalExpense2,
+        categories: response.byCategory.month2,
       }
 
-      const comparison: Record<string, any> = {}
-      categories.forEach(cat => {
-        const val1 = monthData1.categories[cat] || 0
-        const val2 = monthData2.categories[cat] || 0
-        const diff = val2 - val1
-        const percentage = val1 > 0 ? ((diff / val1) * 100).toFixed(1) : '0'
-
-        comparison[cat] = {
-          month1: val1,
-          month2: val2,
-          difference: diff,
-          percentage: parseFloat(percentage),
-          icon: categoryIcons[cat]
-        }
-      })
+      const comparison = Object.fromEntries(
+        Object.entries(categories).map(([category, values]) => {
+          const categoryConfig = Object.values(EXPENSE_CATEGORIES).find(
+            (config) => config.label.toLowerCase() === category.toLowerCase()
+          )
+          return [category, {
+            month1: values.month1,
+            month2: values.month2,
+            difference: values.change,
+            percentage: values.changePercent,
+            icon: categoryConfig?.icon || categoryIcons[category.toLowerCase()] || '📦',
+          }]
+        })
+      )
 
       setComparison({
         month1: monthData1,
@@ -84,7 +95,6 @@ export default function ExpenseComparison() {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load comparison'
       console.error('Error loading comparison:', error)
-      setError(message)
       setToast({ message, type: 'error' })
     } finally {
       setLoading(false)
@@ -154,7 +164,7 @@ export default function ExpenseComparison() {
                 transition: 'all 0.3s'
               }}
             >
-              {months.map(m => <option key={m} value={m}>{m}</option>)}
+              {months.map((month) => <option key={month.value} value={month.value}>{month.label}</option>)}
             </select>
             <p style={{ fontSize: '24px', fontWeight: '700', color: '#7c3aed', marginTop: '12px' }}>
               ₹{comparison?.month1?.total?.toLocaleString('en-IN')}
@@ -187,7 +197,7 @@ export default function ExpenseComparison() {
                 transition: 'all 0.3s'
               }}
             >
-              {months.map(m => <option key={m} value={m}>{m}</option>)}
+              {months.map((month) => <option key={month.value} value={month.value}>{month.label}</option>)}
             </select>
             <p style={{ fontSize: '24px', fontWeight: '700', color: '#7c3aed', marginTop: '12px' }}>
               ₹{comparison?.month2?.total?.toLocaleString('en-IN')}
@@ -299,13 +309,13 @@ export default function ExpenseComparison() {
                     gap: '12px'
                   }}>
                     <div style={{ flex: 1 }}>
-                      <p style={{ fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>{month1}</p>
+                      <p style={{ fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>{comparison.month1.month}</p>
                       <p style={{ fontSize: '16px', fontWeight: '700', color: '#7c3aed' }}>
                         ₹{data.month1}
                       </p>
                     </div>
                     <div style={{ flex: 1 }}>
-                      <p style={{ fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>{month2}</p>
+                      <p style={{ fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>{comparison.month2.month}</p>
                       <p style={{ fontSize: '16px', fontWeight: '700', color: '#7c3aed' }}>
                         ₹{data.month2}
                       </p>

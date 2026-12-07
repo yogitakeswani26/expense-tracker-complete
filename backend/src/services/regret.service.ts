@@ -5,7 +5,7 @@ export class RegretService {
   static async addRegret(userId: string, data: any) {
     const regret = new RegretEntry({
       userId,
-      expenseId: data.expenseId,
+      expenseId: data.expenseId || undefined,
       amount: new Decimal(data.amount),
       category: data.category,
       description: data.description,
@@ -30,11 +30,24 @@ export class RegretService {
     }
 
     const avgRegretLevel = regrets.length > 0 ? regrets.reduce((sum, r) => sum + r.regretLevel, 0) / regrets.length : 0
+    const amounts = regrets.map((regret) => (
+      regret.amount instanceof Decimal ? regret.amount.toNumber() : Number(regret.amount)
+    ))
+    const countsByCategory = regrets.reduce<Record<string, number>>((counts, regret) => {
+      counts[regret.category] = (counts[regret.category] || 0) + 1
+      return counts
+    }, {})
+    const mostRegrattedCategory = Object.entries(countsByCategory)
+      .sort(([, countA], [, countB]) => countB - countA)[0]?.[0] || 'none'
 
     return {
       totalRegrettedAmount: totalAmount.toNumber(),
+      totalEntries: regrets.length,
       totalRegrets: regrets.length,
-      averageRegretLevel: avgRegretLevel.toFixed(1),
+      averageRegretLevel: avgRegretLevel,
+      highestRegret: amounts.length > 0 ? Math.max(...amounts) : 0,
+      lowestRegret: amounts.length > 0 ? Math.min(...amounts) : 0,
+      mostRegrattedCategory,
       categories: [...new Set(regrets.map((r) => r.category))],
     }
   }

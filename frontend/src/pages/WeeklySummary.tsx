@@ -19,7 +19,6 @@ export default function WeeklySummary() {
   const [weekData, setWeekData] = useState<DayData[]>([])
   const [loading, setLoading] = useState(true)
   const [currentWeek, setCurrentWeek] = useState(0)
-  const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
 
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -32,7 +31,6 @@ export default function WeeklySummary() {
   const load = async () => {
     try {
       setLoading(true)
-      setError(null)
       const today = new Date()
       const startDate = new Date(today)
       startDate.setDate(today.getDate() - today.getDay() + 1 + currentWeek * 7)
@@ -65,7 +63,6 @@ export default function WeeklySummary() {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load weekly data'
       console.error('Error loading week data:', error)
-      setError(message)
       setToast({ message, type: 'error' })
     } finally {
       setLoading(false)

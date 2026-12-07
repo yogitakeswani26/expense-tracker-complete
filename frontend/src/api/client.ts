@@ -1,8 +1,7 @@
 import axios from 'axios'
 
-// DIRECT API URL - No detection, no caching issues
-// Updated: 2026-12-02 12:50 (force cache bust)
-export const API_BASE_URL = 'https://expense-tracker-backend-2c6u.onrender.com/api/v1'
+const configuredApiUrl = import.meta.env.VITE_API_URL
+export const API_BASE_URL = (configuredApiUrl || 'https://expense-tracker-backend-2c6u.onrender.com/api/v1').replace(/\/$/, '')
 
 // Debug logging
 console.log('✅ FINAL API URL:', API_BASE_URL)
