@@ -11,9 +11,15 @@ export const EXPENSE_CATEGORIES = {
     subcategories: [
       { id: 'restaurant', label: 'Restaurants' },
       { id: 'groceries', label: 'Groceries' },
+      { id: 'produce', label: 'Vegetables & Fruits' },
+      { id: 'dairy', label: 'Milk & Dairy' },
+      { id: 'staples', label: 'Daily Staples' },
       { id: 'coffee', label: 'Coffee & Snacks' },
       { id: 'delivery', label: 'Food Delivery' },
-      { id: 'snacks', label: 'Fast Food' }
+      { id: 'snacks', label: 'Fast Food' },
+      { id: 'bakery', label: 'Bakery' },
+      { id: 'meal-prep', label: 'Meal Prep' },
+      { id: 'bars', label: 'Bars & Clubs' }
     ]
   },
   transport: {
@@ -30,7 +36,11 @@ export const EXPENSE_CATEGORIES = {
       { id: 'taxi', label: 'Taxi/Uber' },
       { id: 'public', label: 'Public Transport' },
       { id: 'maintenance', label: 'Car Maintenance' },
-      { id: 'insurance', label: 'Car Insurance' }
+      { id: 'insurance', label: 'Car Insurance' },
+      { id: 'flight', label: 'Flight Tickets' },
+      { id: 'train', label: 'Train Tickets' },
+      { id: 'bus', label: 'Bus Tickets' },
+      { id: 'inspection', label: 'Vehicle Inspection' }
     ]
   },
   entertainment: {
@@ -43,10 +53,14 @@ export const EXPENSE_CATEGORIES = {
     solidGradient: 'linear-gradient(135deg, #f97316 0%, #c2410c 100%)',
     subcategories: [
       { id: 'movies', label: 'Movies & Theater' },
+      { id: 'streaming', label: 'Streaming Services' },
       { id: 'gaming', label: 'Gaming' },
+      { id: 'concerts', label: 'Concerts & Live Events' },
       { id: 'music', label: 'Music & Audio' },
       { id: 'hobbies', label: 'Hobbies' },
-      { id: 'sports', label: 'Sports Events' }
+      { id: 'sports', label: 'Sports Events' },
+      { id: 'recreation', label: 'Recreation' },
+      { id: 'vacation', label: 'Vacation & Travel' }
     ]
   },
   utilities: {
@@ -62,7 +76,11 @@ export const EXPENSE_CATEGORIES = {
       { id: 'water', label: 'Water' },
       { id: 'internet', label: 'Internet & WiFi' },
       { id: 'gas', label: 'Gas/Heating' },
-      { id: 'subscriptions', label: 'Subscriptions' }
+      { id: 'phone', label: 'Phone Bill' },
+      { id: 'subscriptions', label: 'Subscriptions' },
+      { id: 'trash', label: 'Trash & Recycling' },
+      { id: 'tv', label: 'TV Services' },
+      { id: 'cable', label: 'Cable & Broadband' }
     ]
   },
   shopping: {
@@ -77,7 +95,31 @@ export const EXPENSE_CATEGORIES = {
       { id: 'clothing', label: 'Clothing & Apparel' },
       { id: 'electronics', label: 'Electronics & Gadgets' },
       { id: 'home', label: 'Home Goods' },
+      { id: 'books', label: 'Books & Media' },
+      { id: 'furniture', label: 'Furniture' },
+      { id: 'sports', label: 'Sports & Outdoors' },
+      { id: 'shoes', label: 'Shoes & Accessories' },
       { id: 'personal', label: 'Beauty Products' },
+      { id: 'toys', label: 'Toys & Games' }
+    ]
+  },
+  housing: {
+    label: 'Housing',
+    icon: '🏠',
+    color: 'from-amber-500 to-amber-700',
+    borderColor: 'border-amber-400/50',
+    bgColor: 'rgba(245, 158, 11, 0.15)',
+    solidColor: '#f59e0b',
+    solidGradient: 'linear-gradient(135deg, #f59e0b 0%, #b45309 100%)',
+    subcategories: [
+      { id: 'rent', label: 'Rent/Mortgage' },
+      { id: 'property-tax', label: 'Property Tax' },
+      { id: 'home-repair', label: 'Home Repair & Maintenance' },
+      { id: 'utilities-setup', label: 'Utilities Setup' },
+      { id: 'furnishing', label: 'Furnishing' },
+      { id: 'home-improvement', label: 'Home Improvement' },
+      { id: 'cleaning', label: 'Cleaning Supplies' },
+      { id: 'pest-control', label: 'Pest Control' }
     ]
   },
   health: {
@@ -93,7 +135,49 @@ export const EXPENSE_CATEGORIES = {
       { id: 'medicines', label: 'Pharmacy & Medicines' },
       { id: 'gym', label: 'Fitness & Gym' },
       { id: 'dental', label: 'Dental Care' },
-      { id: 'wellness', label: 'Wellness & Spa' }
+      { id: 'vision', label: 'Vision & Glasses' },
+      { id: 'wellness', label: 'Wellness & Spa' },
+      { id: 'mental-health', label: 'Mental Health' },
+      { id: 'lab-tests', label: 'Lab Tests' },
+      { id: 'hospital', label: 'Hospital' },
+      { id: 'health-insurance', label: 'Health Insurance' }
+    ]
+  },
+  insurance: {
+    label: 'Insurance',
+    icon: '🛡️',
+    color: 'from-indigo-500 to-indigo-700',
+    borderColor: 'border-indigo-400/50',
+    bgColor: 'rgba(99, 102, 241, 0.15)',
+    solidColor: '#6366f1',
+    solidGradient: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
+    subcategories: [
+      { id: 'health-insurance', label: 'Health Insurance' },
+      { id: 'auto-insurance', label: 'Auto Insurance' },
+      { id: 'home-insurance', label: 'Home Insurance' },
+      { id: 'life-insurance', label: 'Life Insurance' },
+      { id: 'travel-insurance', label: 'Travel Insurance' },
+      { id: 'pet-insurance', label: 'Pet Insurance' },
+      { id: 'business-insurance', label: 'Business Insurance' },
+      { id: 'disability-insurance', label: 'Disability Insurance' }
+    ]
+  },
+  personal: {
+    label: 'Personal Care',
+    icon: '💇',
+    color: 'from-teal-500 to-teal-700',
+    borderColor: 'border-teal-400/50',
+    bgColor: 'rgba(20, 184, 166, 0.15)',
+    solidColor: '#14b8a6',
+    solidGradient: 'linear-gradient(135deg, #14b8a6 0%, #0f766e 100%)',
+    subcategories: [
+      { id: 'parlour', label: 'Salon / Parlour' },
+      { id: 'haircut', label: 'Hair Salon & Cuts' },
+      { id: 'spa', label: 'Spa & Massage' },
+      { id: 'grooming', label: 'Grooming & Haircare' },
+      { id: 'hygiene', label: 'Personal Hygiene' },
+      { id: 'makeup', label: 'Makeup & Cosmetics' },
+      { id: 'skincare', label: 'Skincare' }
     ]
   },
   education: {

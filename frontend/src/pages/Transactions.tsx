@@ -131,12 +131,19 @@ export default function Transactions() {
   const totalSpent = filteredExpenses.reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0)
   const avgTransaction = filteredExpenses.length > 0 ? totalSpent / filteredExpenses.length : 0
   const thisMonthCount = filteredExpenses.filter(e => new Date(e.date).getMonth() === new Date().getMonth()).length
-  const categoryBreakdown = categories.map(cat => ({
-    name: cat.charAt(0).toUpperCase() + cat.slice(1),
-    count: filteredExpenses.filter(exp => exp.category === cat).length,
-    total: filteredExpenses.filter(exp => exp.category === cat).reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0),
-    color: categoryColors[cat as keyof typeof categoryColors]
-  }))
+  const categoryBreakdown = categories.map((cat) => {
+    const config = EXPENSE_CATEGORIES[cat as keyof typeof EXPENSE_CATEGORIES]
+    const matchingExpenses = filteredExpenses.filter(
+      (expense) => expense.category === cat || expense.main_category === config.label
+    )
+    return {
+      id: cat,
+      name: config.label,
+      count: matchingExpenses.length,
+      total: matchingExpenses.reduce((sum, expense) => sum + (parseFloat(expense.amount) || 0), 0),
+      color: categoryColors[cat],
+    }
+  })
 
   if (loading) return <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27' }}><Sidebar /><div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div></div></div>
 
@@ -388,8 +395,8 @@ export default function Transactions() {
                     mode="expense"
                     selectedCategory={formData.category}
                     selectedSubcategory={formData.subcategory}
-                    onCategoryChange={(cat) => setFormData({ ...formData, category: cat, subcategory: '' })}
-                    onSubcategoryChange={(subcat) => setFormData({ ...formData, subcategory: subcat })}
+                    onCategoryChange={(cat) => setFormData((current) => ({ ...current, category: cat, subcategory: '' }))}
+                    onSubcategoryChange={(subcat) => setFormData((current) => ({ ...current, subcategory: subcat }))}
                   />
                 </div>
                 <button
@@ -542,7 +549,7 @@ export default function Transactions() {
                 <p style={{ color: '#6b7280', gridColumn: '1 / -1', textAlign: 'center', padding: '32px', fontSize: '14px' }}>No expenses in any category yet</p>
               ) : (
               categoryBreakdown.filter(cat => cat.count > 0).map((cat, i) => {
-                const catConfig = getCategoryConfig(cat.name.toLowerCase())
+                const catConfig = getCategoryConfig(cat.id)
                 return (
                   <div key={i} style={{
                     background: `linear-gradient(135deg, ${catConfig?.solidColor || '#8b5cf6'}20 0%, rgba(255, 255, 255, 0.03) 100%)`,

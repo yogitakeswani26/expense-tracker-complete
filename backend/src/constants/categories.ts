@@ -14,6 +14,9 @@ export const EXPENSE_CATEGORIES = {
     subcategories: [
       'Restaurants',
       'Groceries',
+      'Vegetables & Fruits',
+      'Milk & Dairy',
+      'Daily Staples',
       'Coffee & Snacks',
       'Food Delivery',
       'Bars & Clubs',
@@ -173,6 +176,7 @@ export const EXPENSE_CATEGORIES = {
     description: 'Salon, grooming, personal hygiene, and self-care items',
     subcategories: [
       'Hair Salon & Cuts',
+      'Salon / Parlour',
       'Spa & Massage',
       'Grooming & Haircare',
       'Personal Hygiene',
@@ -489,8 +493,11 @@ export const mapLegacyCategory = (legacyCategory: string): { main_category: stri
     return { main_category: 'Insurance', sub_category: 'Health Insurance' };
   }
   // Personal Care
-  if (['personal', 'salon', 'spa', 'grooming', 'hair', 'beauty'].includes(legacy)) {
-    return { main_category: 'Personal Care', sub_category: 'Hair Salon & Cuts' };
+  if (['personal', 'salon', 'parlour', 'spa', 'grooming', 'hair', 'beauty'].includes(legacy)) {
+    return {
+      main_category: 'Personal Care',
+      sub_category: legacy === 'parlour' ? 'Salon / Parlour' : 'Hair Salon & Cuts',
+    };
   }
   // Gifts
   if (['gifts', 'gift', 'charity', 'donation', 'donate', 'celebration'].includes(legacy)) {
