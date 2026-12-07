@@ -4,6 +4,7 @@ import Sidebar from '../components/Sidebar'
 import { analyticsAPI } from '../api/analytics'
 import { useAuthStore } from '../store/authStore'
 import type { CategoryAnalysis } from '../types'
+import { compareLatestMonthToPreviousAverage, formatCompactInr } from '../utils/analyticsMetrics'
 
 type TimePeriod = '1M' | '3M' | '6M' | '1Y'
 
@@ -58,15 +59,6 @@ export default function AnalyticsPage() {
     }))
   }
 
-  // Calculate trend prediction
-  const getTrendPrediction = () => {
-    if (!trends || trends.length === 0) return null
-    const lastExpense = trends[trends.length - 1]?.expense || 0
-    const avgExpense = trends.reduce((sum, t) => sum + (t.expense || 0), 0) / Math.max(1, trends.length)
-    const trendPercent = avgExpense > 0 ? Math.round(((lastExpense - avgExpense) / avgExpense) * 100) : 0
-    return { prediction: lastExpense, change: trendPercent }
-  }
-
   // Get top spending categories
   const getTopCategories = () => {
     if (!categories) return []
@@ -82,8 +74,21 @@ export default function AnalyticsPage() {
 
   // Get heatmap visualization
   const heatmapData = getHeatmapData()
-  const trendPrediction = getTrendPrediction()
+  const expenseTrend = compareLatestMonthToPreviousAverage(trends)
+  const priorMonthExpenses = trends.slice(0, -1).map((trend) => Number(trend.expense) || 0)
+  const highestPriorMonth = priorMonthExpenses.length > 0 ? Math.max(...priorMonthExpenses) : null
   const topCategories = getTopCategories()
+  const trendRecommendation = expenseTrend.direction === 'insufficient'
+    ? 'Select at least two months to compare spending.'
+    : expenseTrend.direction === 'new'
+      ? 'This is new spending in the selected range. More history is needed for a reliable comparison.'
+      : expenseTrend.direction === 'increasing'
+        ? 'Current month-to-date spending is above the previous-month average. Review recent expenses before month-end.'
+        : expenseTrend.direction === 'decreasing'
+          ? 'Current month-to-date spending is below the previous-month average.'
+          : expenseTrend.currentExpense === 0
+            ? 'No spending was recorded in the latest month.'
+            : 'Current month-to-date spending is close to the previous-month average.'
 
   if (loading) {
     return (
@@ -98,7 +103,7 @@ export default function AnalyticsPage() {
       <Sidebar />
       <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
         {/* Header */}
-        <header style={{ padding: '24px 32px', borderBottom: '1px solid rgba(255,255,255,0.1)', position: 'sticky', top: 0, zIndex: 10 }}>
+        <header style={{ padding: '24px 32px', borderBottom: '1px solid rgba(255,255,255,0.1)', position: 'sticky', top: 0, zIndex: 10, backgroundColor: 'rgba(10, 14, 39, 0.96)', backdropFilter: 'blur(10px)' }}>
         <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h1 style={{ fontSize: '32px', fontWeight: 'bold', color: 'white' }}>📊 Financial Analytics</h1>
@@ -175,26 +180,26 @@ export default function AnalyticsPage() {
           </div>
         )}
 
-        {/* 5 Stat Cards */}
+        {/* Summary cards */}
         {summary && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginBottom: '32px' }}>
-            {/* Total Spending */}
+            {/* Transactions */}
             <div
               style={{
-                background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.05) 100%)',
-                border: '1px solid rgba(239, 68, 68, 0.3)',
+                background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(99, 102, 241, 0.05) 100%)',
+                border: '1px solid rgba(99, 102, 241, 0.3)',
                 borderRadius: '16px',
                 padding: '20px',
                 backdropFilter: 'blur(10px)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                <span style={{ fontSize: '24px' }}>💸</span>
-                <span style={{ fontSize: '12px', fontWeight: 'bold', backgroundColor: 'rgba(239, 68, 68, 0.3)', padding: '4px 8px', borderRadius: '4px', color: '#fca5a5' }}>Total</span>
+                <span style={{ fontSize: '24px' }}>🧾</span>
+                <span style={{ fontSize: '12px', fontWeight: 'bold', backgroundColor: 'rgba(99, 102, 241, 0.3)', padding: '4px 8px', borderRadius: '4px', color: '#c7d2fe' }}>Count</span>
               </div>
-              <p style={{ fontSize: '12px', fontWeight: '600', color: '#9ca3af', marginBottom: '4px' }}>TOTAL SPENDING</p>
+              <p style={{ fontSize: '12px', fontWeight: '600', color: '#9ca3af', marginBottom: '4px' }}>TRANSACTIONS</p>
               <p style={{ fontSize: '24px', fontWeight: 'bold', color: 'white' }}>
-                ₹{summary.totalExpense?.toLocaleString('en-IN', { maximumFractionDigits: 0 }) || 0}
+                {Number(summary.transactionCount || 0).toLocaleString('en-IN')}
               </p>
             </div>
 
@@ -252,29 +257,9 @@ export default function AnalyticsPage() {
                 <span style={{ fontSize: '24px' }}>💎</span>
                 <span style={{ fontSize: '12px', fontWeight: 'bold', backgroundColor: 'rgba(59, 130, 246, 0.3)', padding: '4px 8px', borderRadius: '4px', color: '#93c5fd' }}>Savings</span>
               </div>
-              <p style={{ fontSize: '12px', fontWeight: '600', color: '#9ca3af', marginBottom: '4px' }}>TOTAL SAVINGS</p>
+              <p style={{ fontSize: '12px', fontWeight: '600', color: '#9ca3af', marginBottom: '4px' }}>NET SAVINGS</p>
               <p style={{ fontSize: '24px', fontWeight: 'bold', color: summary.savings >= 0 ? '#86efac' : '#fca5a5' }}>
                 ₹{summary.savings?.toLocaleString('en-IN', { maximumFractionDigits: 0 }) || 0}
-              </p>
-            </div>
-
-            {/* Trend */}
-            <div
-              style={{
-                background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.1) 0%, rgba(168, 85, 247, 0.05) 100%)',
-                border: '1px solid rgba(168, 85, 247, 0.3)',
-                borderRadius: '16px',
-                padding: '20px',
-                backdropFilter: 'blur(10px)',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                <span style={{ fontSize: '24px' }}>📊</span>
-                <span style={{ fontSize: '12px', fontWeight: 'bold', backgroundColor: 'rgba(168, 85, 247, 0.3)', padding: '4px 8px', borderRadius: '4px', color: '#d8b4fe' }}>Trend</span>
-              </div>
-              <p style={{ fontSize: '12px', fontWeight: '600', color: '#9ca3af', marginBottom: '4px' }}>TREND (Last Month)</p>
-              <p style={{ fontSize: '24px', fontWeight: 'bold', color: trendPrediction && trendPrediction.change >= 0 ? '#fca5a5' : '#86efac' }}>
-                {trendPrediction && trendPrediction.change >= 0 ? '↑' : '↓'} {Math.abs(trendPrediction?.change || 0)}%
               </p>
             </div>
           </div>
@@ -302,19 +287,19 @@ export default function AnalyticsPage() {
                   <div style={{ marginBottom: '12px' }}>
                     <p style={{ fontSize: '11px', color: '#d1d5db', marginBottom: '4px' }}>Income</p>
                     <p style={{ fontSize: '16px', fontWeight: 'bold', color: '#86efac' }}>
-                      ₹{(trend.income / 1000).toFixed(1)}K
+                      {formatCompactInr(trend.income)}
                     </p>
                   </div>
                   <div style={{ marginBottom: '12px' }}>
                     <p style={{ fontSize: '11px', color: '#d1d5db', marginBottom: '4px' }}>Expense</p>
                     <p style={{ fontSize: '16px', fontWeight: 'bold', color: '#fca5a5' }}>
-                      ₹{(trend.expense / 1000).toFixed(1)}K
+                      {formatCompactInr(trend.expense)}
                     </p>
                   </div>
                   <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '8px' }}>
                     <p style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '4px' }}>Savings</p>
                     <p style={{ fontSize: '14px', fontWeight: 'bold', color: trend.savings >= 0 ? '#86efac' : '#fca5a5' }}>
-                      {trend.savings >= 0 ? '+' : '−'}₹{(Math.abs(trend.savings) / 1000).toFixed(1)}K
+                      {trend.savings >= 0 ? '+' : '−'}{formatCompactInr(Math.abs(trend.savings))}
                     </p>
                   </div>
                 </div>
@@ -357,7 +342,7 @@ export default function AnalyticsPage() {
                         />
                         <div>
                           <p style={{ fontSize: '13px', color: '#d1d5db', marginBottom: '2px', textTransform: 'capitalize' }}>{category}</p>
-                          <p style={{ fontSize: '12px', color: '#9ca3af' }}>{data.percentage?.toFixed(1) || 0}% (₹{(data.total / 1000).toFixed(1)}K)</p>
+                          <p style={{ fontSize: '12px', color: '#9ca3af' }}>{data.percentage?.toFixed(1) || 0}% ({formatCompactInr(data.total)})</p>
                         </div>
                       </div>
                     )
@@ -372,7 +357,7 @@ export default function AnalyticsPage() {
                   <div>
                     <p style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '4px' }}>Avg per Category</p>
                     <p style={{ fontSize: '16px', fontWeight: 'bold', color: 'white' }}>
-                      ₹{(summary.totalExpense / Math.max(1, Object.keys(categories).length) / 1000).toFixed(1)}K
+                      {formatCompactInr(summary.totalExpense / Math.max(1, Object.keys(categories).length))}
                     </p>
                   </div>
                 </div>
@@ -424,7 +409,7 @@ export default function AnalyticsPage() {
                     }}
                   >
                     <p style={{ fontSize: '12px', fontWeight: '600', color: '#d1d5db', marginBottom: '4px' }}>{data.day}</p>
-                    <p style={{ fontSize: '12px', color: '#9ca3af' }}>₹{data.spending}</p>
+                    <p style={{ fontSize: '12px', color: '#9ca3af' }}>{formatCompactInr(data.spending)}</p>
                   </div>
                 )
               })}
@@ -435,7 +420,7 @@ export default function AnalyticsPage() {
           </div>
         </div>
 
-        {/* Bottom Row - Top Spending & Trend Prediction */}
+        {/* Bottom Row - Top Spending & Trend Analysis */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
           {/* Top Spending Categories */}
           <div
@@ -469,13 +454,13 @@ export default function AnalyticsPage() {
                       }}
                     />
                   </div>
-                  <p style={{ fontSize: '12px', color: '#9ca3af', marginTop: '4px' }}>₹{(cat.value / 1000).toFixed(1)}K</p>
+                  <p style={{ fontSize: '12px', color: '#9ca3af', marginTop: '4px' }}>{formatCompactInr(cat.value)}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Trend Predictions */}
+          {/* Spending Trend */}
           <div
             style={{
               background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(139, 92, 246, 0.05) 100%)',
@@ -486,36 +471,40 @@ export default function AnalyticsPage() {
             }}
           >
             <h2 style={{ fontSize: '18px', fontWeight: 'bold', color: 'white', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              🔮 Trend Predictions
+              📉 Spending Trend
             </h2>
             <div>
               <div style={{ marginBottom: '20px', padding: '16px', backgroundColor: 'rgba(139, 92, 246, 0.1)', borderRadius: '12px', border: '1px solid rgba(139, 92, 246, 0.2)' }}>
-                <p style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '8px' }}>Predicted Next Month Spending</p>
+                <p style={{ fontSize: '12px', color: '#9ca3af', marginBottom: '8px' }}>Latest Month-to-Date Spending</p>
                 <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#c4b5fd' }}>
-                  ₹{trendPrediction && (trendPrediction.prediction / 1000).toFixed(1)}K
+                  {formatCompactInr(expenseTrend.currentExpense)}
                 </p>
-                <p style={{ fontSize: '12px', color: trendPrediction && trendPrediction.change >= 0 ? '#fca5a5' : '#86efac', marginTop: '8px' }}>
-                  {trendPrediction && trendPrediction.change >= 0 ? '↑ Increasing' : '↓ Decreasing'} by {Math.abs(trendPrediction?.change || 0)}%
+                <p style={{
+                  fontSize: '12px',
+                  color: expenseTrend.direction === 'increasing' ? '#fca5a5' : expenseTrend.direction === 'decreasing' ? '#86efac' : '#c4b5fd',
+                  marginTop: '8px',
+                }}>
+                  {expenseTrend.label}
                 </p>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div style={{ padding: '12px', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: '8px' }}>
-                  <p style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '4px' }}>Monthly Average</p>
+                  <p style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '4px' }}>Prior-Month Average</p>
                   <p style={{ fontSize: '14px', fontWeight: 'bold', color: 'white' }}>
-                    ₹{trends.length > 0 ? ((trends.reduce((sum, t) => sum + (t.expense || 0), 0) / trends.length) / 1000).toFixed(1) : 0}K
+                    {expenseTrend.previousAverage === null ? '—' : formatCompactInr(expenseTrend.previousAverage)}
                   </p>
                 </div>
                 <div style={{ padding: '12px', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: '8px' }}>
-                  <p style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '4px' }}>Highest Month</p>
+                  <p style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '4px' }}>Highest Prior Month</p>
                   <p style={{ fontSize: '14px', fontWeight: 'bold', color: '#fca5a5' }}>
-                    ₹{trends.length > 0 ? (Math.max(...trends.map(t => t.expense || 0)) / 1000).toFixed(1) : 0}K
+                    {highestPriorMonth === null ? '—' : formatCompactInr(highestPriorMonth)}
                   </p>
                 </div>
               </div>
               <div style={{ marginTop: '12px', padding: '12px', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: '8px' }}>
                 <p style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '4px' }}>Recommendation</p>
                 <p style={{ fontSize: '12px', color: '#d1d5db' }}>
-                  {trendPrediction && trendPrediction.change >= 5 ? 'Your spending is increasing. Consider reviewing your budget.' : 'Your spending is stable. Keep up the good habits!'}
+                  {trendRecommendation}
                 </p>
               </div>
             </div>
