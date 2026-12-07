@@ -100,11 +100,11 @@ export default function SavingsGoals() {
     }
   }
 
-  const handleDeleteGoal = async (_id: string) => {
+  const handleDeleteGoal = async (id: string) => {
     if (confirm('Are you sure you want to delete this goal?')) {
       try {
         setError('')
-        await goalsAPI.create({ name: 'temp' } as any) // Note: API might need delete endpoint
+        await goalsAPI.delete(id)
         setSuccess('Goal deleted successfully!')
         setTimeout(() => setSuccess(''), 3000)
         await loadGoals()

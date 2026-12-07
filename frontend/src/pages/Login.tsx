@@ -18,24 +18,35 @@ export default function Login() {
     setError('')
 
     // Client-side validation
-    if (!email.trim()) {
+    const normalizedEmail = email.trim()
+    const normalizedName = name.trim()
+
+    if (!normalizedEmail) {
       setError('Email is required')
       return
     }
-    if (!email.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       setError('Please enter a valid email')
       return
     }
-    if (!password.trim()) {
+    if (!password) {
       setError('Password is required')
       return
     }
-    if (password.length < 8) {
+    if (isSignup && password.length < 8) {
       setError('Password must be at least 8 characters')
       return
     }
-    if (isSignup && !name.trim()) {
-      setError('Name is required')
+    if (isSignup && !/[A-Z]/.test(password)) {
+      setError('Password must include at least one uppercase letter')
+      return
+    }
+    if (isSignup && !/[0-9]/.test(password)) {
+      setError('Password must include at least one number')
+      return
+    }
+    if (isSignup && normalizedName.length < 2) {
+      setError('Name must be at least 2 characters')
       return
     }
 
@@ -43,8 +54,8 @@ export default function Login() {
 
     try {
       const data = isSignup
-        ? await authAPI.signup(email, password, name)
-        : await authAPI.login(email, password)
+        ? await authAPI.signup(normalizedEmail, password, normalizedName)
+        : await authAPI.login(normalizedEmail, password)
 
       if (data.success && data.accessToken) {
         setToken(data.accessToken)
@@ -55,8 +66,21 @@ export default function Login() {
       } else {
         setError(data.error || 'Authentication failed')
       }
-    } catch (err: any) {
-      setError(err.response?.data?.error || err.message || 'Connection error. Try again.')
+    } catch (err: unknown) {
+      const apiError = err as {
+        response?: { data?: { error?: string; details?: Array<{ message?: string }> } }
+        message?: string
+      }
+      const validationDetails = apiError.response?.data?.details
+        ?.map((detail) => detail.message)
+        .filter((message): message is string => Boolean(message))
+        .join(', ')
+      setError(
+        validationDetails ||
+        apiError.response?.data?.error ||
+        apiError.message ||
+        'Connection error. Try again.',
+      )
     } finally {
       setLoading(false)
     }

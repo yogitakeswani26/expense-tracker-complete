@@ -3,7 +3,7 @@ import { AnalyticsService } from '../services/analytics.service'
 import { WeeklySummaryService } from '../services/weekly-summary.service'
 import { ExpenseComparisonService } from '../services/expense-comparison.service'
 import { SpendingInsightService } from '../services/spending-insight.service'
-import { GetAnalyticsSchema } from '../validators/schemas'
+import { GetAnalyticsSchema, GetAnalyticsTrendSchema, GetWeeklySummarySchema } from '../validators/schemas'
 import { asyncHandler } from '../middleware/errorHandler'
 import { authenticateToken, AuthRequest } from '../middleware/auth'
 
@@ -18,36 +18,33 @@ router.get('/overview', asyncHandler(async (req: AuthRequest, res) => {
 
 // GET SPENDING BREAKDOWN
 router.get('/spending', asyncHandler(async (req: AuthRequest, res) => {
-  const { startDate, endDate } = req.query
+  const { startDate, endDate } = GetAnalyticsSchema.parse(req.query)
   const breakdown = await AnalyticsService.getSpendingBreakdown(req.userId!, {
-    startDate: startDate ? new Date(startDate as string) : undefined,
-    endDate: endDate ? new Date(endDate as string) : undefined,
+    startDate: startDate ? new Date(startDate) : undefined,
+    endDate: endDate ? new Date(endDate) : undefined,
   })
   res.json({ success: true, breakdown })
 }))
 
 // GET CATEGORY ANALYSIS
 router.get('/categories', asyncHandler(async (req: AuthRequest, res) => {
-  const { startDate, endDate } = req.query
+  const { startDate, endDate } = GetAnalyticsSchema.parse(req.query)
   const categories = await AnalyticsService.getCategoryAnalysis(req.userId!, {
-    startDate: startDate ? new Date(startDate as string) : undefined,
-    endDate: endDate ? new Date(endDate as string) : undefined,
+    startDate: startDate ? new Date(startDate) : undefined,
+    endDate: endDate ? new Date(endDate) : undefined,
   })
   res.json({ success: true, categories })
 }))
 
 // GET MONTHLY TREND
 router.get('/trends', asyncHandler(async (req: AuthRequest, res) => {
-  const { months = '6' } = req.query
-  const trends = await AnalyticsService.getMonthlyTrend(req.userId!, parseInt(months as string))
+  const { months } = GetAnalyticsTrendSchema.parse(req.query)
+  const trends = await AnalyticsService.getMonthlyTrend(req.userId!, months)
   res.json({ success: true, trends })
 }))
 
 router.get('/weekdays', asyncHandler(async (req: AuthRequest, res) => {
-  const parsedMonths = Number(req.query.months || 6)
-  const months = Number.isInteger(parsedMonths) && parsedMonths > 0 && parsedMonths <= 24
-    ? parsedMonths
-    : 6
+  const { months } = GetAnalyticsTrendSchema.parse(req.query)
   const weekdays = await AnalyticsService.getSpendByWeekday(req.userId!, months)
   res.json({ success: true, weekdays })
 }))
@@ -66,18 +63,18 @@ router.get('/budget-status', asyncHandler(async (req: AuthRequest, res) => {
 
 // GET SPEND SUMMARY
 router.get('/summary', asyncHandler(async (req: AuthRequest, res) => {
-  const { startDate, endDate } = req.query
+  const { startDate, endDate } = GetAnalyticsSchema.parse(req.query)
   const summary = await AnalyticsService.getSpendSummary(req.userId!, {
-    startDate: startDate ? new Date(startDate as string) : undefined,
-    endDate: endDate ? new Date(endDate as string) : undefined,
+    startDate: startDate ? new Date(startDate) : undefined,
+    endDate: endDate ? new Date(endDate) : undefined,
   })
   res.json({ success: true, summary })
 }))
 
 // GET WEEKLY SUMMARY
 router.get('/weekly', asyncHandler(async (req: AuthRequest, res) => {
-  const { weekNumber = '0' } = req.query
-  const summary = await WeeklySummaryService.getWeeklySummary(req.userId!, parseInt(weekNumber as string))
+  const { week } = GetWeeklySummarySchema.parse({ week: req.query.weekNumber })
+  const summary = await WeeklySummaryService.getWeeklySummary(req.userId!, week)
   res.json({ success: true, summary })
 }))
 

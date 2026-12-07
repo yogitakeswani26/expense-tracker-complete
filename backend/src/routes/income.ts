@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { IncomeService } from '../services/income.service'
-import { CreateIncomeSchema, UpdateIncomeSchema } from '../validators/schemas'
+import { CreateIncomeSchema, GetIncomeSchema, UpdateIncomeSchema } from '../validators/schemas'
 import { asyncHandler, AppError } from '../middleware/errorHandler'
 import { authenticateToken, AuthRequest } from '../middleware/auth'
 
@@ -16,12 +16,12 @@ router.post('/', asyncHandler(async (req: AuthRequest, res) => {
 
 // GET ALL INCOME
 router.get('/', asyncHandler(async (req: AuthRequest, res) => {
-  const { startDate, endDate, skip = 0, limit = 50 } = req.query
+  const { startDate, endDate, skip, limit } = GetIncomeSchema.parse(req.query)
   const incomes = await IncomeService.getIncomes(req.userId!, {
-    startDate: startDate ? new Date(startDate as string) : undefined,
-    endDate: endDate ? new Date(endDate as string) : undefined,
-    skip: parseInt(skip as string) || 0,
-    limit: parseInt(limit as string) || 50,
+    startDate: startDate ? new Date(startDate) : undefined,
+    endDate: endDate ? new Date(endDate) : undefined,
+    skip,
+    limit,
   })
   res.json({ success: true, incomes })
 }))

@@ -179,7 +179,8 @@ export default function RegretTracker() {
         parseFloat(form.amount),
         form.category,
         form.description,
-        form.regretLevel
+        form.regretLevel,
+        form.lessonsLearned
       )
 
       setForm({

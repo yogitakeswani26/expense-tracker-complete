@@ -1,15 +1,16 @@
 import { Router } from 'express'
 import { UdhaarService } from '../services/udhaar.service'
-import { asyncHandler } from '../middleware/errorHandler'
+import { AppError, asyncHandler } from '../middleware/errorHandler'
 import { authenticateToken, AuthRequest } from '../middleware/auth'
+import { CreateUdhaarSchema, SettleUdhaarSchema } from '../validators/schemas'
 
 const router = Router()
 router.use(authenticateToken)
 
 // CREATE UDHAAR (ADD DEBT/LENDING)
 router.post('/', asyncHandler(async (req: AuthRequest, res) => {
-  const { type, otherUserId, amount, description } = req.body
-  const udhaar = await UdhaarService.addUdhaar(req.userId!, type, otherUserId, amount, description)
+  const { type, personName, amount, description } = CreateUdhaarSchema.parse(req.body)
+  const udhaar = await UdhaarService.addUdhaar(req.userId!, type, personName, amount, description)
   res.status(201).json({ success: true, udhaar })
 }))
 
@@ -20,9 +21,15 @@ router.get('/', asyncHandler(async (req: AuthRequest, res) => {
   res.json({ success: true, udhaar, balance })
 }))
 
+router.delete('/:id', asyncHandler(async (req: AuthRequest, res) => {
+  const deleted = await UdhaarService.deleteUdhaar(req.userId!, req.params.id)
+  if (!deleted) throw new AppError('Udhaar entry not found', 404)
+  res.json({ success: true })
+}))
+
 // SETTLE UDHAAR
 router.put('/:id/settle', asyncHandler(async (req: AuthRequest, res) => {
-  const { settledAmount, method } = req.body
+  const { settledAmount, method } = SettleUdhaarSchema.parse(req.body)
   const result = await UdhaarService.settleUdhaar(req.userId!, req.params.id, settledAmount, method)
   res.json({ success: true, result })
 }))

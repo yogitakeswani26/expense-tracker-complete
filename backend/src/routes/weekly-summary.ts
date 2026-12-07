@@ -2,13 +2,14 @@ import { Router } from 'express'
 import { WeeklySummaryService } from '../services/weekly-summary.service'
 import { asyncHandler } from '../middleware/errorHandler'
 import { authenticateToken, AuthRequest } from '../middleware/auth'
+import { GetWeeklySummarySchema } from '../validators/schemas'
 
 const router = Router()
 router.use(authenticateToken)
 
 // GET WEEKLY SUMMARY
 router.get('/', asyncHandler(async (req: AuthRequest, res) => {
-  const weekNumber = req.query.week ? parseInt(req.query.week as string) : 0
+  const { week: weekNumber } = GetWeeklySummarySchema.parse(req.query)
   const result = await WeeklySummaryService.getWeeklySummary(req.userId!, weekNumber)
   res.json({ success: true, data: result })
 }))

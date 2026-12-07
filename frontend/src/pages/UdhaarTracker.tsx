@@ -34,8 +34,22 @@ export default function UdhaarTracker() {
     try {
       setLoading(true)
       const response = await udhaarAPI.getAll()
-      if (response?.udhaar) {
-        setUdhaarList(response.udhaar)
+      if (Array.isArray(response?.udhaar)) {
+        setUdhaarList(response.udhaar.map((entry: {
+          id: string
+          otherUserName: string
+          amount: number
+          type: 'owe' | 'owed'
+          date: string
+          settled: boolean
+        }) => ({
+          id: entry.id,
+          person: entry.otherUserName,
+          amount: Number(entry.amount),
+          type: entry.type,
+          date: entry.date,
+          settled: entry.settled,
+        })))
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load udhaar'
@@ -47,18 +61,19 @@ export default function UdhaarTracker() {
   }
 
   const handleAddUdhaar = async () => {
-    if (!newPerson || !newAmount) {
-      setToast({ message: 'Please fill all fields', type: 'error' })
+    const amount = Number(newAmount)
+    if (!newPerson.trim() || !Number.isFinite(amount) || amount <= 0) {
+      setToast({ message: 'Enter a person name and a valid amount', type: 'error' })
       return
     }
 
     try {
       setSubmitting(true)
-      await udhaarAPI.add(newType, newPerson, parseFloat(newAmount), `${newType === 'owe' ? 'Owe' : 'Owed'} to ${newPerson}`)
+      await udhaarAPI.add(newType, newPerson.trim(), amount, `${newType === 'owe' ? 'Owe' : 'Owed'} to ${newPerson.trim()}`)
       setToast({ message: 'Udhaar added successfully', type: 'success' })
       setNewPerson('')
       setNewAmount('')
-      load()
+      await load()
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to add udhaar'
       setToast({ message, type: 'error' })
@@ -70,9 +85,9 @@ export default function UdhaarTracker() {
   const handleSettle = async (id: string) => {
     try {
       setSubmitting(true)
-      await udhaarAPI.settle(id, 0, 'settled')
+      await udhaarAPI.settle(id)
       setToast({ message: 'Udhaar settled successfully', type: 'success' })
-      load()
+      await load()
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to settle udhaar'
       setToast({ message, type: 'error' })
@@ -81,8 +96,18 @@ export default function UdhaarTracker() {
     }
   }
 
-  const handleDelete = (id: string) => {
-    setUdhaarList(udhaarList.filter(entry => entry.id !== id))
+  const handleDelete = async (id: string) => {
+    try {
+      setSubmitting(true)
+      await udhaarAPI.delete(id)
+      setToast({ message: 'Udhaar deleted successfully', type: 'success' })
+      await load()
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to delete udhaar'
+      setToast({ message, type: 'error' })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   if (loading) {

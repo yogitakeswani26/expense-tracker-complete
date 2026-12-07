@@ -1,8 +1,8 @@
 import client from './client'
 
 export const diaryAPI = {
-  async addEntry(title: string, content: string, mood?: string, amount?: number) {
-    const response = await client.post('/diary', { title, content, mood, amount })
+  async addEntry(title: string, content: string, mood?: string, amount?: number, category?: string) {
+    const response = await client.post('/diary', { title, content, mood, amount, category })
     return response.data
   },
 
@@ -16,8 +16,8 @@ export const diaryAPI = {
     return response.data
   },
 
-  async updateEntry(id: string, title: string, content: string) {
-    const response = await client.patch(`/diary/${id}`, { title, content })
+  async updateEntry(id: string, title: string, content: string, mood?: string, category?: string) {
+    const response = await client.patch(`/diary/${id}`, { title, content, mood, category })
     return response.data
   },
 

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from './store/authStore'
+import { authAPI } from './api/auth'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Income from './pages/Income'
@@ -44,24 +45,17 @@ function App() {
       if (!currentToken) return
 
       try {
-        // Ping backend to verify token is valid
-        const response = await fetch('https://expense-tracker-backend-2c6u.onrender.com/api/v1/auth/profile', {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${currentToken}`,
-            'Content-Type': 'application/json'
-          }
-        })
-
-        // If token is invalid (401/403), logout user
-        if (response.status === 401 || response.status === 403) {
-          console.warn('Token validation failed, logging out')
+        await authAPI.getProfile()
+      } catch (error) {
+        const status = error && typeof error === 'object' && 'response' in error
+          ? (error.response as { status?: number } | undefined)?.status
+          : undefined
+        if (status === 401) {
           logout()
           window.location.href = '/login'
+        } else {
+          console.debug('Token validation skipped (network error)')
         }
-      } catch (err) {
-        // Network error is OK, don't logout
-        console.debug('Token validation skipped (network error)')
       }
     }
 

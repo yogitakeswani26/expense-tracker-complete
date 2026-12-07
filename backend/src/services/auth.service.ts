@@ -2,6 +2,7 @@ import bcryptjs from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { User, Family } from '../models'
 import logger from '../utils/logger'
+import { AppError } from '../middleware/errorHandler'
 
 const JWT_SECRET = process.env.JWT_SECRET
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET
@@ -82,13 +83,13 @@ export class AuthService {
       // Find user
       const user = await User.findOne({ email: email.toLowerCase() })
       if (!user) {
-        throw new Error('Invalid credentials')
+        throw new AppError('Invalid credentials', 401)
       }
 
       // Verify password
       const isPasswordValid = await bcryptjs.compare(password, user.password)
       if (!isPasswordValid) {
-        throw new Error('Invalid credentials')
+        throw new AppError('Invalid credentials', 401)
       }
 
       // Get user's default family
@@ -148,7 +149,7 @@ export class AuthService {
       })
       return newAccessToken
     } catch (error) {
-      throw new Error('Failed to refresh token')
+      throw new AppError('Invalid or expired refresh token', 401)
     }
   }
 
@@ -156,19 +157,19 @@ export class AuthService {
     try {
       const user = await User.findById(userId)
       if (!user) {
-        throw new Error('User not found')
+        throw new AppError('User not found', 404)
       }
 
       // Update profile fields
-      if (profileData.name) user.name = profileData.name
-      if (profileData.age) user.age = profileData.age
-      if (profileData.phone) user.phone = profileData.phone
-      if (profileData.occupation) user.occupation = profileData.occupation
-      if (profileData.monthlyIncome) user.monthlyIncome = profileData.monthlyIncome
-      if (profileData.address) user.address = profileData.address
-      if (profileData.city) user.city = profileData.city
-      if (profileData.country) user.country = profileData.country
-      if (profileData.avatar) user.avatar = profileData.avatar
+      if (profileData.name !== undefined) user.name = profileData.name
+      if (profileData.age !== undefined) user.age = profileData.age
+      if (profileData.phone !== undefined) user.phone = profileData.phone
+      if (profileData.occupation !== undefined) user.occupation = profileData.occupation
+      if (profileData.monthlyIncome !== undefined) user.monthlyIncome = profileData.monthlyIncome
+      if (profileData.address !== undefined) user.address = profileData.address
+      if (profileData.city !== undefined) user.city = profileData.city
+      if (profileData.country !== undefined) user.country = profileData.country
+      if (profileData.avatar !== undefined) user.avatar = profileData.avatar
 
       // Mark profile as complete if all required fields are filled
       const isComplete = user.name && user.email && user.phone && user.occupation && user.monthlyIncome
@@ -202,7 +203,7 @@ export class AuthService {
     try {
       const user = await User.findById(userId).select('-password')
       if (!user) {
-        throw new Error('User not found')
+        throw new AppError('User not found', 404)
       }
 
       return {

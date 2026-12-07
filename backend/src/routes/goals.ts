@@ -2,13 +2,14 @@ import { Router } from 'express'
 import { GoalService } from '../services/goal.service'
 import { asyncHandler } from '../middleware/errorHandler'
 import { authenticateToken, AuthRequest } from '../middleware/auth'
+import { AddToGoalSchema, CreateGoalSchema } from '../validators/schemas'
 
 const router = Router()
 router.use(authenticateToken)
 
 router.post('/', asyncHandler(async (req: AuthRequest, res) => {
-  const { familyId } = req.body
-  const goal = await GoalService.createGoal(req.userId!, { ...req.body, familyId })
+  const data = CreateGoalSchema.parse(req.body)
+  const goal = await GoalService.createGoal(req.userId!, data)
   res.status(201).json({ success: true, goal })
 }))
 
@@ -17,8 +18,14 @@ router.get('/', asyncHandler(async (req: AuthRequest, res) => {
   res.json({ success: true, goals })
 }))
 
+router.delete('/:id', asyncHandler(async (req: AuthRequest, res) => {
+  await GoalService.deleteGoal(req.userId!, req.params.id)
+  res.json({ success: true })
+}))
+
 router.post('/:id/add', asyncHandler(async (req: AuthRequest, res) => {
-  const goal = await GoalService.addToGoal(req.userId!, req.params.id, req.body.amount)
+  const { amount } = AddToGoalSchema.parse(req.body)
+  const goal = await GoalService.addToGoal(req.userId!, req.params.id, amount)
   res.json({ success: true, goal })
 }))
 

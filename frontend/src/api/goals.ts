@@ -13,6 +13,11 @@ export const goalsAPI = {
     return response.data
   },
 
+  async delete(id: string) {
+    const response = await client.delete(`/goals/${id}`)
+    return response.data
+  },
+
   async addAmount(id: string, amount: number) {
     const response = await client.post(`/goals/${id}/add`, { amount })
     return response.data

@@ -10,29 +10,38 @@ export const udhaarAPI = {
     return response.json()
   },
 
-  async add(type: string, otherUserId: string, amount: number, description: string) {
+  async add(type: 'owe' | 'owed', personName: string, amount: number, description: string) {
     const response = await fetch(`${API_BASE_URL}/udhaar`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${getToken()}`,
       },
-      body: JSON.stringify({ type, otherUserId, amount, description }),
+      body: JSON.stringify({ type, personName, amount, description }),
     })
     if (!response.ok) throw new Error('Failed to add udhaar')
     return response.json()
   },
 
-  async settle(id: string, settledAmount: number, method: string) {
+  async settle(id: string, method: 'cash' | 'upi' | 'bank' | 'other' = 'other') {
     const response = await fetch(`${API_BASE_URL}/udhaar/${id}/settle`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${getToken()}`,
       },
-      body: JSON.stringify({ settledAmount, method }),
+      body: JSON.stringify({ method }),
     })
     if (!response.ok) throw new Error('Failed to settle udhaar')
+    return response.json()
+  },
+
+  async delete(id: string) {
+    const response = await fetch(`${API_BASE_URL}/udhaar/${id}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${getToken()}` },
+    })
+    if (!response.ok) throw new Error('Failed to delete udhaar')
     return response.json()
   },
 

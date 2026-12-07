@@ -2,12 +2,14 @@ import { Router } from 'express'
 import { RegretService } from '../services/regret.service'
 import { asyncHandler } from '../middleware/errorHandler'
 import { authenticateToken, AuthRequest } from '../middleware/auth'
+import { CreateRegretSchema } from '../validators/schemas'
 
 const router = Router()
 router.use(authenticateToken)
 
 router.post('/', asyncHandler(async (req: AuthRequest, res) => {
-  const regret = await RegretService.addRegret(req.userId!, req.body)
+  const data = CreateRegretSchema.parse(req.body)
+  const regret = await RegretService.addRegret(req.userId!, data)
   res.status(201).json({ success: true, regret })
 }))
 

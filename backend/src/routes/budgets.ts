@@ -10,8 +10,7 @@ router.use(authenticateToken)
 // CREATE BUDGET
 router.post('/', asyncHandler(async (req: AuthRequest, res) => {
   const data = CreateBudgetSchema.parse(req.body)
-  const { familyId } = req.body
-  const budget = await BudgetService.createBudget(req.userId!, { ...data, familyId })
+  const budget = await BudgetService.createBudget(req.userId!, data)
   res.status(201).json({ success: true, budget })
 }))
 
@@ -24,7 +23,7 @@ router.get('/', asyncHandler(async (req: AuthRequest, res) => {
 // GET BUDGET BY ID
 router.get('/:id', asyncHandler(async (req: AuthRequest, res) => {
   const { Budget } = await import('../models.js')
-  const budget = await Budget.findById(req.params.id)
+  const budget = await Budget.findOne({ _id: req.params.id, userId: req.userId })
   if (!budget) {
     throw new AppError('Not found', 404)
   }
@@ -41,7 +40,8 @@ router.patch('/:id', asyncHandler(async (req: AuthRequest, res) => {
 // DELETE BUDGET
 router.delete('/:id', asyncHandler(async (req: AuthRequest, res) => {
   const { Budget } = await import('../models.js')
-  await Budget.deleteOne({ _id: req.params.id })
+  const budget = await Budget.findOneAndDelete({ _id: req.params.id, userId: req.userId })
+  if (!budget) throw new AppError('Not found', 404)
   res.json({ success: true })
 }))
 

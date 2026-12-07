@@ -77,10 +77,10 @@ export default function DiaryPage() {
 
     try {
       if (editingId) {
-        await diaryAPI.updateEntry(editingId, form.title, form.content)
+        await diaryAPI.updateEntry(editingId, form.title, form.content, form.mood, form.category)
         setEditingId(null)
       } else {
-        await diaryAPI.addEntry(form.title, form.content)
+        await diaryAPI.addEntry(form.title, form.content, form.mood, undefined, form.category)
       }
       setForm({ title: '', content: '', mood: '😊', category: 'Other' })
       setShowForm(false)

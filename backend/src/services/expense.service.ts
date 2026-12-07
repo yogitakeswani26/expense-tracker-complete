@@ -1,11 +1,17 @@
-import { Expense, User } from '../models'
+import { Expense, Family } from '../models'
 import { CreateExpenseInput, UpdateExpenseInput, GetExpensesInput } from '../validators/schemas'
 import logger from '../utils/logger'
 import Decimal from 'decimal.js'
 import { mapLegacyCategory } from '../constants/categories'
+import { AppError } from '../middleware/errorHandler'
 
 export class ExpenseService {
   static async createExpense(userId: string, data: CreateExpenseInput & { familyId?: string }) {
+    if (data.familyId) {
+      const family = await Family.findOne({ _id: data.familyId, 'members.userId': userId })
+      if (!family) throw new AppError('Family not found', 404)
+    }
+
     const categoryData = data.main_category && data.sub_category
       ? { main_category: data.main_category, sub_category: data.sub_category }
       : mapLegacyCategory(data.category || 'other')

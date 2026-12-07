@@ -1,8 +1,10 @@
 import { Challenge } from '../models'
 import logger from '../utils/logger'
+import { AppError } from '../middleware/errorHandler'
+import { StartChallengeInput } from '../validators/schemas'
 
 export class ChallengeService {
-  static async startChallenge(userId: string, type: string, duration: number) {
+  static async startChallenge(userId: string, type: StartChallengeInput['type'], duration: number) {
     const startDate = new Date()
     const endDate = new Date()
     endDate.setDate(endDate.getDate() + duration)
@@ -26,8 +28,8 @@ export class ChallengeService {
   }
 
   static async updateChallengeDays(userId: string, challengeId: string) {
-    const challenge = await Challenge.findById(challengeId)
-    if (!challenge) throw new Error('Not found')
+    const challenge = await Challenge.findOne({ _id: challengeId, userId })
+    if (!challenge) throw new AppError('Not found', 404)
 
     if (new Date() > challenge.endDate) {
       challenge.isActive = false

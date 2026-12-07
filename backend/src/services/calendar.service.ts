@@ -344,11 +344,17 @@ export class CalendarService {
 
       const maxAmount = Math.max(...monthExpenses.days.map((d) => d.totalExpense))
       const minAmount = Math.min(...monthExpenses.days.map((d) => d.totalExpense))
+      const amountRange = maxAmount - minAmount
 
       return monthExpenses.days.map((day) => ({
         date: day.date,
         dayOfMonth: day.dayOfMonth,
-        intensity: maxAmount === 0 ? 0 : (day.totalExpense - minAmount) / (maxAmount - minAmount),
+        intensity:
+          maxAmount === 0
+            ? 0
+            : amountRange === 0
+              ? 1
+              : (day.totalExpense - minAmount) / amountRange,
         amount: day.totalExpense,
       }))
     } catch (error) {

@@ -1,5 +1,6 @@
 import { NoBuyItem } from '../models'
 import Decimal from 'decimal.js'
+import { AppError } from '../middleware/errorHandler'
 
 export class NoBuyService {
   static async addItem(userId: string, name: string, price: number, category: string, priority: string) {
@@ -21,8 +22,8 @@ export class NoBuyService {
   }
 
   static async updateDaysAvoided(userId: string, itemId: string) {
-    const item = await NoBuyItem.findById(itemId)
-    if (!item) throw new Error('Not found')
+    const item = await NoBuyItem.findOne({ _id: itemId, userId })
+    if (!item) throw new AppError('Not found', 404)
 
     const days = Math.floor((new Date().getTime() - item.addedDate.getTime()) / (1000 * 60 * 60 * 24))
     item.daysAvoided = days

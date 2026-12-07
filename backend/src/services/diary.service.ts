@@ -1,14 +1,18 @@
 import { MoneyDiary } from '../models'
 import mongoose from 'mongoose'
+import { AppError } from '../middleware/errorHandler'
+import Decimal from 'decimal.js'
+import { CreateDiaryInput, UpdateDiaryInput } from '../validators/schemas'
 
 export class DiaryService {
-  static async addEntry(userId: string, title: string, content: string, mood?: string, amount?: number) {
+  static async addEntry(userId: string, data: CreateDiaryInput) {
     const diary = new MoneyDiary({
       userId,
-      title,
-      content,
-      mood: mood || undefined,
-      amount: amount ? amount : undefined,
+      title: data.title,
+      content: data.content,
+      mood: data.mood,
+      category: data.category,
+      amount: data.amount === undefined ? undefined : new Decimal(data.amount),
       date: new Date(),
     })
     await diary.save()
@@ -30,24 +34,18 @@ export class DiaryService {
     return await MoneyDiary.findOne({ userId, date: { $gte: today, $lt: tomorrow } })
   }
 
-  static async updateEntry(userId: string, entryId: string, title: string, content: string) {
+  static async updateEntry(userId: string, entryId: string, data: UpdateDiaryInput) {
     if (!mongoose.Types.ObjectId.isValid(entryId)) {
       throw new Error('Invalid entry ID')
     }
 
-    const entry = await MoneyDiary.findByIdAndUpdate(
-      entryId,
-      { title, content, updatedAt: new Date() },
+    const entry = await MoneyDiary.findOneAndUpdate(
+      { _id: entryId, userId },
+      { ...data, updatedAt: new Date() },
       { new: true }
     )
 
-    if (!entry) {
-      throw new Error('Entry not found')
-    }
-
-    if (entry.userId.toString() !== userId) {
-      throw new Error('Unauthorized')
-    }
+    if (!entry) throw new AppError('Entry not found', 404)
 
     return entry
   }
@@ -57,17 +55,8 @@ export class DiaryService {
       throw new Error('Invalid entry ID')
     }
 
-    const entry = await MoneyDiary.findById(entryId)
-
-    if (!entry) {
-      throw new Error('Entry not found')
-    }
-
-    if (entry.userId.toString() !== userId) {
-      throw new Error('Unauthorized')
-    }
-
-    await MoneyDiary.findByIdAndDelete(entryId)
+    const entry = await MoneyDiary.findOneAndDelete({ _id: entryId, userId })
+    if (!entry) throw new AppError('Entry not found', 404)
     return { success: true }
   }
 }

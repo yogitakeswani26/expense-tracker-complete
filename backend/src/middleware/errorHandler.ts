@@ -49,6 +49,10 @@ export const errorHandler = (err: any, req: Request, res: Response, next: NextFu
     })
   }
 
+  if (err.name === 'CastError') {
+    return res.status(400).json({ error: 'Invalid identifier or value' })
+  }
+
   // JWT errors
   if (err.name === 'JsonWebTokenError') {
     return res.status(403).json({ error: 'Invalid token' })

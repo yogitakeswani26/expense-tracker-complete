@@ -2,12 +2,12 @@ import { UdhaarEntry, User } from '../models'
 import logger from '../utils/logger'
 import Decimal from 'decimal.js'
 
-export type UdhaarType = 'borrowed' | 'lent'
+export type UdhaarType = 'owe' | 'owed'
 
 export interface UdhaarRecord {
   id: string
   type: UdhaarType
-  otherUserId: string
+  otherUserId?: string
   otherUserName: string
   amount: number
   description: string
@@ -34,26 +34,23 @@ export class UdhaarService {
   /**
    * Add an udhaar entry (borrow/lend)
    * @param userId - User ID of the person recording
-   * @param type - Type of udhaar (borrowed/lent)
-   * @param otherUserId - ID of the other person
+   * @param type - Whether the user owes or is owed
+   * @param personName - Name of the other person
    * @param amount - Amount
    * @param description - Description
    */
   static async addUdhaar(
     userId: string,
     type: UdhaarType,
-    otherUserId: string,
+    personName: string,
     amount: number,
     description: string
   ): Promise<UdhaarRecord> {
     try {
-      const borrowFrom = type === 'borrowed' ? otherUserId : undefined
-      const lendTo = type === 'lent' ? otherUserId : undefined
-
       const udhaar = new UdhaarEntry({
         userId,
-        borrowFrom,
-        lendTo,
+        counterpartyName: personName.trim(),
+        direction: type,
         amount: new Decimal(amount),
         currency: 'INR',
         description,
@@ -63,8 +60,7 @@ export class UdhaarService {
 
       await udhaar.save()
 
-      const otherUser = await User.findById(otherUserId)
-      const record = this.formatUdhaarRecord(udhaar, otherUser?.name || 'Unknown', type)
+      const record = this.formatUdhaarRecord(udhaar, personName.trim(), type)
 
       logger.info(`✅ Udhaar entry created: ${udhaar._id}`)
       return record
@@ -85,7 +81,7 @@ export class UdhaarService {
     userId: string,
     udhaarId: string,
     settledAmount?: number,
-    method?: string
+    method?: 'cash' | 'upi' | 'bank' | 'other'
   ): Promise<UdhaarRecord> {
     try {
       const udhaar = await UdhaarEntry.findById(udhaarId)
@@ -112,12 +108,15 @@ export class UdhaarService {
 
       await udhaar.save()
 
-      const type = udhaar.lendTo ? 'lent' : 'borrowed'
-      const otherUserId = udhaar.lendTo || udhaar.borrowFrom
-      const otherUser = await User.findById(otherUserId)
+      const isOwner = udhaar.userId.toString() === userId
+      const otherUserId = isOwner ? udhaar.borrowFrom || udhaar.lendTo : udhaar.userId
+      const type: UdhaarType = isOwner
+        ? udhaar.direction || (udhaar.lendTo ? 'owed' : 'owe')
+        : udhaar.borrowFrom?.toString() === userId ? 'owed' : 'owe'
+      const otherUser = udhaar.counterpartyName ? null : await User.findById(otherUserId)
 
       logger.info(`✅ Udhaar settled: ${udhaarId}`)
-      return this.formatUdhaarRecord(udhaar, otherUser?.name || 'Unknown', type)
+      return this.formatUdhaarRecord(udhaar, udhaar.counterpartyName || otherUser?.name || 'Unknown', type)
     } catch (error) {
       logger.error(`❌ Error settling udhaar: ${error}`)
       throw error
@@ -141,13 +140,16 @@ export class UdhaarService {
 
       const entries = await UdhaarEntry.find(query).sort({ date: -1 })
 
-      const records = []
+      const records: UdhaarRecord[] = []
       for (const entry of entries) {
-        const otherUserId = entry.userId.toString() === userId ? entry.borrowFrom || entry.lendTo : entry.userId
-        const otherUser = await User.findById(otherUserId)
-        const type = entry.lendTo?.toString() === userId ? 'borrowed' : entry.userId.toString() === userId ? 'lent' : 'borrowed'
+        const isOwner = entry.userId.toString() === userId
+        const otherUserId = isOwner ? entry.borrowFrom || entry.lendTo : entry.userId
+        const type: UdhaarType = isOwner
+          ? entry.direction || (entry.lendTo ? 'owed' : 'owe')
+          : entry.borrowFrom?.toString() === userId ? 'owed' : 'owe'
+        const otherUser = entry.counterpartyName ? null : await User.findById(otherUserId)
 
-        records.push(this.formatUdhaarRecord(entry, otherUser?.name || 'Unknown', type))
+        records.push(this.formatUdhaarRecord(entry, entry.counterpartyName || otherUser?.name || 'Unknown', type))
       }
 
       logger.info(`✅ Udhaar entries retrieved for user: ${userId}`)
@@ -156,6 +158,11 @@ export class UdhaarService {
       logger.error(`❌ Error getting udhaar entries: ${error}`)
       throw error
     }
+  }
+
+  static async deleteUdhaar(userId: string, udhaarId: string): Promise<boolean> {
+    const deleted = await UdhaarEntry.findOneAndDelete({ _id: udhaarId, userId })
+    return deleted !== null
   }
 
   /**
@@ -185,70 +192,28 @@ export class UdhaarService {
 
       for (const entry of entries) {
         const amount = entry.amount instanceof Decimal ? entry.amount : new Decimal(String(entry.amount))
+        const isOwner = entry.userId.toString() === userId
+        const otherUserId = isOwner ? entry.borrowFrom || entry.lendTo : entry.userId
+        const type: 'owe' | 'owed' = isOwner
+          ? entry.direction || (entry.lendTo ? 'owed' : 'owe')
+          : entry.borrowFrom?.toString() === userId ? 'owed' : 'owe'
+        const otherUser = entry.counterpartyName ? null : await User.findById(otherUserId)
+        const otherUserName = entry.counterpartyName || otherUser?.name || 'Unknown'
+        const personKey = otherUserId?.toString() || `name:${otherUserName.toLowerCase()}`
+        const key = `${personKey}:${type}`
 
-        // User is the recorder
-        if (entry.userId.toString() === userId) {
-          if (entry.lendTo) {
-            // User lent to someone
-            totalOwed = totalOwed.plus(amount)
-            const otherUserId = entry.lendTo.toString()
-            if (!byPersonMap[otherUserId]) {
-              const otherUser = await User.findById(otherUserId)
-              byPersonMap[otherUserId] = {
-                userId: otherUserId,
-                userName: otherUser?.name || 'Unknown',
-                amount: 0,
-                type: 'owed',
-              }
-            }
-            byPersonMap[otherUserId].amount += amount.toNumber()
-          } else if (entry.borrowFrom) {
-            // User borrowed from someone
-            totalOwing = totalOwing.plus(amount)
-            const otherUserId = entry.borrowFrom.toString()
-            if (!byPersonMap[otherUserId]) {
-              const otherUser = await User.findById(otherUserId)
-              byPersonMap[otherUserId] = {
-                userId: otherUserId,
-                userName: otherUser?.name || 'Unknown',
-                amount: 0,
-                type: 'owe',
-              }
-            }
-            byPersonMap[otherUserId].amount += amount.toNumber()
-          }
-        } else {
-          // User is mentioned as borrowFrom or lendTo
-          if (entry.borrowFrom?.toString() === userId) {
-            // Someone borrowed from user
-            totalOwed = totalOwed.plus(amount)
-            const otherUserId = entry.userId.toString()
-            if (!byPersonMap[otherUserId]) {
-              const otherUser = await User.findById(otherUserId)
-              byPersonMap[otherUserId] = {
-                userId: otherUserId,
-                userName: otherUser?.name || 'Unknown',
-                amount: 0,
-                type: 'owed',
-              }
-            }
-            byPersonMap[otherUserId].amount += amount.toNumber()
-          } else if (entry.lendTo?.toString() === userId) {
-            // User borrowed from someone
-            totalOwing = totalOwing.plus(amount)
-            const otherUserId = entry.userId.toString()
-            if (!byPersonMap[otherUserId]) {
-              const otherUser = await User.findById(otherUserId)
-              byPersonMap[otherUserId] = {
-                userId: otherUserId,
-                userName: otherUser?.name || 'Unknown',
-                amount: 0,
-                type: 'owe',
-              }
-            }
-            byPersonMap[otherUserId].amount += amount.toNumber()
+        if (type === 'owed') totalOwed = totalOwed.plus(amount)
+        else totalOwing = totalOwing.plus(amount)
+
+        if (!byPersonMap[key]) {
+          byPersonMap[key] = {
+            userId: otherUserId?.toString() || '',
+            userName: otherUserName,
+            amount: 0,
+            type,
           }
         }
+        byPersonMap[key].amount += amount.toNumber()
       }
 
       const netBalance = totalOwed.minus(totalOwing).toNumber()
@@ -288,14 +253,10 @@ export class UdhaarService {
    */
   private static formatUdhaarRecord(entry: any, otherUserName: string, type: UdhaarType): UdhaarRecord {
     const otherUserId = entry.lendTo || entry.borrowFrom
-    if (!otherUserId) {
-      throw new Error('Invalid udhaar entry: neither lendTo nor borrowFrom is set')
-    }
-
     return {
       id: entry._id.toString(),
       type,
-      otherUserId: otherUserId.toString(),
+      otherUserId: otherUserId?.toString(),
       otherUserName,
       amount: entry.amount instanceof Decimal ? entry.amount.toNumber() : Number(entry.amount),
       description: entry.description,

@@ -26,9 +26,17 @@ export const expensesAPI = {
   },
 
   getAnalytics: async (month?: number) => {
-    const response = await client.get('/expenses/analytics/summary', {
-      params: { month }
+    const now = new Date()
+    const selectedMonth = month ?? now.getMonth() + 1
+    if (!Number.isInteger(selectedMonth) || selectedMonth < 1 || selectedMonth > 12) {
+      throw new RangeError('Month must be between 1 and 12')
+    }
+
+    const startDate = new Date(now.getFullYear(), selectedMonth - 1, 1)
+    const endDate = new Date(now.getFullYear(), selectedMonth, 0, 23, 59, 59, 999)
+    const response = await client.get('/analytics/summary', {
+      params: { startDate: startDate.toISOString(), endDate: endDate.toISOString() }
     })
-    return response.data.analytics
+    return response.data.summary
   },
 }

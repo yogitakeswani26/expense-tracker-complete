@@ -1,8 +1,15 @@
-import { RegretEntry } from '../models'
+import { Expense, RegretEntry } from '../models'
 import Decimal from 'decimal.js'
+import { CreateRegretInput } from '../validators/schemas'
+import { AppError } from '../middleware/errorHandler'
 
 export class RegretService {
-  static async addRegret(userId: string, data: any) {
+  static async addRegret(userId: string, data: CreateRegretInput) {
+    if (data.expenseId) {
+      const expense = await Expense.findOne({ _id: data.expenseId, createdBy: userId, isDeleted: false })
+      if (!expense) throw new AppError('Expense not found', 404)
+    }
+
     const regret = new RegretEntry({
       userId,
       expenseId: data.expenseId || undefined,
@@ -10,6 +17,7 @@ export class RegretService {
       category: data.category,
       description: data.description,
       regretLevel: data.regretLevel,
+      lessonsLearned: data.lessonsLearned,
       date: new Date(),
     })
     await regret.save()

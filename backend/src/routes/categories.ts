@@ -2,13 +2,14 @@ import { Router } from 'express'
 import { CustomCategoryService } from '../services/custom-category.service'
 import { asyncHandler } from '../middleware/errorHandler'
 import { authenticateToken, AuthRequest } from '../middleware/auth'
+import { CreateCustomCategorySchema, UpdateCustomCategorySchema } from '../validators/schemas'
 
 const router = Router()
 router.use(authenticateToken)
 
 // CREATE CUSTOM CATEGORY
 router.post('/custom', asyncHandler(async (req: AuthRequest, res) => {
-  const { name, icon, color, parentCategory, description } = req.body
+  const { name, icon, color, parentCategory, description } = CreateCustomCategorySchema.parse(req.body)
   const category = await CustomCategoryService.createCategory(req.userId!, name, icon, color, parentCategory, description)
   res.status(201).json({ success: true, category })
 }))
@@ -21,7 +22,8 @@ router.get('/custom', asyncHandler(async (req: AuthRequest, res) => {
 
 // UPDATE CUSTOM CATEGORY
 router.put('/custom/:id', asyncHandler(async (req: AuthRequest, res) => {
-  const category = await CustomCategoryService.updateCategory(req.userId!, req.params.id, req.body)
+  const updates = UpdateCustomCategorySchema.parse(req.body)
+  const category = await CustomCategoryService.updateCategory(req.userId!, req.params.id, updates)
   res.json({ success: true, category })
 }))
 

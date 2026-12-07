@@ -2,12 +2,14 @@ import { Router } from 'express'
 import { MoodService } from '../services/mood.service'
 import { asyncHandler } from '../middleware/errorHandler'
 import { authenticateToken, AuthRequest } from '../middleware/auth'
+import { CreateMoodEntrySchema, GetMoodTrendSchema } from '../validators/schemas'
 
 const router = Router()
 router.use(authenticateToken)
 
 router.post('/', asyncHandler(async (req: AuthRequest, res) => {
-  const entry = await MoodService.addMoodEntry(req.userId!, req.body)
+  const data = CreateMoodEntrySchema.parse(req.body)
+  const entry = await MoodService.addMoodEntry(req.userId!, data)
   res.status(201).json({ success: true, entry })
 }))
 
@@ -17,7 +19,7 @@ router.get('/stats', asyncHandler(async (req: AuthRequest, res) => {
 }))
 
 router.get('/trend', asyncHandler(async (req: AuthRequest, res) => {
-  const days = parseInt(req.query.days as string) || 30
+  const { days } = GetMoodTrendSchema.parse(req.query)
   const trend = await MoodService.getMoodTrend(req.userId!, days)
   res.json({ success: true, trend })
 }))

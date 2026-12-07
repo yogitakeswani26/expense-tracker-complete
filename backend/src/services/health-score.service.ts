@@ -17,7 +17,11 @@ export class HealthScoreService {
     const savingRate = totalIncome > 0 ? ((totalIncome - totalExpense) / totalIncome) * 100 : 0
     const budgetDiscipline = await this.calculateBudgetDiscipline(userId, budgets, now)
     const spendingBehaviour = await this.calculateSpendingBehaviour(userId, startOfMonth)
-    const debts = await UdhaarEntry.find({ userId, settled: false, borrowFrom: { $exists: true } })
+    const debts = await UdhaarEntry.find({
+      userId,
+      settled: false,
+      $or: [{ direction: 'owe' }, { borrowFrom: { $exists: true } }],
+    })
     const outstandingDebt = debts.reduce((sum, entry) => {
       const amount = entry.amount instanceof Decimal ? entry.amount : new Decimal(String(entry.amount))
       return sum.plus(amount)

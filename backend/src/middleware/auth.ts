@@ -26,7 +26,7 @@ export const authenticateToken = (req: AuthRequest, res: Response, next: NextFun
     next()
   } catch (error: any) {
     logger.warn('Token verification failed:', error.message)
-    res.status(403).json({ error: 'Invalid or expired token' })
+    res.status(401).json({ error: 'Invalid or expired token' })
   }
 }
 

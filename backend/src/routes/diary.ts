@@ -2,21 +2,19 @@ import { Router } from 'express'
 import { DiaryService } from '../services/diary.service'
 import { asyncHandler } from '../middleware/errorHandler'
 import { authenticateToken, AuthRequest } from '../middleware/auth'
+import { CreateDiarySchema, GetDiaryEntriesSchema, UpdateDiarySchema } from '../validators/schemas'
 
 const router = Router()
 router.use(authenticateToken)
 
 router.post('/', asyncHandler(async (req: AuthRequest, res) => {
-  const { title, content, mood, amount } = req.body
-  if (!title || !content) {
-    return res.status(400).json({ success: false, message: 'Title and content are required' })
-  }
-  const entry = await DiaryService.addEntry(req.userId!, title, content, mood, amount)
+  const data = CreateDiarySchema.parse(req.body)
+  const entry = await DiaryService.addEntry(req.userId!, data)
   res.status(201).json({ success: true, entry })
 }))
 
 router.get('/', asyncHandler(async (req: AuthRequest, res) => {
-  const days = parseInt(req.query.days as string) || 30
+  const { days } = GetDiaryEntriesSchema.parse(req.query)
   const entries = await DiaryService.getEntries(req.userId!, days)
   res.json({ success: true, entries })
 }))
@@ -27,11 +25,8 @@ router.get('/today', asyncHandler(async (req: AuthRequest, res) => {
 }))
 
 router.patch('/:id', asyncHandler(async (req: AuthRequest, res) => {
-  const { title, content } = req.body
-  if (!title || !content) {
-    return res.status(400).json({ success: false, message: 'Title and content are required' })
-  }
-  const entry = await DiaryService.updateEntry(req.userId!, req.params.id, title, content)
+  const data = UpdateDiarySchema.parse(req.body)
+  const entry = await DiaryService.updateEntry(req.userId!, req.params.id, data)
   res.json({ success: true, entry })
 }))
 

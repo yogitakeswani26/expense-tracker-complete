@@ -610,9 +610,9 @@ export const Challenge = mongoose.model<IChallenge>('Challenge', challengeSchema
 // 16. MOOD ENTRY MODEL
 export interface IMoodEntry extends Document {
   userId: mongoose.Types.ObjectId;
-  mood: 'happy' | 'calm' | 'stressed' | 'bored';
-  amount: Decimal;
-  category: string;
+  mood: number | 'happy' | 'calm' | 'stressed' | 'bored';
+  amount?: Decimal;
+  category?: string;
   note?: string;
   date: Date;
   createdAt: Date;
@@ -621,25 +621,33 @@ export interface IMoodEntry extends Document {
 const moodEntrySchema = new Schema<IMoodEntry>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    mood: { type: String, enum: ['happy', 'calm', 'stressed', 'bored'], required: true },
-    amount: { type: Schema.Types.Decimal128, required: true },
-    category: { type: String, required: true },
+    mood: { type: Schema.Types.Mixed, required: true },
+    amount: Schema.Types.Decimal128,
+    category: String,
     note: String,
     date: { type: Date, default: Date.now, index: true },
   },
   { timestamps: true }
 );
 
+moodEntrySchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.amount) ret.amount = typeof ret.amount === 'object' && ret.amount.toString ? parseFloat(ret.amount.toString()) : Number(ret.amount)
+    return ret
+  },
+});
+
 export const MoodEntry = mongoose.model<IMoodEntry>('MoodEntry', moodEntrySchema);
 
 // 17. REGRET TRACKER MODEL
 export interface IRegretEntry extends Document {
   userId: mongoose.Types.ObjectId;
-  expenseId: mongoose.Types.ObjectId;
+  expenseId?: mongoose.Types.ObjectId;
   amount: Decimal;
   category: string;
   description: string;
   regretLevel: number;
+  lessonsLearned?: string;
   date: Date;
   createdAt: Date;
 }
@@ -652,10 +660,18 @@ const regretSchema = new Schema<IRegretEntry>(
     category: String,
     description: String,
     regretLevel: { type: Number, min: 1, max: 5, required: true },
+    lessonsLearned: { type: String, maxlength: 1000 },
     date: { type: Date, default: Date.now },
   },
   { timestamps: true }
 );
+
+regretSchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.amount) ret.amount = typeof ret.amount === 'object' && ret.amount.toString ? parseFloat(ret.amount.toString()) : Number(ret.amount)
+    return ret
+  },
+});
 
 export const RegretEntry = mongoose.model<IRegretEntry>('RegretEntry', regretSchema);
 
@@ -666,6 +682,7 @@ export interface IMoneyDiary extends Document {
   title: string;
   content: string;
   mood?: string;
+  category?: string;
   amount?: Decimal;
   createdAt: Date;
   updatedAt: Date;
@@ -678,10 +695,18 @@ const moneyDiarySchema = new Schema<IMoneyDiary>(
     title: { type: String, required: true },
     content: { type: String, required: true },
     mood: String,
+    category: String,
     amount: Schema.Types.Decimal128,
   },
   { timestamps: true }
 );
+
+moneyDiarySchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.amount) ret.amount = typeof ret.amount === 'object' && ret.amount.toString ? parseFloat(ret.amount.toString()) : Number(ret.amount)
+    return ret
+  },
+});
 
 export const MoneyDiary = mongoose.model<IMoneyDiary>('MoneyDiary', moneyDiarySchema);
 
@@ -711,6 +736,13 @@ const noBuySchema = new Schema<INoBuyItem>(
   },
   { timestamps: true }
 );
+
+noBuySchema.set('toJSON', {
+  transform: (doc, ret) => {
+    if (ret.price) ret.price = typeof ret.price === 'object' && ret.price.toString ? parseFloat(ret.price.toString()) : Number(ret.price)
+    return ret
+  },
+});
 
 export const NoBuyItem = mongoose.model<INoBuyItem>('NoBuyItem', noBuySchema);
 
@@ -745,6 +777,8 @@ export const HealthScore = mongoose.model<IHealthScore>('HealthScore', healthSco
 // 21. UDHAAR ENTRY MODEL (Lending/Borrowing Tracker)
 export interface IUdhaarEntry extends Document {
   userId: mongoose.Types.ObjectId;
+  counterpartyName?: string;
+  direction?: 'owe' | 'owed';
   borrowFrom?: mongoose.Types.ObjectId;
   lendTo?: mongoose.Types.ObjectId;
   amount: Decimal;
@@ -764,6 +798,8 @@ export interface IUdhaarEntry extends Document {
 const udhaarEntrySchema = new Schema<IUdhaarEntry>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    counterpartyName: { type: String, trim: true },
+    direction: { type: String, enum: ['owe', 'owed'] },
     borrowFrom: { type: Schema.Types.ObjectId, ref: 'User', sparse: true },
     lendTo: { type: Schema.Types.ObjectId, ref: 'User', sparse: true },
     amount: { type: Schema.Types.Decimal128, required: true },

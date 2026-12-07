@@ -1,8 +1,9 @@
 import { Router } from 'express'
 import { SettlementService } from '../services/settlement.service'
-import { CreateSettlementSchema } from '../validators/schemas'
+import { CreateSettlementSchema, SettlePaymentSchema } from '../validators/schemas'
 import { asyncHandler, AppError } from '../middleware/errorHandler'
 import { authenticateToken, AuthRequest } from '../middleware/auth'
+import { Family } from '../models'
 
 const router = Router()
 router.use(authenticateToken)
@@ -10,8 +11,19 @@ router.use(authenticateToken)
 // CREATE SETTLEMENT
 router.post('/', asyncHandler(async (req: AuthRequest, res) => {
   const data = CreateSettlementSchema.parse(req.body)
-  const { familyId } = req.body
-  const settlement = await SettlementService.createSettlement(req.userId!, { ...data, familyId })
+  if (data.fromUserId !== req.userId && data.toUserId !== req.userId) {
+    throw new AppError('Settlement must include the authenticated user', 403)
+  }
+  const family = await Family.findOne({
+    _id: data.familyId,
+    $and: [
+      { 'members.userId': data.fromUserId },
+      { 'members.userId': data.toUserId },
+      { 'members.userId': req.userId },
+    ],
+  })
+  if (!family) throw new AppError('Settlement participants must belong to this family', 403)
+  const settlement = await SettlementService.createSettlement(req.userId!, data)
   res.status(201).json({ success: true, settlement })
 }))
 
@@ -29,7 +41,8 @@ router.get('/', asyncHandler(async (req: AuthRequest, res) => {
 
 // SETTLE PAYMENT
 router.post('/:id/settle', asyncHandler(async (req: AuthRequest, res) => {
-  const settlement = await SettlementService.settlePayment(req.userId!, req.params.id, req.body)
+  const data = SettlePaymentSchema.parse(req.body)
+  const settlement = await SettlementService.settlePayment(req.userId!, req.params.id, data)
   res.json({ success: true, settlement })
 }))
 

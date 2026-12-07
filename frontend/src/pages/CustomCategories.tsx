@@ -4,6 +4,7 @@ import Sidebar from '../components/Sidebar'
 import { useAuthStore } from '../store/authStore'
 import { categoriesAPI } from '../api/categoriesAPI'
 import Toast from '../components/Toast'
+import { EXPENSE_CATEGORIES } from '../config/categories'
 
 interface Category {
   id: string
@@ -22,6 +23,7 @@ export default function CustomCategories() {
   const [newName, setNewName] = useState('')
   const [newIcon, setNewIcon] = useState('📌')
   const [newColor, setNewColor] = useState('#7c3aed')
+  const [savingCategoryId, setSavingCategoryId] = useState<string | null>(null)
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
 
   const availableIcons = ['🍔', '🚗', '🎮', '⚡', '🛍️', '💊', '📚', '🏥', '✈️', '🎓', '💇', '🏠', '🎬', '📱', '🎵']
@@ -68,11 +70,30 @@ export default function CustomCategories() {
       setNewName('')
       setNewIcon('📌')
       setNewColor('#7c3aed')
-      load()
+      await load()
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to create category'
       setToast({ message, type: 'error' })
+    }
+  }
+
+  const handleSave = async (category: Category) => {
+    const name = category.name.trim()
+    if (name.length < 2) {
+      setToast({ message: 'Category name must be at least 2 characters', type: 'error' })
+      return
+    }
+
+    try {
+      setSavingCategoryId(category.id)
+      await categoriesAPI.updateCategory(category.id, { name })
+      setToast({ message: 'Category updated successfully', type: 'success' })
+      await load()
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to update category'
+      setToast({ message, type: 'error' })
     } finally {
+      setSavingCategoryId(null)
     }
   }
 
@@ -80,17 +101,16 @@ export default function CustomCategories() {
     try {
       await categoriesAPI.deleteCategory(id)
       setToast({ message: 'Category deleted successfully', type: 'success' })
-      load()
+      await load()
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to delete category'
       setToast({ message, type: 'error' })
-    } finally {
     }
   }
 
-  const handleEdit = (id: string, field: string, value: any) => {
-    setCategories(categories.map(c =>
-      c.id === id ? { ...c, [field]: value } : c
+  const handleEdit = (id: string, name: string) => {
+    setCategories(current => current.map(category =>
+      category.id === id ? { ...category, name } : category
     ))
   }
 
@@ -105,7 +125,14 @@ export default function CustomCategories() {
     )
   }
 
-  const builtInCategories = categories.filter(c => !c.isCustom)
+  const builtInCategories: Category[] = Object.entries(EXPENSE_CATEGORIES).map(([id, category]) => ({
+    id,
+    name: category.label,
+    icon: category.icon,
+    color: category.solidColor,
+    isCustom: false,
+    usageCount: 0,
+  }))
   const customCategories = categories.filter(c => c.isCustom)
 
   return (
@@ -295,14 +322,14 @@ export default function CustomCategories() {
                     fontWeight: '600',
                     color: '#7c3aed'
                   }}>
-                    {category.usageCount}x
+                    Built-in
                   </div>
                 </div>
                 <p style={{ fontSize: '14px', fontWeight: '600', color: '#f1f5f9', marginBottom: '4px' }}>
                   {category.name}
                 </p>
                 <p style={{ fontSize: '12px', color: '#94a3b8' }}>
-                  Used in {category.usageCount} transactions
+                  Available for expenses
                 </p>
               </div>
             ))}
@@ -359,7 +386,7 @@ export default function CustomCategories() {
                   <input
                     type="text"
                     value={category.name}
-                    onChange={(e) => handleEdit(category.id, 'name', e.target.value)}
+                    onChange={(e) => handleEdit(category.id, e.target.value)}
                     style={{
                       width: '100%',
                       background: 'transparent',
@@ -381,6 +408,25 @@ export default function CustomCategories() {
                   <p style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '12px' }}>
                     Used {category.usageCount} times
                   </p>
+
+                  <button
+                    onClick={() => handleSave(category)}
+                    disabled={savingCategoryId === category.id}
+                    style={{
+                      width: '100%',
+                      background: 'rgba(16,185,129,0.1)',
+                      border: '1px solid rgba(16,185,129,0.5)',
+                      borderRadius: '8px',
+                      padding: '8px',
+                      marginBottom: '8px',
+                      color: '#10b981',
+                      fontWeight: '600',
+                      cursor: savingCategoryId === category.id ? 'wait' : 'pointer',
+                      fontSize: '12px'
+                    }}
+                  >
+                    {savingCategoryId === category.id ? 'Saving...' : 'Save Changes'}
+                  </button>
 
                   <button
                     onClick={() => handleDelete(category.id)}

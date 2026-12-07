@@ -1,15 +1,17 @@
 import { API_BASE_URL } from './client'
 import { getToken } from '../store/authStore'
+import { useAuthStore } from '../store/authStore'
 
 export const settlementsAPI = {
   async create(data: any) {
+    const { familyId } = useAuthStore.getState()
     const response = await fetch(`${API_BASE_URL}/settlements`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${getToken()}`,
       },
-      body: JSON.stringify(data),
+      body: JSON.stringify({ ...data, familyId }),
     })
     if (!response.ok) throw new Error('Failed to create settlement')
     return response.json()

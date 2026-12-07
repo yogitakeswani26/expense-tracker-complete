@@ -1,10 +1,14 @@
-import { Budget, Expense } from '../models'
+import { Budget, Expense, Family } from '../models'
 import { CreateBudgetInput, UpdateBudgetInput } from '../validators/schemas'
 import logger from '../utils/logger'
 import Decimal from 'decimal.js'
+import { AppError } from '../middleware/errorHandler'
 
 export class BudgetService {
   static async createBudget(userId: string, data: CreateBudgetInput & { familyId?: string }) {
+    const family = await Family.findOne({ _id: data.familyId, 'members.userId': userId })
+    if (!family) throw new AppError('Family not found', 404)
+
     const budget = new Budget({
       familyId: data.familyId,
       userId,
@@ -25,10 +29,8 @@ export class BudgetService {
   }
 
   static async updateBudget(userId: string, budgetId: string, data: UpdateBudgetInput) {
-    const budget = await Budget.findById(budgetId)
-    if (!budget || budget.userId?.toString() !== userId) {
-      throw new Error('Not found')
-    }
+    const budget = await Budget.findOne({ _id: budgetId, userId })
+    if (!budget) throw new AppError('Not found', 404)
 
     if (data.limit) budget.limit = new Decimal(data.limit)
     if (data.period) budget.period = data.period
@@ -40,8 +42,8 @@ export class BudgetService {
   }
 
   static async getBudgetAlerts(userId: string, budgetId: string) {
-    const budget = await Budget.findById(budgetId)
-    if (!budget) throw new Error('Not found')
+    const budget = await Budget.findOne({ _id: budgetId, userId })
+    if (!budget) throw new AppError('Not found', 404)
 
     const now = new Date()
     let startDate: Date

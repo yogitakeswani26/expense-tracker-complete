@@ -2,12 +2,14 @@ import { Router } from 'express'
 import { ChallengeService } from '../services/challenge.service'
 import { asyncHandler } from '../middleware/errorHandler'
 import { authenticateToken, AuthRequest } from '../middleware/auth'
+import { GetChallengeHistorySchema, StartChallengeSchema } from '../validators/schemas'
 
 const router = Router()
 router.use(authenticateToken)
 
 router.post('/start', asyncHandler(async (req: AuthRequest, res) => {
-  const challenge = await ChallengeService.startChallenge(req.userId!, req.body.type, req.body.duration)
+  const { type, duration } = StartChallengeSchema.parse(req.body)
+  const challenge = await ChallengeService.startChallenge(req.userId!, type, duration)
   res.status(201).json({ success: true, challenge })
 }))
 
@@ -22,7 +24,7 @@ router.get('/stats', asyncHandler(async (req: AuthRequest, res) => {
 }))
 
 router.get('/history', asyncHandler(async (req: AuthRequest, res) => {
-  const limit = parseInt(req.query.limit as string) || 10
+  const { limit } = GetChallengeHistorySchema.parse(req.query)
   const challenges = await ChallengeService.getChallengeHistory(req.userId!, limit)
   res.json({ success: true, challenges })
 }))

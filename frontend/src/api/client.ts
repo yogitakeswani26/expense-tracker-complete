@@ -28,7 +28,7 @@ client.interceptors.response.use(
   (response) => response,
   (error) => {
     // If token is invalid/expired, logout and redirect to login
-    if (error.response?.status === 401 || error.response?.status === 403) {
+    if (error.response?.status === 401) {
       console.warn('Authentication failed, redirecting to login')
       localStorage.removeItem('token')
       localStorage.removeItem('familyId')
