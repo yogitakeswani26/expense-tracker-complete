@@ -116,9 +116,9 @@ export default function CustomCategories() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
+      <div className="app-sidebar-layout" style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
         <Sidebar />
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="app-sidebar-content" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div>
         </div>
       </div>
@@ -136,10 +136,10 @@ export default function CustomCategories() {
   const customCategories = categories.filter(c => c.isCustom)
 
   return (
-    <div style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
+    <div className="app-sidebar-layout" style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       <Sidebar />
-      <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
+      <div className="app-sidebar-content" style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
         {/* Header */}
         <div style={{ marginBottom: '32px', animation: 'fadeIn 0.6s ease-out' }}>
           <h1 style={{ fontSize: '36px', fontWeight: '700', color: '#f1f5f9', marginBottom: '8px' }}>
@@ -166,9 +166,9 @@ export default function CustomCategories() {
 
           <div style={{
             display: 'grid',
-            gridTemplateColumns: '1fr 1fr 1fr 1fr auto',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
             gap: '12px',
-            alignItems: 'flex-end'
+            alignItems: 'end'
           }}>
             {/* Name Input */}
             <div>

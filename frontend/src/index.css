@@ -1,5 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
+@tailwind base;
+
 html {
   overflow-x: hidden;
 }
@@ -100,6 +102,27 @@ body {
   border-right: 1px solid rgba(255,255,255,0.1);
   display: flex;
   flex-direction: column;
+}
+
+.app-sidebar-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.app-sidebar-content {
+  flex: 1;
+  min-width: 0;
+  margin-left: 220px;
+}
+
+.spending-calendar-grid {
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+
+@media (max-width: 1024px) {
+  .spending-calendar-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
 }
 
 .main-content {
@@ -1198,6 +1221,16 @@ input:focus, select:focus, textarea:focus {
 
 /* Responsive */
 @media (max-width: 768px) {
+  .app-sidebar-layout {
+    flex-direction: column;
+    height: auto !important;
+  }
+
+  .app-sidebar-content {
+    margin-left: 0;
+    padding: 24px 16px !important;
+  }
+
   .sidebar {
     width: 100%;
     height: auto;
@@ -1260,3 +1293,5 @@ input:focus, select:focus, textarea:focus {
     font-size: 20px;
   }
 }
+
+@tailwind utilities;

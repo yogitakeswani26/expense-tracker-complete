@@ -213,9 +213,9 @@ export default function MoodTracker() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a', overflow: 'hidden' }}>
+      <div className="app-sidebar-layout" style={{ backgroundColor: '#0f172a' }}>
         <Sidebar />
-        <div style={{ marginLeft: '220px', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="app-sidebar-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ width: 32, height: 32, borderRadius: '50%', border: '2px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div>
         </div>
       </div>
@@ -227,9 +227,9 @@ export default function MoodTracker() {
   const insights = getInsights()
 
   return (
-    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a', overflow: 'hidden' }}>
+    <div className="app-sidebar-layout" style={{ backgroundColor: '#0f172a' }}>
       <Sidebar />
-      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+      <div className="app-sidebar-content">
         <div style={{ padding: '32px', maxWidth: '1400px', margin: '0 auto' }}>
 
           {/* Header with Greeting */}
@@ -244,7 +244,7 @@ export default function MoodTracker() {
           </div>
 
           {/* Overview Cards - 4 metrics */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '32px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px', marginBottom: '32px' }}>
             {[
               { icon: '🧠', label: 'Average Mood', value: averageMood, trend: '/10', gradient: 'linear-gradient(135deg, rgba(126,34,206,0.5) 0%, rgba(79,70,229,0.5) 100%)' },
               { icon: '📊', label: 'Total Entries', value: moodHistory.length, trend: `in ${timeRange}d`, gradient: 'linear-gradient(135deg, rgba(37,99,235,0.5) 0%, rgba(30,64,175,0.5) 100%)' },
@@ -391,7 +391,7 @@ export default function MoodTracker() {
 
           {/* Mood-Spending Correlation */}
           {moodTrend.length > 2 && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '20px', marginBottom: '32px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '20px', marginBottom: '32px' }}>
               {/* Mood Distribution */}
               <div style={{ background: 'linear-gradient(135deg, rgba(154,52,18,0.4) 0%, rgba(180,83,9,0.1) 100%)', border: '1px solid rgba(234,88,12,0.3)', borderRadius: '16px', padding: '24px' }}>
                 <h3 style={{ color: '#ffffff', fontWeight: 'bold', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>🎯 Mood Distribution</h3>

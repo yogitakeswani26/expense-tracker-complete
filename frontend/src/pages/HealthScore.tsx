@@ -399,9 +399,9 @@ export default function HealthScore() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+      <div className="app-sidebar-layout" style={{ backgroundColor: '#0a0e27' }}>
         <Sidebar />
-        <div style={{ marginLeft: '220px', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="app-sidebar-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ textAlign: 'center' }}>
             <div style={{ width: '48px', height: '48px', borderRadius: '50%', border: '3px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite', margin: '0 auto 16px' }}></div>
             <p style={{ color: '#9ca3af' }}>Loading your health score...</p>
@@ -412,10 +412,10 @@ export default function HealthScore() {
   }
 
   return (
-    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+    <div className="app-sidebar-layout" style={{ backgroundColor: '#0a0e27' }}>
       <Sidebar />
 
-      <main style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+      <main className="app-sidebar-content">
         <div style={{ padding: '32px', maxWidth: '1400px', margin: '0 auto' }}>
           {/* Header */}
           <div style={{ marginBottom: '32px' }}>

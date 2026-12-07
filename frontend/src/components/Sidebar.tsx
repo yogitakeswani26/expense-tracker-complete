@@ -1,10 +1,21 @@
+import { useLayoutEffect, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
+
+const SIDEBAR_SCROLL_KEY = 'paisaPilot.sidebarScrollTop'
 
 export default function Sidebar() {
   const navigate = useNavigate()
   const location = useLocation()
   const { logout } = useAuthStore()
+  const sidebarRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const savedScrollTop = sessionStorage.getItem(SIDEBAR_SCROLL_KEY)
+    if (savedScrollTop !== null && sidebarRef.current) {
+      sidebarRef.current.scrollTop = Number(savedScrollTop)
+    }
+  }, [])
 
   const items = [
     { icon: '📊', label: 'Dashboard', path: '/dashboard' },
@@ -35,7 +46,11 @@ export default function Sidebar() {
   ]
 
   return (
-    <div className="sidebar">
+    <div
+      className="sidebar"
+      ref={sidebarRef}
+      onScroll={(event) => sessionStorage.setItem(SIDEBAR_SCROLL_KEY, String(event.currentTarget.scrollTop))}
+    >
       <div className="sidebar-header mb-8">
         <h1 className="sidebar-title">PaisaPilot</h1>
         <p className="sidebar-tagline">Track • Plan • Save</p>
@@ -45,7 +60,12 @@ export default function Sidebar() {
         {items.map((item) => (
           <div
             key={item.path}
-            onClick={() => navigate(item.path)}
+            onClick={() => {
+              if (sidebarRef.current) {
+                sessionStorage.setItem(SIDEBAR_SCROLL_KEY, String(sidebarRef.current.scrollTop))
+              }
+              navigate(item.path)
+            }}
             className={`sidebar-item ${location.pathname === item.path ? 'active' : ''}`}
           >
             <span className="sidebar-icon">{item.icon}</span>
@@ -56,6 +76,7 @@ export default function Sidebar() {
 
       <button
         onClick={() => {
+          sessionStorage.removeItem(SIDEBAR_SCROLL_KEY)
           logout()
           navigate('/login')
         }}

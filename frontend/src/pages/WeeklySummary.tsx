@@ -2,26 +2,19 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import { useAuthStore } from '../store/authStore'
-import { weeklyAPI } from '../api/weeklyAPI'
+import { expensesAPI } from '../api/expenses'
+import { incomeAPI } from '../api/income'
+import { buildWeeklyData, getWeekStart, type WeeklyDay } from '../utils/weeklySummaryMetrics'
 import Toast from '../components/Toast'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
-
-interface DayData {
-  day: string
-  date: string
-  income: number
-  expense: number
-}
 
 export default function WeeklySummary() {
   const navigate = useNavigate()
   const { token } = useAuthStore()
-  const [weekData, setWeekData] = useState<DayData[]>([])
+  const [weekData, setWeekData] = useState<WeeklyDay[]>([])
   const [loading, setLoading] = useState(true)
   const [currentWeek, setCurrentWeek] = useState(0)
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
-
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
   useEffect(() => {
     if (!token) navigate('/login')
@@ -31,35 +24,16 @@ export default function WeeklySummary() {
   const load = async () => {
     try {
       setLoading(true)
-      const today = new Date()
-      const startDate = new Date(today)
-      startDate.setDate(today.getDate() - today.getDay() + 1 + currentWeek * 7)
-
-      const startDateStr = startDate.toISOString().split('T')[0]
+      const startDate = getWeekStart(currentWeek)
       const endDate = new Date(startDate)
       endDate.setDate(startDate.getDate() + 6)
-      const endDateStr = endDate.toISOString().split('T')[0]
+      endDate.setHours(23, 59, 59, 999)
 
-      const response = await weeklyAPI.getSummary({ startDate: startDateStr, endDate: endDateStr })
-
-      const weekDays: DayData[] = []
-
-      for (let i = 0; i < 7; i++) {
-        const date = new Date(startDate)
-        date.setDate(startDate.getDate() + i)
-
-        const dayName = days[i]
-        const dateStr = date.toISOString().split('T')[0]
-
-        weekDays.push({
-          day: dayName,
-          date: dateStr,
-          income: response?.summary?.income || 0,
-          expense: response?.summary?.expense || 0
-        })
-      }
-
-      setWeekData(weekDays)
+      const [expenses, incomes] = await Promise.all([
+        expensesAPI.getByDateRange(startDate.toISOString(), endDate.toISOString()),
+        incomeAPI.getByDateRange(startDate.toISOString(), endDate.toISOString()),
+      ])
+      setWeekData(buildWeeklyData(startDate, expenses, incomes))
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load weekly data'
       console.error('Error loading week data:', error)
@@ -71,9 +45,9 @@ export default function WeeklySummary() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
+      <div className="app-sidebar-layout" style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
         <Sidebar />
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="app-sidebar-content" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div>
         </div>
       </div>
@@ -85,9 +59,7 @@ export default function WeeklySummary() {
   const weekSavings = totalIncome - totalExpense
 
   const getWeekLabel = () => {
-    const today = new Date()
-    const startDate = new Date(today)
-    startDate.setDate(today.getDate() - today.getDay() + 1 + currentWeek * 7)
+    const startDate = getWeekStart(currentWeek)
 
     const endDate = new Date(startDate)
     endDate.setDate(startDate.getDate() + 6)
@@ -98,10 +70,10 @@ export default function WeeklySummary() {
   }
 
   return (
-    <div style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
+    <div className="app-sidebar-layout" style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       <Sidebar />
-      <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
+      <div className="app-sidebar-content" style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
         {/* Header */}
         <div style={{ marginBottom: '32px', animation: 'fadeIn 0.6s ease-out' }}>
           <h1 style={{ fontSize: '36px', fontWeight: '700', color: '#f1f5f9', marginBottom: '8px' }}>
@@ -158,6 +130,7 @@ export default function WeeklySummary() {
           </div>
           <button
             onClick={() => setCurrentWeek(currentWeek + 1)}
+            disabled={currentWeek >= 0}
             style={{
               background: 'rgba(124,58,237,0.2)',
               border: '1px solid rgba(124,58,237,0.5)',
@@ -165,7 +138,8 @@ export default function WeeklySummary() {
               padding: '8px 16px',
               color: '#7c3aed',
               fontWeight: '600',
-              cursor: 'pointer',
+              cursor: currentWeek >= 0 ? 'not-allowed' : 'pointer',
+              opacity: currentWeek >= 0 ? 0.5 : 1,
               transition: 'all 0.3s'
             }}
             onMouseEnter={(e) => {
@@ -203,7 +177,7 @@ export default function WeeklySummary() {
               ₹{totalIncome.toLocaleString('en-IN')}
             </p>
             <p style={{ fontSize: '12px', color: '#86efac', marginTop: '8px' }}>
-              +10.5% from last week
+              Recorded income this week
             </p>
           </div>
 
@@ -222,7 +196,7 @@ export default function WeeklySummary() {
               ₹{totalExpense.toLocaleString('en-IN')}
             </p>
             <p style={{ fontSize: '12px', color: '#fca5a5', marginTop: '8px' }}>
-              +5.2% from last week
+              Recorded expenses this week
             </p>
           </div>
 
@@ -237,11 +211,11 @@ export default function WeeklySummary() {
             <p style={{ fontSize: '12px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>
               💎 Week Savings
             </p>
-            <p style={{ fontSize: '28px', fontWeight: '700', color: weekSavings > 0 ? '#a78bfa' : '#fca5a5' }}>
+            <p style={{ fontSize: '28px', fontWeight: '700', color: weekSavings > 0 ? '#a78bfa' : weekSavings < 0 ? '#fca5a5' : '#94a3b8' }}>
               ₹{weekSavings.toLocaleString('en-IN')}
             </p>
-            <p style={{ fontSize: '12px', color: weekSavings > 0 ? '#c4b5fd' : '#fca5a5', marginTop: '8px' }}>
-              {weekSavings > 0 ? '✓' : '✗'} {weekSavings > 0 ? 'On track' : 'Over budget'}
+            <p style={{ fontSize: '12px', color: weekSavings > 0 ? '#c4b5fd' : weekSavings < 0 ? '#fca5a5' : '#94a3b8', marginTop: '8px' }}>
+              {weekSavings > 0 ? 'Income exceeded expenses' : weekSavings < 0 ? 'Expenses exceeded income' : 'Income matched expenses'}
             </p>
           </div>
         </div>
@@ -313,7 +287,7 @@ export default function WeeklySummary() {
                 {day.day}
               </p>
               <p style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '8px' }}>
-                {day.date}
+                {new Date(`${day.date}T12:00:00`).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
               </p>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
                 <div style={{ flex: 1 }}>

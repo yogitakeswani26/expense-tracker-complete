@@ -4,13 +4,14 @@ import Sidebar from '../components/Sidebar'
 import { useAuthStore } from '../store/authStore'
 import { moneyLeakAPI } from '../api/moneyLeakAPI'
 import Toast from '../components/Toast'
+import { EXPENSE_CATEGORIES } from '../config/categories'
 
 interface LeakItem {
   category: string
   icon: string
+  transactionCount: number
   dailyAverage: number
   monthlyImpact: number
-  trend: number
   color: string
 }
 
@@ -31,42 +32,31 @@ export default function MoneyLeakDetector() {
       setLoading(true)
       const response = await moneyLeakAPI.analyze(500, 10)
 
-      if (response?.data) {
-        const categoryIcons: Record<string, string> = {
-          food: '🍔',
-          transport: '🚗',
-          entertainment: '🎮',
-          utilities: '⚡',
-          shopping: '🛍️',
-          health: '💊',
-          education: '📚',
-          other: '📌'
+      if (!Array.isArray(response?.data)) throw new Error('Invalid money leak response')
+      const leakData: LeakItem[] = response.data.map((leak: {
+        category: string
+        count: number
+        totalAmount: number
+        monthlyImpact: number
+      }) => {
+        const categoryName = String(leak.category || 'Other')
+        const normalizedCategory = categoryName.toLowerCase()
+        const config = Object.entries(EXPENSE_CATEGORIES).find(
+          ([id, category]) => id === normalizedCategory || category.label.toLowerCase() === normalizedCategory
+        )?.[1]
+        const monthlyImpact = Number(leak.monthlyImpact) || 0
+
+        return {
+          category: categoryName,
+          icon: config?.icon || '📌',
+          transactionCount: Number(leak.count) || 0,
+          dailyAverage: monthlyImpact / 30,
+          monthlyImpact,
+          color: config?.solidColor || '#6b7280',
         }
+      }).sort((a: LeakItem, b: LeakItem) => b.monthlyImpact - a.monthlyImpact)
 
-        const categoryColors: Record<string, string> = {
-          food: '#dc2626',
-          transport: '#2563eb',
-          entertainment: '#f97316',
-          utilities: '#06b6d4',
-          shopping: '#ec4899',
-          health: '#10b981',
-          education: '#8b5cf6',
-          other: '#6b7280'
-        }
-
-        const leakData: LeakItem[] = response.data
-          .map((leak: any) => ({
-            category: leak.category,
-            icon: categoryIcons[leak.category?.toLowerCase()] || '📌',
-            dailyAverage: leak.dailyAverage || 0,
-            monthlyImpact: leak.monthlyImpact || 0,
-            trend: leak.trend || 0,
-            color: categoryColors[leak.category?.toLowerCase()] || '#6b7280'
-          }))
-          .sort((a: LeakItem, b: LeakItem) => b.monthlyImpact - a.monthlyImpact)
-
-        setLeaks(leakData)
-      }
+      setLeaks(leakData)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to load money leaks'
       console.error('Error loading leaks:', error)
@@ -78,22 +68,22 @@ export default function MoneyLeakDetector() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
+      <div className="app-sidebar-layout" style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
         <Sidebar />
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="app-sidebar-content" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div>
         </div>
       </div>
     )
   }
 
-  const totalMonthlySavings = leaks.reduce((sum, leak) => sum + leak.monthlyImpact, 0)
+  const totalSmallExpenseSpend = leaks.reduce((sum, leak) => sum + leak.monthlyImpact, 0)
 
   return (
-    <div style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
+    <div className="app-sidebar-layout" style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       <Sidebar />
-      <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
+      <div className="app-sidebar-content" style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
         {/* Header */}
         <div style={{ marginBottom: '32px', animation: 'fadeIn 0.6s ease-out' }}>
           <h1 style={{ fontSize: '36px', fontWeight: '700', color: '#f1f5f9', marginBottom: '8px' }}>
@@ -117,10 +107,10 @@ export default function MoneyLeakDetector() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <p style={{ fontSize: '12px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>
-                Total Monthly Savings Potential
+                Small-expense spend · last 30 days
               </p>
               <h2 style={{ fontSize: '48px', fontWeight: '700', background: 'linear-gradient(135deg, #7c3aed, #06b6d4)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                ₹{totalMonthlySavings.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                ₹{totalSmallExpenseSpend.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
               </h2>
             </div>
             <div style={{ fontSize: '64px', animation: 'float 3s ease-in-out infinite' }}>💰</div>
@@ -130,7 +120,7 @@ export default function MoneyLeakDetector() {
         {/* Leaks Grid */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
           gap: '20px'
         }}>
           {leaks.map((leak, idx) => (
@@ -142,7 +132,6 @@ export default function MoneyLeakDetector() {
                 borderRadius: '16px',
                 padding: '20px',
                 transition: 'all 0.3s',
-                cursor: 'pointer',
                 animation: `slideIn 0.5s ease-out ${idx * 0.1}s backwards`,
                 position: 'relative',
                 overflow: 'hidden'
@@ -185,15 +174,15 @@ export default function MoneyLeakDetector() {
                     </div>
                   </div>
                   <div style={{
-                    background: leak.trend > 0 ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)',
-                    border: `1px solid ${leak.trend > 0 ? '#ef4444' : '#10b981'}`,
+                    background: 'rgba(124,58,237,0.1)',
+                    border: '1px solid rgba(124,58,237,0.5)',
                     padding: '4px 8px',
                     borderRadius: '8px',
                     fontSize: '12px',
                     fontWeight: '600',
-                    color: leak.trend > 0 ? '#fca5a5' : '#86efac'
+                    color: '#c4b5fd'
                   }}>
-                    {leak.trend > 0 ? '📈' : '📉'} {Math.abs(leak.trend)}%
+                    {leak.transactionCount} transactions
                   </div>
                 </div>
 
@@ -203,7 +192,7 @@ export default function MoneyLeakDetector() {
                     Daily Expense
                   </p>
                   <p style={{ fontSize: '24px', fontWeight: '700', color: leak.color }}>
-                    ₹{leak.dailyAverage}
+                    ₹{leak.dailyAverage.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                   </p>
                 </div>
 
@@ -213,22 +202,13 @@ export default function MoneyLeakDetector() {
                   border: `1px solid ${leak.color}60`,
                   borderRadius: '12px',
                   padding: '14px',
-                  textAlign: 'center',
-                  cursor: 'pointer',
-                  transition: 'all 0.3s'
-                }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLDivElement).style.background = `${leak.color}30`
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLDivElement).style.background = `${leak.color}20`
-                }}
-                >
+                  textAlign: 'center'
+                }}>
                   <p style={{ fontSize: '12px', fontWeight: '600', color: leak.color }}>
-                    💡 Save ₹{leak.monthlyImpact.toLocaleString('en-IN', { maximumFractionDigits: 0 })} monthly
+                    ₹{leak.monthlyImpact.toLocaleString('en-IN', { maximumFractionDigits: 0 })} spent in the last 30 days
                   </p>
                   <p style={{ fontSize: '11px', color: `${leak.color}80`, marginTop: '4px' }}>
-                    by reducing this category by 20%
+                    Review these small transactions for possible savings
                   </p>
                 </div>
 
@@ -236,7 +216,7 @@ export default function MoneyLeakDetector() {
                 <div style={{ marginTop: '12px', height: '4px', background: 'rgba(255,255,255,0.1)', borderRadius: '2px', overflow: 'hidden' }}>
                   <div style={{
                     height: '100%',
-                    width: `${Math.min(100, (leak.monthlyImpact / totalMonthlySavings) * 100)}%`,
+                    width: `${totalSmallExpenseSpend > 0 ? Math.min(100, (leak.monthlyImpact / totalSmallExpenseSpend) * 100) : 0}%`,
                     background: `linear-gradient(90deg, ${leak.color}, ${leak.color}80)`,
                     transition: 'width 0.5s ease-out'
                   }} />
@@ -257,10 +237,10 @@ export default function MoneyLeakDetector() {
           }}>
             <p style={{ fontSize: '48px', marginBottom: '12px' }}>📊</p>
             <p style={{ fontSize: '18px', fontWeight: '600', color: '#f1f5f9', marginBottom: '8px' }}>
-              No expenses found
+              No small expenses found
             </p>
             <p style={{ fontSize: '14px', color: '#94a3b8' }}>
-              Add expenses to see your money leaks
+              Add expenses of ₹500 or less to find small purchases that add up
             </p>
           </div>
         )}

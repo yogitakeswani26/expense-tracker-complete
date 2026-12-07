@@ -183,16 +183,19 @@ export default function Challenges() {
 
   if (loading) {
     return (
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px' }}>
-        <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid rgba(139, 92, 246, 0.2)', borderTopColor: '#8b5cf6', animation: 'spin 1s linear infinite' }}></div>
+      <div className="app-sidebar-layout" style={{ backgroundColor: '#0a0e27' }}>
+        <Sidebar />
+        <div className="app-sidebar-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px' }}>
+          <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid rgba(139, 92, 246, 0.2)', borderTopColor: '#8b5cf6', animation: 'spin 1s linear infinite' }}></div>
+        </div>
       </div>
     )
   }
 
   return (
-    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+    <div className="app-sidebar-layout" style={{ backgroundColor: '#0a0e27' }}>
       <Sidebar />
-      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+      <div className="app-sidebar-content">
         <div style={{ padding: '32px', maxWidth: '1400px', animation: 'fadeIn 0.4s ease-in' }}>
           <style>{`
         @keyframes fadeIn {
@@ -286,7 +289,7 @@ export default function Challenges() {
       {activeTab === 'overview' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           {/* Stat Cards Row */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '8px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px', marginBottom: '8px' }}>
             {/* Active Challenge Card */}
             <div style={{ backgroundImage: 'linear-gradient(135deg, rgba(139, 92, 246, 0.3), rgba(59, 130, 246, 0.1))', border: '1px solid rgba(139, 92, 246, 0.3)', borderRadius: '16px', padding: '20px', backdropFilter: 'blur(10px)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
@@ -389,7 +392,7 @@ export default function Challenges() {
               </div>
 
               {/* Info Grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
                 <div style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', borderRadius: '12px', padding: '16px', border: '1px solid rgba(255, 255, 255, 0.1)' }}>
                   <p style={{ color: '#9ca3af', fontSize: '0.75rem', fontWeight: 600, marginBottom: '6px' }}>DAYS REMAINING</p>
                   <p style={{ color: '#86efac', fontSize: '1.5rem', fontWeight: 900 }}>
@@ -454,7 +457,7 @@ export default function Challenges() {
                 <label style={{ display: 'block', color: 'white', fontSize: '0.875rem', fontWeight: 600, marginBottom: '10px' }}>
                   Duration
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
                   {[7, 15, 30].map((days) => (
                     <button
                       key={days}
@@ -554,7 +557,7 @@ export default function Challenges() {
                   </span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', textAlign: 'center' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '12px', textAlign: 'center' }}>
                   <div>
                     <p style={{ fontSize: '0.75rem', color: '#9ca3af', fontWeight: 600, marginBottom: '6px' }}>PROGRESS</p>
                     <p style={{ fontSize: '1.25rem', fontWeight: 900, color: 'white' }}>

@@ -205,10 +205,10 @@ export default function DiaryPage() {
   }
 
   return (
-    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+    <div className="app-sidebar-layout" style={{ backgroundColor: '#0a0e27' }}>
       <Sidebar />
 
-      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+      <div className="app-sidebar-content">
         <div style={{ padding: '32px', maxWidth: '1400px', margin: '0 auto' }}>
           {/* Header Section */}
           <div style={{ marginBottom: '32px' }}>
@@ -392,7 +392,7 @@ export default function DiaryPage() {
 
           {/* Stats Cards - Premium Gradient Style */}
           {!loading && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '32px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px', marginBottom: '32px' }}>
               {[
                 { icon: '📔', label: 'Total Entries', value: totalEntries, gradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)' },
                 { icon: '📅', label: 'This Month', value: thisMonthEntries, gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' },

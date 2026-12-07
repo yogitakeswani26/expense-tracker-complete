@@ -10,7 +10,7 @@ interface Insight {
   type: 'warning' | 'tip' | 'alert' | 'success'
   title: string
   description: string
-  action: string
+  action?: string
   priority: 'high' | 'medium' | 'low'
   metric: string
   icon: string
@@ -33,53 +33,18 @@ export default function SmartInsights() {
       setLoading(true)
       const response = await insightsAPI.getInsights()
 
-      let insightsList: Insight[] = []
-      if (response?.insights && Array.isArray(response.insights)) {
-        insightsList = response.insights.map((insight: any) => ({
-          id: insight._id || insight.id || Math.random().toString(),
+      const insightsList: Insight[] = Array.isArray(response?.insights)
+        ? response.insights.map((insight: any, index: number) => ({
+          id: String(insight._id || insight.id || `${insight.type || 'insight'}-${insight.title || 'item'}-${index}`),
           type: insight.type || 'tip',
           title: insight.title || 'Insight',
           description: insight.description || '',
-          action: insight.action || 'View more',
+          action: typeof insight.action === 'string' ? insight.action.trim() : '',
           priority: insight.priority || 'medium',
           metric: insight.metric || '',
           icon: insight.icon || '💡'
         }))
-      } else {
-        // Fallback to default insights if no data
-        insightsList = [
-          {
-            id: '1',
-            type: 'warning',
-            title: 'Spending Alert',
-            description: 'Your expenses are higher than usual. Review your spending patterns.',
-            action: 'Review expenses',
-            priority: 'high',
-            metric: 'View details',
-            icon: '⚠️'
-          },
-          {
-            id: '2',
-            type: 'tip',
-            title: 'Savings Opportunity',
-            description: 'Consider reviewing your subscriptions and utilities.',
-            action: 'Review subscriptions',
-            priority: 'medium',
-            metric: 'Potential savings',
-            icon: '💡'
-          },
-          {
-            id: '3',
-            type: 'success',
-            title: 'Great Progress!',
-            description: 'You\'re tracking your expenses consistently.',
-            action: 'Keep it up!',
-            priority: 'low',
-            metric: 'On track',
-            icon: '✨'
-          }
-        ]
-      }
+        : []
 
       setInsights(insightsList)
     } catch (error) {
@@ -93,9 +58,9 @@ export default function SmartInsights() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
+      <div className="app-sidebar-layout" style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
         <Sidebar />
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="app-sidebar-content" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div>
         </div>
       </div>
@@ -134,10 +99,10 @@ export default function SmartInsights() {
   const mediumPriorityCount = insights.filter(i => i.priority === 'medium').length
 
   return (
-    <div style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
+    <div className="app-sidebar-layout" style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       <Sidebar />
-      <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
+      <div className="app-sidebar-content" style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
         {/* Header */}
         <div style={{ marginBottom: '32px', animation: 'fadeIn 0.6s ease-out' }}>
           <h1 style={{ fontSize: '36px', fontWeight: '700', color: '#f1f5f9', marginBottom: '8px' }}>
@@ -230,12 +195,11 @@ export default function SmartInsights() {
                   borderRadius: '16px',
                   padding: '20px',
                   display: 'grid',
-                  gridTemplateColumns: 'auto 1fr auto',
+                  gridTemplateColumns: 'auto minmax(0, 1fr)',
                   gap: '16px',
                   alignItems: 'center',
                   animation: `slideIn 0.5s ease-out ${idx * 0.05}s backwards`,
-                  transition: 'all 0.3s',
-                  cursor: 'pointer'
+                  transition: 'all 0.3s'
                 }}
                 onMouseEnter={(e) => {
                   (e.currentTarget as HTMLDivElement).style.transform = 'translateY(-4px)'
@@ -283,7 +247,7 @@ export default function SmartInsights() {
                     {insight.description}
                   </p>
 
-                  <div style={{
+                  {insight.metric && <div style={{
                     background: `${config.accentColor}20`,
                     border: `1px solid ${config.accentColor}40`,
                     borderRadius: '8px',
@@ -293,39 +257,35 @@ export default function SmartInsights() {
                     <p style={{ fontSize: '12px', fontWeight: '600', color: config.textColor, margin: 0 }}>
                       {insight.metric}
                     </p>
-                  </div>
+                  </div>}
+                  {insight.action && (
+                    <p style={{ fontSize: '12px', color: config.textColor, margin: '10px 0 0' }}>
+                      Suggested next step: {insight.action}
+                    </p>
+                  )}
                 </div>
-
-                {/* Action Button */}
-                <button
-                  style={{
-                    background: `${config.accentColor}20`,
-                    border: `1px solid ${config.accentColor}`,
-                    borderRadius: '8px',
-                    padding: '8px 16px',
-                    color: config.textColor,
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    fontSize: '12px',
-                    transition: 'all 0.3s',
-                    whiteSpace: 'nowrap'
-                  }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLButtonElement).style.background = `${config.accentColor}40`
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLButtonElement).style.background = `${config.accentColor}20`
-                  }}
-                >
-                  {insight.action} →
-                </button>
               </div>
             )
           })}
+          {insights.length === 0 && (
+            <div style={{
+              background: 'rgba(26,31,58,0.8)',
+              border: '1px solid rgba(124,58,237,0.2)',
+              borderRadius: '16px',
+              padding: '32px',
+              textAlign: 'center'
+            }}>
+              <p style={{ fontSize: '16px', fontWeight: '600', color: '#f1f5f9', marginBottom: '8px' }}>
+                No insights available yet
+              </p>
+              <p style={{ fontSize: '13px', color: '#94a3b8' }}>
+                Add transactions and budgets to get recommendations based on your records.
+              </p>
+            </div>
+          )}
         </div>
 
-        {/* AI Recommendation Section */}
-        <div style={{
+        {insights.length > 0 && <div style={{
           background: 'linear-gradient(135deg, rgba(124,58,237,0.2) 0%, rgba(6,182,212,0.1) 100%)',
           border: '1px solid rgba(124,58,237,0.3)',
           borderRadius: '20px',
@@ -338,62 +298,16 @@ export default function SmartInsights() {
             <span style={{ fontSize: '32px' }}>🤖</span>
             <div style={{ flex: 1 }}>
               <h3 style={{ fontSize: '18px', fontWeight: '700', color: '#f1f5f9', marginBottom: '8px' }}>
-                AI Recommendation
+                Suggested focus
               </h3>
               <p style={{ fontSize: '14px', color: '#94a3b8', lineHeight: '1.6', marginBottom: '12px' }}>
-                Based on your spending patterns, we recommend focusing on the high-priority alerts first. Your food expenses have increased significantly, and your entertainment budget is overrun. Consider reviewing these categories this week and setting stricter limits.
+                {highPriorityCount > 0
+                  ? `Review your ${highPriorityCount} high-priority ${highPriorityCount === 1 ? 'insight' : 'insights'} first.`
+                  : 'Review the recommendations above and choose the actions that fit your goals.'}
               </p>
-              <div style={{
-                display: 'flex',
-                gap: '12px',
-                flexWrap: 'wrap'
-              }}>
-                <button
-                  style={{
-                    background: 'linear-gradient(135deg, #7c3aed, #06b6d4)',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '10px 16px',
-                    color: 'white',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s',
-                    fontSize: '12px'
-                  }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-2px)'
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)'
-                  }}
-                >
-                  Take Action
-                </button>
-                <button
-                  style={{
-                    background: 'rgba(124,58,237,0.1)',
-                    border: '1px solid rgba(124,58,237,0.5)',
-                    borderRadius: '8px',
-                    padding: '10px 16px',
-                    color: '#7c3aed',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s',
-                    fontSize: '12px'
-                  }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLButtonElement).style.background = 'rgba(124,58,237,0.2)'
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLButtonElement).style.background = 'rgba(124,58,237,0.1)'
-                  }}
-                >
-                  Learn More
-                </button>
-              </div>
             </div>
           </div>
-        </div>
+        </div>}
       </div>
 
       <style>{`

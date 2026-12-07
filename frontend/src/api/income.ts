@@ -1,5 +1,6 @@
 import { API_BASE_URL } from './client'
 import { getToken, useAuthStore } from '../store/authStore'
+import type { Income } from '../types'
 
 export const incomeAPI = {
   async create(data: any) {
@@ -26,6 +27,29 @@ export const incomeAPI = {
     })
     if (!response.ok) throw new Error('Failed to fetch income')
     return response.json()
+  },
+
+  async getByDateRange(startDate: string, endDate: string): Promise<Income[]> {
+    const pageSize = 500
+    const incomes: Income[] = []
+
+    for (let skip = 0; ; skip += pageSize) {
+      const params = new URLSearchParams({
+        startDate,
+        endDate,
+        skip: String(skip),
+        limit: String(pageSize),
+      })
+      const response = await fetch(`${API_BASE_URL}/income?${params}`, {
+        headers: { Authorization: `Bearer ${getToken()}` },
+      })
+      if (!response.ok) throw new Error('Failed to fetch income')
+
+      const data = await response.json()
+      if (!Array.isArray(data.incomes)) throw new Error('Invalid income response')
+      incomes.push(...data.incomes)
+      if (data.incomes.length < pageSize) return incomes
+    }
   },
 
   async update(id: string, data: any) {

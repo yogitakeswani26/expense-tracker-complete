@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/authStore'
 import { comparisonAPI } from '../api/comparisonAPI'
 import Toast from '../components/Toast'
 import { EXPENSE_CATEGORIES } from '../config/categories'
+import { getPercentageChange } from '../utils/expenseComparisonMetrics'
 
 interface MonthData {
   month: string
@@ -103,9 +104,9 @@ export default function ExpenseComparison() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
+      <div className="app-sidebar-layout" style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
         <Sidebar />
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="app-sidebar-content" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div>
         </div>
       </div>
@@ -113,14 +114,18 @@ export default function ExpenseComparison() {
   }
 
   const categoryNames = Object.keys(comparison?.comparison || {}).sort(
-    (a, b) => Math.abs((comparison?.comparison[b]?.percentage || 0)) - Math.abs((comparison?.comparison[a]?.percentage || 0))
+    (a, b) => Math.abs(comparison.comparison[b].difference) - Math.abs(comparison.comparison[a].difference)
   )
+  const month1Total = comparison?.month1?.total || 0
+  const month2Total = comparison?.month2?.total || 0
+  const overallPercentage = getPercentageChange(month1Total, month2Total)
+  const overallIncrease = month2Total > month1Total
 
   return (
-    <div style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
+    <div className="app-sidebar-layout" style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       <Sidebar />
-      <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
+      <div className="app-sidebar-content" style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
         {/* Header */}
         <div style={{ marginBottom: '32px', animation: 'fadeIn 0.6s ease-out' }}>
           <h1 style={{ fontSize: '36px', fontWeight: '700', color: '#f1f5f9', marginBottom: '8px' }}>
@@ -134,7 +139,7 @@ export default function ExpenseComparison() {
         {/* Month Selectors */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
           gap: '20px',
           marginBottom: '32px'
         }}>
@@ -220,22 +225,22 @@ export default function ExpenseComparison() {
               <p style={{ fontSize: '12px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>
                 Month-on-Month Change
               </p>
-              <p style={{ fontSize: '36px', fontWeight: '700', color: (comparison?.month2?.total || 0) > (comparison?.month1?.total || 0) ? '#ef4444' : '#10b981' }}>
-                {(comparison?.month2?.total || 0) > (comparison?.month1?.total || 0) ? '📈' : '📉'}{' '}
-                {Math.abs(((comparison?.month2?.total || 0) - (comparison?.month1?.total || 0)) / (comparison?.month1?.total || 1) * 100).toFixed(1)}%
+              <p style={{ fontSize: '36px', fontWeight: '700', color: overallIncrease ? '#ef4444' : '#10b981' }}>
+                {overallIncrease ? '📈' : '📉'}{' '}
+                {overallPercentage === null ? 'New spending' : `${Math.abs(overallPercentage).toFixed(1)}%`}
               </p>
             </div>
             <div style={{
-              background: (comparison?.month2?.total || 0) > (comparison?.month1?.total || 0) ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)',
-              border: `1px solid ${(comparison?.month2?.total || 0) > (comparison?.month1?.total || 0) ? '#ef4444' : '#10b981'}`,
+              background: overallIncrease ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)',
+              border: `1px solid ${overallIncrease ? '#ef4444' : '#10b981'}`,
               borderRadius: '16px',
               padding: '24px',
               textAlign: 'center',
               minWidth: '150px'
             }}>
               <p style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '8px' }}>Difference</p>
-              <p style={{ fontSize: '24px', fontWeight: '700', color: (comparison?.month2?.total || 0) > (comparison?.month1?.total || 0) ? '#fca5a5' : '#86efac' }}>
-                ₹{Math.abs((comparison?.month2?.total || 0) - (comparison?.month1?.total || 0)).toLocaleString('en-IN')}
+              <p style={{ fontSize: '24px', fontWeight: '700', color: overallIncrease ? '#fca5a5' : '#86efac' }}>
+                ₹{Math.abs(month2Total - month1Total).toLocaleString('en-IN')}
               </p>
             </div>
           </div>
@@ -261,6 +266,7 @@ export default function ExpenseComparison() {
             {categoryNames.map((category, idx) => {
               const data = comparison.comparison[category]
               const isIncrease = data.percentage > 0
+              const isNewSpending = data.month1 === 0 && data.month2 > 0
 
               return (
                 <div
@@ -299,7 +305,7 @@ export default function ExpenseComparison() {
                       fontWeight: '600',
                       color: isIncrease ? '#fca5a5' : '#86efac'
                     }}>
-                      {isIncrease ? '📈' : '📉'} {Math.abs(data.percentage)}%
+                      {isNewSpending ? 'New' : `${isIncrease ? '📈' : '📉'} ${Math.abs(data.percentage)}%`}
                     </div>
                   </div>
 

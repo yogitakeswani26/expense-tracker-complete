@@ -1,19 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
-import { subscriptionsAPI } from '../api/subscriptions'
+import { subscriptionsAPI, type Subscription, type SubscriptionFrequency } from '../api/subscriptions'
 import { useAuthStore } from '../store/authStore'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
-
-interface Subscription {
-  _id: string
-  name: string
-  amount: number
-  category: string
-  frequency: 'weekly' | 'monthly' | 'yearly'
-  nextBillingDate: string
-  status?: string
-}
+import { getMonthlyEquivalent, getNextBillingSubscription } from '../utils/subscriptionMetrics'
 
 const CATEGORY_ICONS: Record<string, string> = {
   entertainment: '🎬',
@@ -26,15 +17,44 @@ const CATEGORY_ICONS: Record<string, string> = {
   other: '📦',
 }
 
-const CATEGORY_COLORS: Record<string, { bg: string; border: string; text: string; chart: string }> = {
-  entertainment: { bg: 'from-purple-500/10', border: 'border-purple-500/30', text: 'text-purple-400', chart: '#a855f7' },
-  productivity: { bg: 'from-blue-500/10', border: 'border-blue-500/30', text: 'text-blue-400', chart: '#3b82f6' },
-  health: { bg: 'from-red-500/10', border: 'border-red-500/30', text: 'text-red-400', chart: '#ef4444' },
-  education: { bg: 'from-yellow-500/10', border: 'border-yellow-500/30', text: 'text-yellow-400', chart: '#eab308' },
-  music: { bg: 'from-pink-500/10', border: 'border-pink-500/30', text: 'text-pink-400', chart: '#ec4899' },
-  storage: { bg: 'from-cyan-500/10', border: 'border-cyan-500/30', text: 'text-cyan-400', chart: '#06b6d4' },
-  gaming: { bg: 'from-green-500/10', border: 'border-green-500/30', text: 'text-green-400', chart: '#22c55e' },
-  other: { bg: 'from-gray-500/10', border: 'border-gray-500/30', text: 'text-gray-400', chart: '#6b7280' },
+const CATEGORY_COLORS: Record<string, { text: string; chart: string }> = {
+  entertainment: { text: 'text-purple-400', chart: '#a855f7' },
+  productivity: { text: 'text-blue-400', chart: '#3b82f6' },
+  health: { text: 'text-red-400', chart: '#ef4444' },
+  education: { text: 'text-yellow-400', chart: '#eab308' },
+  music: { text: 'text-pink-400', chart: '#ec4899' },
+  storage: { text: 'text-cyan-400', chart: '#06b6d4' },
+  gaming: { text: 'text-green-400', chart: '#22c55e' },
+  other: { text: 'text-gray-400', chart: '#6b7280' },
+}
+
+const createEmptyForm = () => ({
+  name: '',
+  amount: '',
+  category: 'entertainment',
+  frequency: 'monthly' as SubscriptionFrequency,
+  nextBillingDate: getDateInputValue(new Date()),
+})
+
+function getDateInputValue(date: Date) {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+  return localDate.toISOString().slice(0, 10)
+}
+
+function getSafeDateInputValue(value: string) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? getDateInputValue(new Date()) : getDateInputValue(date)
+}
+
+function formatCurrency(value: number) {
+  return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+}
+
+function formatBillingDate(value: string) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? 'Date unavailable'
+    : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 export default function SubscriptionsPage() {
@@ -46,86 +66,100 @@ export default function SubscriptionsPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [monthly, setMonthly] = useState(0)
   const [yearly, setYearly] = useState(0)
-  const [form, setForm] = useState({
-    name: '',
-    amount: '',
-    category: 'entertainment',
-    frequency: 'monthly',
-  })
-  const [error, setError] = useState('')
+  const [form, setForm] = useState(createEmptyForm)
+  const [formError, setFormError] = useState('')
+  const [pageError, setPageError] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!isAuthenticated) navigate('/login')
-    else loadSubscriptions()
-  }, [isAuthenticated, navigate])
-
-  const loadSubscriptions = async () => {
+  const loadSubscriptions = useCallback(async () => {
     try {
       setLoading(true)
       const res = await subscriptionsAPI.getAll()
-      setSubscriptions(res.subscriptions || [])
-      setMonthly(res.monthlyCost || 0)
-      setYearly(res.yearlyCost || 0)
-      setError('')
-    } catch (err: any) {
-      console.error(err)
-      setError('Failed to load subscriptions')
+      setSubscriptions(res.subscriptions)
+      setMonthly(res.monthlyCost)
+      setYearly(res.yearlyCost)
+      setPageError('')
+    } catch (error) {
+      console.error('Failed to load subscriptions:', error)
+      setPageError('We couldn’t load your subscriptions. Check your connection and try again.')
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError('')
-
-    if (!form.name.trim() || !form.amount) {
-      setError('Please fill in all fields')
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate('/login')
       return
     }
 
-    if (parseFloat(form.amount) <= 0) {
-      setError('Amount must be greater than 0')
+    void loadSubscriptions()
+  }, [isAuthenticated, loadSubscriptions, navigate])
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setFormError('')
+
+    const amount = Number(form.amount)
+    if (!form.name.trim()) {
+      setFormError('Enter the name of the service.')
+      return
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setFormError('Enter an amount greater than ₹0.')
+      return
+    }
+
+    const billingDate = new Date(`${form.nextBillingDate}T12:00:00`)
+    if (!form.nextBillingDate || Number.isNaN(billingDate.getTime())) {
+      setFormError('Choose a valid next billing date.')
       return
     }
 
     try {
-      if (editingId) {
-        await subscriptionsAPI.update(editingId, {
-          name: form.name,
-          amount: parseFloat(form.amount),
-          category: form.category,
-          frequency: form.frequency as Subscription['frequency'],
-        })
-      } else {
-        await subscriptionsAPI.create({
-          name: form.name,
-          amount: parseFloat(form.amount),
-          category: form.category,
-          frequency: form.frequency,
-          nextBillingDate: new Date(),
-        })
+      setIsSaving(true)
+      const subscriptionData = {
+        name: form.name.trim(),
+        amount,
+        category: form.category,
+        frequency: form.frequency,
+        nextBillingDate: billingDate.toISOString(),
       }
 
-      setForm({ name: '', amount: '', category: 'entertainment', frequency: 'monthly' })
+      if (editingId) {
+        await subscriptionsAPI.update(editingId, subscriptionData)
+      } else {
+        await subscriptionsAPI.create(subscriptionData)
+      }
+
+      setForm(createEmptyForm())
       setEditingId(null)
       setShowForm(false)
+      setFormError('')
       await loadSubscriptions()
-    } catch (err: any) {
-      console.error(err)
-      setError(err.message || 'Failed to save subscription')
+    } catch (error) {
+      console.error('Failed to save subscription:', error)
+      setFormError(error instanceof Error ? error.message : 'Couldn’t save this subscription. Please try again.')
+    } finally {
+      setIsSaving(false)
     }
   }
 
   const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to cancel this subscription?')) {
-      try {
-        await subscriptionsAPI.cancel(id)
-        await loadSubscriptions()
-      } catch (err: any) {
-        console.error(err)
-        setError('Failed to cancel subscription')
-      }
+    if (!window.confirm('Cancel this subscription? It will be removed from your active list.')) return
+
+    try {
+      setDeletingId(id)
+      setPageError('')
+      await subscriptionsAPI.cancel(id)
+      await loadSubscriptions()
+    } catch (error) {
+      console.error('Failed to cancel subscription:', error)
+      setPageError('Couldn’t cancel this subscription. Please try again.')
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -135,353 +169,396 @@ export default function SubscriptionsPage() {
       amount: sub.amount.toString(),
       category: sub.category,
       frequency: sub.frequency,
+      nextBillingDate: getSafeDateInputValue(sub.nextBillingDate),
     })
+    setFormError('')
     setEditingId(sub._id)
     setShowForm(true)
   }
 
   const handleCancel = () => {
-    setForm({ name: '', amount: '', category: 'entertainment', frequency: 'monthly' })
+    setForm(createEmptyForm())
     setEditingId(null)
     setShowForm(false)
-    setError('')
+    setFormError('')
   }
 
   const categories = Object.keys(CATEGORY_ICONS)
 
-  // Calculate stats
   const totalSubscriptions = subscriptions.length
-  const savingsPotential = yearly * 0.1 // 10% estimated savings through negotiation
+  const nextBilling = getNextBillingSubscription(subscriptions)
 
-  // Prepare category breakdown data for pie chart
-  const categoryData = Object.entries(
-    subscriptions.reduce(
-      (acc, sub) => {
-        const monthlyAmount = sub.frequency === 'weekly'
-          ? sub.amount * 52 / 12
-          : sub.frequency === 'yearly'
-            ? sub.amount / 12
-            : sub.amount
-        acc[sub.category] = (acc[sub.category] || 0) + monthlyAmount
-        return acc
-      },
-      {} as Record<string, number>
-    )
-  ).map(([category, amount]) => ({
-    name: category.charAt(0).toUpperCase() + category.slice(1),
-    value: amount,
-    color: CATEGORY_COLORS[category]?.chart || '#6b7280',
-  }))
+  const categoryData = useMemo(() => {
+    const monthlyByCategory = subscriptions.reduce<Record<string, number>>((totals, sub) => {
+      totals[sub.category] = (totals[sub.category] || 0) + getMonthlyEquivalent(sub)
+      return totals
+    }, {})
+
+    return Object.entries(monthlyByCategory).map(([category, amount]) => ({
+      name: category.charAt(0).toUpperCase() + category.slice(1),
+      value: amount,
+      color: CATEGORY_COLORS[category]?.chart || '#6b7280',
+    }))
+  }, [subscriptions])
+
+  const summaryCards = [
+    {
+      icon: '📅',
+      label: 'Monthly cost',
+      value: loading || pageError ? '—' : formatCurrency(monthly),
+      detail: 'Normalized across billing cycles',
+      style: 'border-purple-400/20 from-purple-500/15 to-slate-900/70',
+    },
+    {
+      icon: '📊',
+      label: 'Yearly cost',
+      value: loading || pageError ? '—' : formatCurrency(yearly),
+      detail: 'Projected annual spend',
+      style: 'border-cyan-400/20 from-cyan-500/15 to-slate-900/70',
+    },
+    {
+      icon: '📦',
+      label: 'Active subscriptions',
+      value: loading || pageError ? '—' : totalSubscriptions.toString(),
+      detail: 'Currently being tracked',
+      style: 'border-blue-400/20 from-blue-500/15 to-slate-900/70',
+    },
+    {
+      icon: '🗓️',
+      label: 'Next billing',
+      value: loading || pageError ? '—' : nextBilling ? formatBillingDate(nextBilling.nextBillingDate) : 'None scheduled',
+      detail: loading || pageError ? '' : nextBilling?.name || 'Add a subscription to see renewals',
+      style: 'border-emerald-400/20 from-emerald-500/15 to-slate-900/70',
+    },
+  ]
 
   return (
-    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+    <div className="flex min-h-screen bg-[#0a0e27] md:h-screen md:overflow-hidden">
       <Sidebar />
-      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
-        {/* Header */}
-        <header style={{ position: 'sticky', top: 0, zIndex: 20, backgroundColor: 'rgba(15, 23, 42, 0.95)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', marginBottom: '32px' }}>
-        <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <h1 className="text-4xl font-black text-white">📋 Manage Subscriptions</h1>
-            <p className="text-gray-400 mt-1">Track and optimize all your recurring payments</p>
-          </div>
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white font-semibold transition-all"
-          >
-            ← Back to Dashboard
-          </button>
-        </div>
-      </header>
-
-      <main style={{ maxWidth: '1400px', margin: '0 auto', padding: '32px' }}>
-        {/* Stat Cards - 4 columns - PREMIUM */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px', marginBottom: '32px' }}>
-          {[
-            { icon: '📅', label: 'Monthly Cost', value: monthly, gradient: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)' },
-            { icon: '📊', label: 'Yearly Cost', value: yearly, gradient: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)' },
-            { icon: '📦', label: 'Total Subscriptions', value: totalSubscriptions, gradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)', isCount: true },
-            { icon: '💰', label: 'Savings Potential', value: savingsPotential, gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' },
-          ].map((card, i) => (
-            <div key={i} style={{ background: card.gradient, border: '2px solid rgba(255,255,255,0.2)', borderRadius: '16px', padding: '24px', backdropFilter: 'blur(10px)', transition: 'all 0.3s ease', cursor: 'pointer', boxShadow: '0 12px 40px rgba(0,0,0,0.3)' }}
-              onMouseEnter={(e: any) => {
-                e.currentTarget.style.transform = 'translateY(-8px)'
-                e.currentTarget.style.boxShadow = '0 24px 50px rgba(0,0,0,0.4)'
-              }}
-              onMouseLeave={(e: any) => {
-                e.currentTarget.style.transform = 'translateY(0)'
-                e.currentTarget.style.boxShadow = '0 12px 40px rgba(0,0,0,0.3)'
-              }}
+      <div className="min-w-0 flex-1 md:ml-[220px] md:overflow-y-auto">
+        <header className="sticky top-0 z-20 border-b border-white/10 bg-slate-900/95 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-[1400px] flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+            <div>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-purple-300">Recurring payments</p>
+              <h1 className="text-2xl font-black text-white sm:text-3xl">Manage subscriptions</h1>
+              <p className="mt-1 text-sm text-slate-400">Know what renews next and how much it costs.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/dashboard')}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                <span style={{ fontSize: '28px' }}>{card.icon}</span>
-              </div>
-              <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '12px', fontWeight: '600', margin: '0 0 8px 0' }}>{card.label}</p>
-              <h3 style={{ fontSize: '28px', fontWeight: '900', color: 'white', margin: 0 }}>
-                {card.isCount ? card.value : `₹${card.value.toLocaleString('en-IN')}`}
-              </h3>
-            </div>
-          ))}
-        </div>
-
-        {/* Add Subscription Button */}
-        <button
-          onClick={() => {
-            if (showForm) handleCancel()
-            else setShowForm(true)
-          }}
-          style={{
-            width: '100%',
-            padding: '14px 24px',
-            background: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
-            color: 'white',
-            border: 'none',
-            borderRadius: '10px',
-            fontWeight: '700',
-            fontSize: '15px',
-            cursor: 'pointer',
-            transition: 'all 0.3s ease',
-            boxShadow: '0 12px 40px rgba(168, 85, 247, 0.3)',
-          }}
-          onMouseEnter={(e: any) => {
-            e.currentTarget.style.transform = 'scale(1.02)'
-            e.currentTarget.style.boxShadow = '0 20px 50px rgba(168, 85, 247, 0.4)'
-          }}
-          onMouseLeave={(e: any) => {
-            e.currentTarget.style.transform = 'scale(1)'
-            e.currentTarget.style.boxShadow = '0 12px 40px rgba(168, 85, 247, 0.3)'
-          }}
-        >
-          {showForm ? '✕ Close Form' : '➕ Add New Subscription'}
-        </button>
-
-        {/* Add/Edit Form */}
-        {showForm && (
-          <div className="animate-in rounded-2xl border border-white/10 bg-gradient-to-br from-slate-800/50 to-slate-900/50 p-6 backdrop-blur-md space-y-4">
-            <h2 className="text-2xl font-bold text-white mb-4">
-              {editingId ? '✏️ Edit Subscription' : '➕ Add New Subscription'}
-            </h2>
-
-            {error && (
-              <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-200 text-sm font-medium">
-                ❌ {error}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Subscription Name */}
-                <div>
-                  <label className="block text-sm font-semibold text-gray-200 mb-2">Service Name</label>
-                  <input
-                    type="text"
-                    placeholder="e.g., Netflix, Spotify, Adobe"
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="w-full px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/50 focus:ring-2 focus:ring-purple-500/20 transition-all"
-                    required
-                  />
-                </div>
-
-                {/* Amount */}
-                <div>
-                  <label className="block text-sm font-semibold text-gray-200 mb-2">Amount per billing period (₹)</label>
-                  <input
-                    type="number"
-                    placeholder="0.00"
-                    step="0.01"
-                    value={form.amount}
-                    onChange={(e) => setForm({ ...form, amount: e.target.value })}
-                    className="w-full px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/50 focus:ring-2 focus:ring-purple-500/20 transition-all"
-                    required
-                  />
-                </div>
-
-                {/* Category */}
-                <div>
-                  <label className="block text-sm font-semibold text-gray-200 mb-2">Category</label>
-                  <select
-                    value={form.category}
-                    onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    className="w-full px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-white focus:outline-none focus:border-purple-500/50 focus:ring-2 focus:ring-purple-500/20 transition-all"
-                  >
-                    {categories.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {CATEGORY_ICONS[cat]} {cat.charAt(0).toUpperCase() + cat.slice(1)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Frequency */}
-                <div>
-                  <label className="block text-sm font-semibold text-gray-200 mb-2">Billing Frequency</label>
-                  <select
-                    value={form.frequency}
-                    onChange={(e) => setForm({ ...form, frequency: e.target.value as any })}
-                    className="w-full px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-white focus:outline-none focus:border-purple-500/50 focus:ring-2 focus:ring-purple-500/20 transition-all"
-                  >
-                    <option value="weekly">📆 Weekly</option>
-                    <option value="monthly">📅 Monthly</option>
-                    <option value="yearly">📊 Yearly</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Form Actions */}
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-bold transition-all"
-                >
-                  {editingId ? '💾 Update Subscription' : '➕ Add Subscription'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCancel}
-                  className="flex-1 px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 font-semibold transition-all"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
+              ← Back to dashboard
+            </button>
           </div>
-        )}
+        </header>
 
-        {/* Charts Section */}
-        {subscriptions.length > 0 && (
-          <div className="grid grid-cols-1 gap-5">
-            {/* Category Breakdown Pie Chart */}
-            <div className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 border border-white/10 rounded-2xl p-6 backdrop-blur-md">
-              <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">📊 Category Breakdown</h3>
-              <div style={{ width: '100%', height: 300 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={categoryData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={100}
-                      paddingAngle={2}
-                      dataKey="value"
-                    >
-                      {categoryData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                        borderRadius: '8px',
-                      }}
-                      formatter={(value) => `₹${value.toLocaleString('en-IN')}`}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="grid grid-cols-2 gap-2 mt-4">
-                {categoryData.map((cat, i) => (
-                  <div key={i} className="text-xs text-gray-300 flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: cat.color }}></div>
-                    <span>{cat.name}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-          </div>
-        )}
-
-        {/* Subscriptions List */}
-        <div className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-bold text-white">Your Subscriptions</h2>
-            {subscriptions.length > 0 && <span className="text-sm text-gray-400">{totalSubscriptions} active</span>}
-          </div>
-
-          {loading ? (
-            <div className="text-center py-16">
-              <div className="inline-block mb-4">
-                <div className="w-12 h-12 border-4 border-purple-500/20 border-t-purple-500 rounded-full animate-spin" />
-              </div>
-              <p className="text-gray-400">Loading subscriptions...</p>
-            </div>
-          ) : subscriptions.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-slate-800/50 to-slate-900/50 p-12 text-center">
-              <p className="text-5xl mb-4">🎁</p>
-              <p className="text-gray-200 text-lg font-semibold">No subscriptions yet</p>
-              <p className="text-gray-400 text-sm mt-2">Add your first subscription to start tracking</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {subscriptions.map((sub) => {
-                const colors = CATEGORY_COLORS[sub.category] || CATEGORY_COLORS.other
-                const icon = CATEGORY_ICONS[sub.category] || CATEGORY_ICONS.other
-
-                return (
-                  <div
-                    key={sub._id}
-                    className={`group relative rounded-2xl border border-white/10 bg-gradient-to-br from-slate-800/40 to-slate-900/40 p-5 backdrop-blur-md transition-all hover:border-white/20 hover:shadow-lg hover:shadow-purple-500/10`}
-                  >
-                    <div className="absolute top-0 right-0 w-24 h-24 opacity-10 blur-2xl rounded-full -z-10" />
-
-                    {/* Header */}
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="flex items-center gap-3 flex-1">
-                        <div className="text-3xl">{icon}</div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-bold text-white truncate">{sub.name}</h3>
-                          <p className="text-xs text-gray-400 capitalize">
-                            {sub.category} • {sub.frequency}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Amount */}
-                    <div className="mb-4 pb-4 border-b border-white/5">
-                      <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Billing Amount</p>
-                      <p className={`text-2xl font-bold ${colors.text}`}>₹{sub.amount.toLocaleString('en-IN')}</p>
-                      <p className="text-xs text-gray-400 mt-1 capitalize">per {sub.frequency.replace('ly', '')}</p>
-                    </div>
-
-                    {/* Next Billing & Actions */}
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="text-xs">
-                        <p className="text-gray-500">Next Billing</p>
-                        <p className="text-gray-200 font-semibold">
-                          {new Date(sub.nextBillingDate).toLocaleDateString('en-IN', {
-                            month: 'short',
-                            day: 'numeric',
-                          })}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Quick Actions */}
-                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button
-                        onClick={() => handleEdit(sub)}
-                        className="flex-1 px-3 py-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 text-sm font-semibold transition-colors"
-                        title="Edit"
-                      >
-                        ✏️ Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(sub._id)}
-                        className="flex-1 px-3 py-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-300 text-sm font-semibold transition-colors"
-                        title="Cancel"
-                      >
-                        ✕ Cancel
-                      </button>
-                    </div>
-                  </div>
-                )
-              })}
+        <main className="mx-auto max-w-[1400px] space-y-6 px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+          {pageError && (
+            <div role="alert" className="flex flex-col gap-3 rounded-xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-100 sm:flex-row sm:items-center sm:justify-between">
+              <p>{pageError}</p>
+              <button
+                type="button"
+                onClick={() => void loadSubscriptions()}
+                className="min-h-10 rounded-lg border border-red-300/30 px-4 font-semibold text-white transition-colors hover:bg-red-400/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300"
+              >
+                Try again
+              </button>
             </div>
           )}
-        </div>
+
+          <section aria-label="Subscription overview" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {summaryCards.map((card) => (
+              <article
+                key={card.label}
+                className={`min-w-0 rounded-2xl border bg-gradient-to-br p-5 shadow-lg shadow-black/10 ${card.style}`}
+              >
+                <div className="mb-4 flex items-center justify-between">
+                  <p className="text-sm font-semibold text-slate-300">{card.label}</p>
+                  <span aria-hidden="true" className="text-2xl">{card.icon}</span>
+                </div>
+                <p className="break-words text-2xl font-bold text-white sm:text-3xl">{card.value}</p>
+                <p className="mt-2 truncate text-xs text-slate-400">{card.detail || ' '}</p>
+              </article>
+            ))}
+          </section>
+
+          <section aria-label="Manage subscriptions" className="space-y-4">
+            <button
+              type="button"
+              onClick={() => {
+                if (showForm) handleCancel()
+                else setShowForm(true)
+              }}
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-violet-600 px-5 py-3 font-bold text-white shadow-lg shadow-purple-900/30 transition hover:from-purple-500 hover:to-violet-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300"
+            >
+              {showForm ? '✕ Close form' : '＋ Add subscription'}
+            </button>
+
+            {showForm && (
+              <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-4 shadow-xl shadow-black/10 sm:p-6">
+                <div className="mb-5">
+                  <h2 className="text-xl font-bold text-white">
+                    {editingId ? 'Edit subscription' : 'Add a subscription'}
+                  </h2>
+                  <p className="mt-1 text-sm text-slate-400">Enter the billing amount and your next renewal date.</p>
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <label htmlFor="subscription-name" className="block text-sm font-medium text-slate-200">Service name</label>
+                      <input
+                        id="subscription-name"
+                        type="text"
+                        maxLength={100}
+                        placeholder="e.g. Netflix, Spotify, Adobe"
+                        value={form.name}
+                        onChange={(event) => setForm({ ...form, name: event.target.value })}
+                        className="w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white placeholder:text-slate-500 focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-400/20"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <label htmlFor="subscription-amount" className="block text-sm font-medium text-slate-200">Amount per billing period</label>
+                      <div className="relative">
+                        <span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">₹</span>
+                        <input
+                          id="subscription-amount"
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          inputMode="decimal"
+                          placeholder="0.00"
+                          value={form.amount}
+                          onChange={(event) => setForm({ ...form, amount: event.target.value })}
+                          className="w-full rounded-xl border border-white/10 bg-slate-800 py-3 pl-9 pr-4 text-white placeholder:text-slate-500 focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-400/20"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label htmlFor="subscription-category" className="block text-sm font-medium text-slate-200">Category</label>
+                      <select
+                        id="subscription-category"
+                        value={form.category}
+                        onChange={(event) => setForm({ ...form, category: event.target.value })}
+                        className="w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-400/20"
+                      >
+                        {categories.map((category) => (
+                          <option key={category} value={category}>
+                            {CATEGORY_ICONS[category]} {category.charAt(0).toUpperCase() + category.slice(1)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label htmlFor="subscription-frequency" className="block text-sm font-medium text-slate-200">Billing frequency</label>
+                      <select
+                        id="subscription-frequency"
+                        value={form.frequency}
+                        onChange={(event) => setForm({ ...form, frequency: event.target.value as SubscriptionFrequency })}
+                        className="w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-400/20"
+                      >
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly">Monthly</option>
+                        <option value="yearly">Yearly</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-2 sm:col-span-2">
+                      <label htmlFor="subscription-next-billing" className="block text-sm font-medium text-slate-200">Next billing date</label>
+                      <input
+                        id="subscription-next-billing"
+                        type="date"
+                        value={form.nextBillingDate}
+                        onChange={(event) => setForm({ ...form, nextBillingDate: event.target.value })}
+                        className="w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-400/20 sm:max-w-sm"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  {formError && (
+                    <p role="alert" className="rounded-lg border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                      {formError}
+                    </p>
+                  )}
+
+                  <div className="flex flex-col-reverse gap-3 border-t border-white/10 pt-5 sm:flex-row sm:justify-end">
+                    <button
+                      type="button"
+                      onClick={handleCancel}
+                      disabled={isSaving}
+                      className="min-h-11 rounded-xl border border-white/15 bg-slate-800 px-5 py-2.5 font-semibold text-slate-200 transition-colors hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-300 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isSaving}
+                      className="min-h-11 rounded-xl border border-purple-300/20 bg-gradient-to-r from-purple-600 to-violet-600 px-5 py-2.5 font-bold text-white shadow-lg shadow-purple-900/30 transition hover:from-purple-500 hover:to-violet-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isSaving ? 'Saving…' : editingId ? 'Save changes' : 'Add subscription'}
+                    </button>
+                  </div>
+                </form>
+              </section>
+            )}
+          </section>
+
+          <section aria-labelledby="subscription-list-title" className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 id="subscription-list-title" className="text-xl font-bold text-white sm:text-2xl">Your subscriptions</h2>
+                <p className="mt-1 text-sm text-slate-400">Manage services and review upcoming charges.</p>
+              </div>
+              {!loading && !pageError && subscriptions.length > 0 && (
+                <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300">
+                  {totalSubscriptions} active
+                </span>
+              )}
+            </div>
+
+            {loading ? (
+              <div role="status" className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-white/10 bg-slate-900/50 p-8 text-center">
+                <div className="mb-3 h-9 w-9 animate-spin rounded-full border-4 border-purple-400/20 border-t-purple-400" />
+                <p className="text-sm text-slate-400">Loading your subscriptions…</p>
+              </div>
+            ) : !pageError && subscriptions.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-white/15 bg-slate-900/40 px-5 py-10 text-center sm:px-8">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-500/10 text-3xl">🔁</div>
+                <h3 className="text-lg font-bold text-white">Nothing renewing yet</h3>
+                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">
+                  Add services like streaming, music, or storage to see your recurring costs and renewal dates in one place.
+                </p>
+                {!showForm && (
+                  <button
+                    type="button"
+                    onClick={() => setShowForm(true)}
+                    className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl border border-purple-300/20 bg-purple-600 px-5 py-2.5 font-semibold text-white transition-colors hover:bg-purple-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300"
+                  >
+                    Add your first subscription
+                  </button>
+                )}
+              </div>
+            ) : !pageError && (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+                {subscriptions.map((sub) => {
+                  const colors = CATEGORY_COLORS[sub.category] || CATEGORY_COLORS.other
+                  const icon = CATEGORY_ICONS[sub.category] || CATEGORY_ICONS.other
+
+                  return (
+                    <article
+                      key={sub._id}
+                      className="rounded-2xl border border-white/10 bg-gradient-to-br from-slate-800/70 to-slate-900/70 p-5 shadow-lg shadow-black/10 transition-colors hover:border-white/20"
+                    >
+                      <div className="mb-5 flex items-start gap-3">
+                        <div aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/5 text-2xl">{icon}</div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate font-bold text-white">{sub.name}</h3>
+                          <p className="mt-1 text-xs capitalize text-slate-400">{sub.category} · {sub.frequency}</p>
+                        </div>
+                      </div>
+
+                      <div className="border-b border-white/10 pb-4">
+                        <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Billing amount</p>
+                        <p className={`mt-1 text-2xl font-bold ${colors.text}`}>{formatCurrency(sub.amount)}</p>
+                        <p className="mt-1 text-xs text-slate-400">
+                          {formatCurrency(getMonthlyEquivalent(sub))} equivalent per month
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-3 py-4">
+                        <div>
+                          <p className="text-xs text-slate-400">Next billing</p>
+                          <p className="mt-1 text-sm font-semibold text-slate-100">{formatBillingDate(sub.nextBillingDate)}</p>
+                        </div>
+                        <span className="rounded-full bg-white/5 px-3 py-1 text-xs capitalize text-slate-300">
+                          {sub.frequency === 'yearly' ? 'Annual' : sub.frequency}
+                        </span>
+                      </div>
+
+                      <div className="flex gap-2 border-t border-white/10 pt-4">
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(sub)}
+                          aria-label={`Edit ${sub.name}`}
+                          className="min-h-10 flex-1 rounded-lg border border-blue-300/20 bg-blue-500/10 px-3 py-2 text-sm font-semibold text-blue-200 transition-colors hover:bg-blue-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300"
+                        >
+                          ✏️ Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(sub._id)}
+                          disabled={deletingId === sub._id}
+                          aria-label={`Cancel ${sub.name}`}
+                          className="min-h-10 flex-1 rounded-lg border border-red-300/20 bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-200 transition-colors hover:bg-red-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {deletingId === sub._id ? 'Cancelling…' : 'Cancel'}
+                        </button>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+            )}
+          </section>
+
+          {!loading && !pageError && categoryData.length > 0 && (
+            <section aria-labelledby="subscription-breakdown-title" className="rounded-2xl border border-white/10 bg-slate-900/60 p-5 sm:p-6">
+              <div>
+                <h2 id="subscription-breakdown-title" className="text-lg font-bold text-white">Monthly cost by category</h2>
+                <p className="mt-1 text-sm text-slate-400">Weekly and yearly plans are converted to monthly equivalents.</p>
+              </div>
+              <div className="mt-4 grid grid-cols-1 items-center gap-4 md:grid-cols-[minmax(0,1fr)_minmax(220px,0.7fr)]">
+                <div className="h-64 min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={categoryData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={62}
+                        outerRadius={96}
+                        paddingAngle={3}
+                        dataKey="value"
+                        nameKey="name"
+                        aria-label="Subscription costs by category"
+                      >
+                        {categoryData.map((entry) => (
+                          <Cell key={entry.name} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#0f172a',
+                          border: '1px solid rgba(255,255,255,0.12)',
+                          borderRadius: '12px',
+                          color: '#f8fafc',
+                        }}
+                        formatter={(value) => formatCurrency(Number(value))}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-1">
+                  {categoryData.map((category) => (
+                    <li key={category.name} className="flex items-center justify-between gap-3 rounded-lg bg-white/[0.03] px-3 py-2.5">
+                      <span className="flex min-w-0 items-center gap-2 text-sm text-slate-300">
+                        <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: category.color }} />
+                        <span className="truncate">{category.name}</span>
+                      </span>
+                      <span className="shrink-0 text-sm font-semibold text-white">{formatCurrency(category.value)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          )}
         </main>
       </div>
     </div>

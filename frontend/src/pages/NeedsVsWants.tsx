@@ -5,13 +5,15 @@ import { useAuthStore } from '../store/authStore'
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
 import { expensesAPI } from '../api/expenses'
 import { EXPENSE_CATEGORIES } from '../config/categories'
+import { classifyExpenseCategory, type ExpenseClassification } from '../utils/expenseClassification'
+import Toast from '../components/Toast'
 
 interface Expense {
   id: string
   name: string
   amount: number
   category: string
-  type: 'need' | 'want'
+  type: ExpenseClassification
   icon: string
   date: string
 }
@@ -22,6 +24,7 @@ export default function NeedsVsWants() {
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [loading, setLoading] = useState(true)
   const [viewType, setViewType] = useState<'pie' | 'list' | 'suggestions'>('pie')
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
 
   useEffect(() => {
     if (!isAuthenticated) navigate('/login')
@@ -30,21 +33,15 @@ export default function NeedsVsWants() {
 
   const load = async () => {
     try {
-      const monthStart = new Date()
-      monthStart.setDate(1)
-      monthStart.setHours(0, 0, 0, 0)
-      const essentialCategories = new Set([
-        'food', 'transport', 'utilities', 'health', 'education', 'housing', 'insurance',
-        'food & dining', 'utilities & bills', 'healthcare',
-      ])
-      const data = await expensesAPI.getAll()
-      setExpenses(data
-        .filter((expense) => new Date(expense.date) >= monthStart)
-        .map((expense) => {
+      const now = new Date()
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+      const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999)
+      const data = await expensesAPI.getByDateRange(monthStart.toISOString(), monthEnd.toISOString())
+      setExpenses(data.map((expense) => {
           const category = String(expense.main_category || expense.category || 'other')
           const normalizedCategory = category.toLowerCase()
           const categoryId = Object.entries(EXPENSE_CATEGORIES)
-            .find(([, config]) => config.label.toLowerCase() === normalizedCategory)?.[0]
+            .find(([id, config]) => id === normalizedCategory || config.label.toLowerCase() === normalizedCategory)?.[0]
             || normalizedCategory
           const config = EXPENSE_CATEGORIES[categoryId as keyof typeof EXPENSE_CATEGORIES]
           return {
@@ -52,13 +49,15 @@ export default function NeedsVsWants() {
             name: expense.description,
             amount: Number(expense.amount) || 0,
             category: categoryId,
-            type: essentialCategories.has(categoryId) || essentialCategories.has(normalizedCategory) ? 'need' : 'want',
+            type: classifyExpenseCategory(categoryId),
             icon: config?.icon || '📦',
             date: expense.date,
           }
         }))
     } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to load expenses'
       console.error('Error loading expenses:', error)
+      setToast({ message, type: 'error' })
     } finally {
       setLoading(false)
     }
@@ -66,9 +65,9 @@ export default function NeedsVsWants() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
+      <div className="app-sidebar-layout" style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
         <Sidebar />
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="app-sidebar-content" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div>
         </div>
       </div>
@@ -77,23 +76,26 @@ export default function NeedsVsWants() {
 
   const needsAmount = expenses.filter(e => e.type === 'need').reduce((sum, e) => sum + e.amount, 0)
   const wantsAmount = expenses.filter(e => e.type === 'want').reduce((sum, e) => sum + e.amount, 0)
-  const totalAmount = needsAmount + wantsAmount
+  const unclassifiedAmount = expenses.filter(e => e.type === 'unclassified').reduce((sum, e) => sum + e.amount, 0)
+  const totalAmount = expenses.reduce((sum, e) => sum + e.amount, 0)
 
   const needsPercentage = totalAmount > 0 ? ((needsAmount / totalAmount) * 100).toFixed(1) : '0'
   const wantsPercentage = totalAmount > 0 ? ((wantsAmount / totalAmount) * 100).toFixed(1) : '0'
+  const unclassifiedPercentage = totalAmount > 0 ? ((unclassifiedAmount / totalAmount) * 100).toFixed(1) : '0'
 
   const chartData = [
     { name: 'Needs', value: needsAmount, fill: '#10b981' },
-    { name: 'Wants', value: wantsAmount, fill: '#f59e0b' }
-  ]
+    { name: 'Wants', value: wantsAmount, fill: '#f59e0b' },
+    { name: 'Unclassified', value: unclassifiedAmount, fill: '#64748b' },
+  ].filter((entry) => entry.value > 0)
 
-  // Suggestions for cutting wants
   const wantsList = expenses.filter(e => e.type === 'want').sort((a, b) => b.amount - a.amount)
 
   return (
-    <div style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
+    <div className="app-sidebar-layout" style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
+      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       <Sidebar />
-      <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
+      <div className="app-sidebar-content" style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
         {/* Header */}
         <div style={{ marginBottom: '32px', animation: 'fadeIn 0.6s ease-out' }}>
           <h1 style={{ fontSize: '36px', fontWeight: '700', color: '#f1f5f9', marginBottom: '8px' }}>
@@ -107,7 +109,7 @@ export default function NeedsVsWants() {
         {/* Summary Cards */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
           gap: '16px',
           marginBottom: '32px'
         }}>
@@ -127,6 +129,24 @@ export default function NeedsVsWants() {
             </p>
             <p style={{ fontSize: '12px', color: '#86efac', marginTop: '8px' }}>
               {needsPercentage}% of spending
+            </p>
+          </div>
+
+          <div style={{
+            background: 'linear-gradient(135deg, rgba(100,116,139,0.15) 0%, rgba(26,31,58,0.8) 100%)',
+            border: '1.5px solid rgba(100,116,139,0.4)',
+            borderRadius: '16px',
+            padding: '20px',
+            animation: 'slideIn 0.6s ease-out 0.3s backwards'
+          }}>
+            <p style={{ fontSize: '12px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>
+              Unclassified
+            </p>
+            <p style={{ fontSize: '28px', fontWeight: '700', color: '#94a3b8' }}>
+              ₹{unclassifiedAmount.toLocaleString('en-IN')}
+            </p>
+            <p style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '8px' }}>
+              {unclassifiedPercentage}% of spending · review category
             </p>
           </div>
 
@@ -222,24 +242,28 @@ export default function NeedsVsWants() {
             <h3 style={{ fontSize: '18px', fontWeight: '600', color: '#f1f5f9', marginBottom: '20px' }}>
               Spending Distribution
             </h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={chartData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={100}
-                  paddingAngle={5}
-                  dataKey="value"
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                >
-                  {chartData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.fill} />
-                  ))}
-                </Pie>
-              </PieChart>
-            </ResponsiveContainer>
+            {totalAmount > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={chartData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={100}
+                    paddingAngle={5}
+                    dataKey="value"
+                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  >
+                    {chartData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.fill} />
+                    ))}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <p style={{ color: '#94a3b8', padding: '80px 0' }}>No expenses recorded this month.</p>
+            )}
             <div style={{ display: 'flex', justifyContent: 'center', gap: '24px', marginTop: '24px' }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
@@ -259,6 +283,15 @@ export default function NeedsVsWants() {
                   {wantsPercentage}%
                 </p>
               </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                  <div style={{ width: '12px', height: '12px', background: '#64748b', borderRadius: '3px' }} />
+                  <span style={{ color: '#94a3b8', fontSize: '12px' }}>Unclassified</span>
+                </div>
+                <p style={{ fontSize: '16px', fontWeight: '700', color: '#94a3b8' }}>
+                  {unclassifiedPercentage}%
+                </p>
+              </div>
             </div>
           </div>
         )}
@@ -267,7 +300,7 @@ export default function NeedsVsWants() {
         {viewType === 'list' && (
           <div style={{
             display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
             gap: '24px'
           }}>
             {/* Needs List */}
@@ -307,6 +340,9 @@ export default function NeedsVsWants() {
                     </span>
                   </div>
                 ))}
+                {expenses.every((expense) => expense.type !== 'need') && (
+                  <p style={{ color: '#94a3b8', fontSize: '13px' }}>No needs recorded this month.</p>
+                )}
               </div>
             </div>
 
@@ -347,6 +383,42 @@ export default function NeedsVsWants() {
                     </span>
                   </div>
                 ))}
+                {expenses.every((expense) => expense.type !== 'want') && (
+                  <p style={{ color: '#94a3b8', fontSize: '13px' }}>No wants recorded this month.</p>
+                )}
+              </div>
+            </div>
+
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(26,31,58,0.8) 0%, rgba(100,116,139,0.08) 100%)',
+              border: '1px solid rgba(100,116,139,0.2)',
+              borderRadius: '20px',
+              padding: '28px',
+              backdropFilter: 'blur(10px)'
+            }}>
+              <h3 style={{ fontSize: '18px', fontWeight: '600', color: '#94a3b8', marginBottom: '20px' }}>
+                Unclassified spending
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {expenses.filter(e => e.type === 'unclassified').map((exp) => (
+                  <div key={exp.id} style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '12px',
+                    padding: '12px',
+                    background: 'rgba(100,116,139,0.1)',
+                    borderRadius: '10px'
+                  }}>
+                    <span style={{ fontSize: '14px', color: '#f1f5f9' }}>{exp.icon} {exp.name}</span>
+                    <span style={{ fontSize: '14px', fontWeight: '700', color: '#94a3b8', whiteSpace: 'nowrap' }}>
+                      ₹{exp.amount.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                ))}
+                {expenses.every((expense) => expense.type !== 'unclassified') && (
+                  <p style={{ color: '#94a3b8', fontSize: '13px' }}>No unclassified spending this month.</p>
+                )}
               </div>
             </div>
           </div>
@@ -368,8 +440,6 @@ export default function NeedsVsWants() {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {wantsList.map((expense, idx) => {
-                const savingsPotential = (expense.amount * 0.3).toFixed(0)
-
                 return (
                   <div
                     key={expense.id}
@@ -400,35 +470,25 @@ export default function NeedsVsWants() {
                           </p>
                         </div>
                       </div>
-                      <div style={{
-                        background: 'rgba(239,68,68,0.2)',
-                        border: '1px solid #ef4444',
-                        borderRadius: '8px',
-                        padding: '6px 12px'
-                      }}>
-                        <p style={{ fontSize: '12px', fontWeight: '600', color: '#ef4444' }}>
-                          Reduce by 30%
-                        </p>
-                      </div>
                     </div>
 
                     <div style={{
-                      background: 'rgba(16,185,129,0.1)',
-                      border: '1px solid rgba(16,185,129,0.3)',
+                      background: 'rgba(100,116,139,0.1)',
+                      border: '1px solid rgba(100,116,139,0.3)',
                       borderRadius: '10px',
                       padding: '12px',
                       marginBottom: '12px'
                     }}>
                       <p style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>
-                        Monthly Savings Potential
+                        Recorded this month
                       </p>
-                      <p style={{ fontSize: '18px', fontWeight: '700', color: '#10b981' }}>
-                        ₹{savingsPotential} per month
+                      <p style={{ fontSize: '18px', fontWeight: '700', color: '#cbd5e1' }}>
+                        ₹{expense.amount.toLocaleString('en-IN')}
                       </p>
                     </div>
 
                     <p style={{ fontSize: '12px', color: '#94a3b8', lineHeight: '1.5' }}>
-                      📌 Try cutting back on {expense.name.toLowerCase()} by 30%. Consider alternatives or doing it less frequently.
+                      Review whether this expense is aligned with your current goals.
                     </p>
                   </div>
                 )
@@ -445,7 +505,9 @@ export default function NeedsVsWants() {
                   No wants to suggest!
                 </p>
                 <p style={{ fontSize: '12px', color: '#94a3b8' }}>
-                  You're spending very wisely
+                  {unclassifiedAmount > 0
+                    ? `Review ₹${unclassifiedAmount.toLocaleString('en-IN')} of unclassified spending to see how it fits your needs or wants.`
+                    : 'No expenses are currently classified as wants.'}
                 </p>
               </div>
             )}

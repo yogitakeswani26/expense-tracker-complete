@@ -42,9 +42,9 @@ export default function NoBuy() {
   }
 
   return (
-    <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0a0e27', overflow: 'hidden' }}>
+    <div className="app-sidebar-layout" style={{ backgroundColor: '#0a0e27' }}>
       <Sidebar />
-      <div style={{ marginLeft: '220px', flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+      <div className="app-sidebar-content">
         <div style={{ padding: '32px', maxWidth: '1400px', margin: '0 auto' }}>
           {/* Header */}
           <div style={{ marginBottom: '32px' }}>
@@ -53,7 +53,7 @@ export default function NoBuy() {
           </div>
 
           {/* Stats Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '32px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px', marginBottom: '32px' }}>
             {[
               { icon: '💰', label: 'Money Avoided', value: `₹${(saved as number).toLocaleString()}`, gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' },
               { icon: '🛍️', label: 'Total Items', value: items.length, gradient: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)' },

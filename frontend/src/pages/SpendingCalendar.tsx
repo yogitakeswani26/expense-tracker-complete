@@ -55,9 +55,9 @@ export default function SpendingCalendar() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
+      <div className="app-sidebar-layout" style={{ display: 'flex', height: '100vh', backgroundColor: '#0f172a' }}>
         <Sidebar />
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="app-sidebar-content" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid #8b5cf6', borderTopColor: 'transparent', animation: 'spin 1s linear infinite' }}></div>
         </div>
       </div>
@@ -65,13 +65,14 @@ export default function SpendingCalendar() {
   }
 
   const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate()
-  const firstDayOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1).getDay()
+  const firstDayOfMonth = (new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1).getDay() + 6) % 7
 
   const maxExpense = Math.max(...Object.values(dayExpenses).map(d => d.amount))
   const minExpense = Math.min(...Object.values(dayExpenses).map(d => d.amount))
+  const expenseRange = maxExpense - minExpense
 
   const getHeatmapColor = (amount: number) => {
-    const percentage = (amount - minExpense) / (maxExpense - minExpense)
+    const percentage = expenseRange > 0 ? (amount - minExpense) / expenseRange : 0
 
     if (percentage < 0.25) return { bg: 'rgba(16,185,129,0.2)', border: '#10b981' }
     if (percentage < 0.5) return { bg: 'rgba(34,197,94,0.2)', border: '#22c55e' }
@@ -92,10 +93,10 @@ export default function SpendingCalendar() {
   const selectedDayData = selectedDay ? dayExpenses[selectedDay] : null
 
   return (
-    <div style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
+    <div className="app-sidebar-layout" style={{ display: 'flex', backgroundColor: '#0f172a', minHeight: '100vh' }}>
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       <Sidebar />
-      <div style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
+      <div className="app-sidebar-content" style={{ flex: 1, padding: '32px 40px', overflowY: 'auto' }}>
         {/* Header */}
         <div style={{ marginBottom: '32px', animation: 'fadeIn 0.6s ease-out' }}>
           <h1 style={{ fontSize: '36px', fontWeight: '700', color: '#f1f5f9', marginBottom: '8px' }}>
@@ -106,7 +107,7 @@ export default function SpendingCalendar() {
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '24px' }}>
+        <div className="spending-calendar-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 320px', gap: '24px' }}>
           {/* Calendar */}
           <div style={{
             background: 'linear-gradient(135deg, rgba(26,31,58,0.8) 0%, rgba(124,58,237,0.05) 100%)',
@@ -307,7 +308,7 @@ export default function SpendingCalendar() {
                   Selected Day
                 </p>
                 <h3 style={{ fontSize: '28px', fontWeight: '700', color: '#7c3aed', marginBottom: '20px' }}>
-                  {selectedDay}
+                  {months[currentMonth.getMonth()]} {selectedDay}
                 </h3>
 
                 <div style={{
@@ -335,30 +336,6 @@ export default function SpendingCalendar() {
                   </p>
                 </div>
 
-                <button
-                  style={{
-                    width: '100%',
-                    marginTop: '20px',
-                    background: 'linear-gradient(135deg, #7c3aed, #06b6d4)',
-                    border: 'none',
-                    borderRadius: '10px',
-                    padding: '12px',
-                    color: 'white',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s'
-                  }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-2px)'
-                    ;(e.currentTarget as HTMLButtonElement).style.boxShadow = '0 10px 30px rgba(124,58,237,0.3)'
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)'
-                    ;(e.currentTarget as HTMLButtonElement).style.boxShadow = 'none'
-                  }}
-                >
-                  View Details
-                </button>
               </>
             ) : (
               <div style={{ textAlign: 'center', padding: '40px 0' }}>
